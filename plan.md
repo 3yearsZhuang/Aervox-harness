@@ -6,7 +6,7 @@
 
 **当前基线（唯一真源＝gitlink 本身）：** 主仓与两个产品子模块的实际检出提交以 `git ls-tree HEAD packages/core plugins` 与 `git submodule status` 为准，本文件不复制 SHA。历史段落中出现的某个提交是**当时**的验证对象，不代表当前检出版本；需要历史证据时按其中的 PR 与提交号回查。
 
-2026-11-07 合入基线：主仓 `4ae535c7`（[PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362)）、Core `208d28ce26de4651a258ef208d21479e22ab315f`、插件 `bad07ef7305c85101c936a99737f67e7940d1f7d`（[集合 PR #12](https://github.com/Aervox-agent/Aervox-plugins/pull/12)）。手机前台对话、学习、人格/日记、系统输入与备份导出已有代码和自动化证据；设备失败回执、导出预算、分享会话身份与删除草稿竞态已修。维护者选择下一阶段聚焦**主动个人助手产品与界面整合**：沿 ITER-053/059/061 先把首页、连续对话、真实建议与行动结果串成一个日常闭环，Android 真机/M0 与签名按 ITER-009 并行接续。主线同版恢复存在已确认的删除历史缺口；[PR #359](https://github.com/3yearsZhuang/Aervox-harness/pull/359) 的统一恢复拒绝已由 `c7ccc736` 合入；所有安装在解析与 SQL 前拒绝恢复。该拒绝防线先于真实数据验收与内测；完整删除事实与安全恢复仍未完成。
+2026-11-07 当时的合入基线（历史证据，非当前检出）：主仓 `4ae535c7`（[PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362)）、Core `208d28ce26de4651a258ef208d21479e22ab315f`、插件 `bad07ef7305c85101c936a99737f67e7940d1f7d`（[集合 PR #12](https://github.com/Aervox-agent/Aervox-plugins/pull/12)）。手机前台对话、学习、人格/日记、系统输入与备份导出已有代码和自动化证据；设备失败回执、导出预算、分享会话身份与删除草稿竞态已修。维护者选择下一阶段聚焦**主动个人助手产品与界面整合**：沿 ITER-053/059/061 先把首页、连续对话、真实建议与行动结果串成一个日常闭环，Android 真机/M0 与签名按 ITER-009 并行接续。主线同版恢复存在已确认的删除历史缺口；[PR #359](https://github.com/3yearsZhuang/Aervox-harness/pull/359) 的统一恢复拒绝已由 `c7ccc736` 合入；所有安装在解析与 SQL 前拒绝恢复。该拒绝防线先于真实数据验收与内测；完整删除事实与安全恢复仍未完成。
 
 共享传输、Attempt、领域事务、Conversation Port、Page 登记代际、LLM/CLI、长期消息及历史分页的既有交付仍保留，但 **ITER-071 尚未完全实现设计**；主线 `f94ebfd6` 及 PR #326/#327/#328/#330/#331/#332/#333 的历史证据由原 PR 保存。下表是接续优先级，规划不代替待决定事项，也不提高 CAP 或发布状态。
 
@@ -527,7 +527,7 @@ ARC-05/FND-07，依赖 ITER-002 Outbox 归属、ITER-013/017 指标。IPC 唤醒
 
 #### 移动端接续计划
 
-2026-11-07 首页合入基线为主仓 `4ae535c7`、Core `208d28ce26de4651a258ef208d21479e22ab315f`、插件 `bad07ef7305c85101c936a99737f67e7940d1f7d`。[PR #357](https://github.com/3yearsZhuang/Aervox-harness/pull/357) 与[主仓 PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362) 已合入，手机运行与日常入口的自动化检查通过；下文确定性物理手机前台夹具已通过，真实 Provider、执行中终止完整矩阵及签名仍未完成。沿用本条协调和 Android 独立端、Material 3、大角色的既定方向。
+2026-11-07 当时的首页合入基线（历史证据，非当前检出）为主仓 `4ae535c7`、Core `208d28ce26de4651a258ef208d21479e22ab315f`、插件 `bad07ef7305c85101c936a99737f67e7940d1f7d`。[PR #357](https://github.com/3yearsZhuang/Aervox-harness/pull/357) 与[主仓 PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362) 已合入，手机运行与日常入口的自动化检查通过；下文确定性物理手机前台夹具已通过，真实 Provider、执行中终止完整矩阵及签名仍未完成。沿用本条协调和 Android 独立端、Material 3、大角色的既定方向。
 
 产品主线由 [ITER-053/059/061](#iter-053) 统一协调，手机接续负责把该闭环落到独立端，并按“当前路径正确性 → M0 真机闭环 → 数据保全与签名内测”验收。以下是平台批次与退出条件；已有 M0 实现授权继续有效，设备/凭据选择、重大数据责任和签名渠道据实际条件确定。规划不授予执行全部远期建议、操作用户业务库或发布的权限。
 

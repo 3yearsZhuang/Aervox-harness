@@ -64,11 +64,11 @@ flowchart TD
   end
 ```
 
-网络发现、配对和传输现归显式启用的 `@aervox/sync-runtime`；传输通过 `SyncChangesetPort` 消费 `@aervox/repositories/sync` 的 SQLite 适配，不接收裸 Client。默认仓储入口不导出这些探索性网络实现，包迁移不提升真实多设备验收状态；所有权决定见 [ADR-030](../reference/adr/ADR-030-behavior-ownership.md)。
+在该原型存在期间，网络发现、配对和传输归显式启用的 `@aervox/sync-runtime`，通过 `SyncChangesetPort` 消费 `@aervox/repositories/sync` 的 SQLite 适配、不接收裸 Client；默认仓储入口从未导出这些探索性网络实现。**该包已于 2026-11-27 删除**（见本文顶部状态框与 [ITER-028](../../plan.md#iter-028)），下面描述的是当时的设计与实现，不代表当前可用的代码。所有权决定见 [ADR-030](../reference/adr/ADR-030-behavior-ownership.md)。
 
 ### 2.1 第一层：局域网发现与 6 位 SAS 零信任配对握手
 
-**已实现（`packages/sync-runtime/src/pairing.ts`、`discovery.ts`、`transport.ts`）**
+**原型曾实现（`packages/sync-runtime/src/pairing.ts`、`discovery.ts`、`transport.ts`，均已随该包删除）**
 
 1. **局域网发现（自研 UDP 多播信标，**不是** mDNS）**：`P2PDiscovery` 向可配置的多播组/端口（默认 `239.255.42.99:48201`）周期性发送**明文 JSON 信标**（设备描述符 + 协议版本 + 建议 TTL），收到信标即登记对端、超过 TTL 未刷新即过期移除；信标解析有硬长度上限并逐字段校验，对端地址一律取**报文源地址**（绝不采信对端自报的 `host`），对端自报 TTL 只能**缩短**、不能超过本地 `peerTtlMs`。多播在 CI/容器/开启 AP 隔离的网络下不可靠，因此同时提供**静态对端列表**兜底（`multicast: false` 时完全不创建 socket）。`_aervox-sync._tcp` 只是与未来 mDNS 实现对齐的**字符串常量**，当前没有任何 DNS 语义。
 2. **设备身份（Device Identity）**：Ed25519 签名密钥对与永久设备标识（如 `desktop_xxx`）。身份通过 `loadOrCreateDeviceIdentity` **落盘持久化**（私钥文件始终 `0600`；专用身份目录按 `0700` 创建，若复用已存在的目录——例如默认的仓库 `data/`（通常 0755）——则不改动其模式；可用 `AERVOX_P2P_IDENTITY_PATH` 覆盖路径），跨进程重启保持稳定；当前**未**使用 OS Keychain / 安全隔区托管。
