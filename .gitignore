@@ -48,8 +48,10 @@ apps/web/public/vendor/
 test-results/
 playwright-report/
 
-# 本地分析产物与架构可视化产物
-artifacts/
+# 本地分析产物与架构可视化产物（忽略内容，但保留目录本身，见下一条）
+artifacts/*
+# 保留与处置约定是规则而非取证材料，需要随代码演进和审查。
+!artifacts/README.md
 
 # 本地杂项防误提交（曾出现于工作区并被误 add 过的类型）
 *.psd
