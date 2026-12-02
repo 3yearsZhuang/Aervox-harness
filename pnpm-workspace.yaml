@@ -40,6 +40,20 @@ overrides:
   # GHSA-6pq8-jhm2-2vcw: keep the fix within the installed qs minor line.
   "qs@6.16.0": "6.16.1"
   "follow-redirects@1.16.1": "1.16.2"
+  # GHSA-ghv9-86vm-4v8m (critical): Windows batch-file command injection in the
+  # dev-only electron-builder / Capacitor CLI toolchain. 7.1.2 is the fixed
+  # release on the same major; consumers only call spawn() with argv arrays.
+  "cross-spawn@7.0.6": "7.1.2"
+  # GHSA-37g9-w4hg-h9qr: research-only fixture pins the vulnerable ws; the
+  # product runtime already runs the fixed release.
+  "ws@8.21.3": "8.23.1"
+  # GHSA-ph3c-p786-j4rp: non-finite PAX size, fixed within the tar 7.x line.
+  "tar@7.5.22": "7.5.24"
+  # GHSA-6jpm-p5cq-9q44: sourcemap sourcesContent leak in the build toolchain.
+  "terser@5.50.0": "5.51.4"
+  # NOTE: glob@13.0.6 stays pinned with its local patch (patches/glob@13.0.6.patch)
+  # which backports the AbortSignal fix; upgrading to 13.0.7 would drop that patch
+  # and re-expose the unpatched minimatch copy bundled in its minified entries.
 
   "@esbuild-kit/core-utils@3.3.2>esbuild": "0.25.12"
   "xcode@3.0.1>uuid": "11.1.1"

@@ -19,6 +19,10 @@ overrides:
   shell-quote@1.10.0: 1.11.0
   qs@6.16.0: 6.16.1
   follow-redirects@1.16.1: 1.16.2
+  cross-spawn@7.0.6: 7.1.2
+  ws@8.21.3: 8.23.1
+  tar@7.5.22: 7.5.24
+  terser@5.50.0: 5.51.4
   '@esbuild-kit/core-utils@3.3.2>esbuild': 0.25.12
   xcode@3.0.1>uuid: 11.1.1
 
@@ -55,8 +59,8 @@ importers:
         specifier: 1.5.4
         version: 1.5.4
       ws:
-        specifier: 8.21.3
-        version: 8.21.3
+        specifier: 8.23.1
+        version: 8.23.1
     devDependencies:
       '@aervox/research-deletion-fault-testing':
         specifier: workspace:*
@@ -78,7 +82,7 @@ importers:
         version: 8.18.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
-        version: 6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))
+        version: 6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))
       '@vue/test-utils':
         specifier: ^2.5.0
         version: 2.5.0(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@7.0.2))
@@ -111,7 +115,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))
+        version: 4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
 
   apps/api:
     dependencies:
@@ -227,13 +231,13 @@ importers:
         version: 22.20.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
-        version: 6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
+        version: 6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
       electron:
         specifier: ^43.8.1
         version: 43.8.3(supports-color@7.2.0)
       electron-vite:
         specifier: ^3.1.0
-        version: 3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))
+        version: 3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       element-plus:
         specifier: ^2.11.5
         version: 2.14.5(vue@3.5.43(typescript@5.9.3))
@@ -248,7 +252,7 @@ importers:
         version: 5.9.3
       vite:
         specifier: 6.4.5
-        version: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+        version: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue:
         specifier: ^3.5.43
         version: 3.5.43(typescript@5.9.3)
@@ -358,13 +362,13 @@ importers:
         version: 22.20.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
-        version: 6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
+        version: 6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
       vite:
         specifier: 7.3.7
-        version: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+        version: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue-tsc:
         specifier: ^2.2.12
         version: 2.2.12(typescript@5.9.3)
@@ -456,7 +460,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))
+        version: 4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
 
   packages/diary:
     dependencies:
@@ -924,10 +928,10 @@ importers:
     dependencies:
       '@langchain/community':
         specifier: 1.1.29
-        version: 1.1.29(@aws-crypto/sha256-js@5.2.0)(@browserbasehq/sdk@2.22.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.16(supports-color@7.2.0))(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(@libsql/client@0.17.0)(html-to-text@9.0.5)(ibm-cloud-sdk-core@5.9.1(supports-color@7.2.0))(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(pg@8.23.1)(playwright@1.62.1)(undici@6.29.1)(ws@8.21.3)
+        version: 1.1.29(@aws-crypto/sha256-js@5.2.0)(@browserbasehq/sdk@2.22.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.16(supports-color@7.2.0))(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@libsql/client@0.17.0)(html-to-text@9.0.5)(ibm-cloud-sdk-core@5.9.1(supports-color@7.2.0))(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(pg@8.23.1)(playwright@1.62.1)(undici@6.29.1)(ws@8.23.1)
       '@langchain/core':
         specifier: 1.2.18
-        version: 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+        version: 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       '@libsql/client':
         specifier: 0.17.0
         version: 0.17.0
@@ -1874,7 +1878,7 @@ packages:
       voy-search: 0.6.3
       weaviate-client: '*'
       word-extractor: '*'
-      ws: ^8.14.2
+      ws: 8.23.1
       youtubei.js: '*'
     peerDependenciesMeta:
       '@arcjet/redact':
@@ -3474,8 +3478,8 @@ packages:
   cross-fetch@4.1.0:
     resolution: {integrity: sha512-uKm5PU+MHTootlWEY+mZ4vvXoCn4fLQxT9dSc1sXVMSFkINTJVN8cAQROpwcKm8bJ/c7rgZVIBWzH5T78sNZZw==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   csstype@3.2.3:
@@ -4234,7 +4238,7 @@ packages:
       '@opentelemetry/exporter-trace-otlp-proto': '*'
       '@opentelemetry/sdk-trace-base': '*'
       openai: '*'
-      ws: '>=7'
+      ws: 8.23.1
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
@@ -4532,7 +4536,7 @@ packages:
       '@smithy/hash-node': '>=4.3.0 <5'
       '@smithy/signature-v4': '>=5.4.0 <6'
       undici: 6.29.1
-      ws: ^8.21.0
+      ws: 8.23.1
       zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
@@ -5117,8 +5121,8 @@ packages:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
 
-  tar@7.5.22:
-    resolution: {integrity: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==}
+  tar@7.5.24:
+    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
   temp-file@3.4.0:
@@ -5128,8 +5132,8 @@ packages:
     resolution: {integrity: sha512-yYrrsWnrXMcdsnu/7YMYAofM1ktpL5By7vZhf15CrXijWWrEYZks5AXBudalfSWJLlnen/QUJUB5aoB0kqZUGA==}
     engines: {node: '>=6.0.0'}
 
-  terser@5.50.0:
-    resolution: {integrity: sha512-CN9BVxWhgS/hRxtUMjtC2uRWSTcSfQFHMDWma6sKKfIivCD91sM+FOPfvwoaRMqCSrUpe1nv3jDamd9eEQ4y+w==}
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -5301,7 +5305,7 @@ packages:
       sass-embedded: '*'
       stylus: '*'
       sugarss: '*'
-      terser: ^5.16.0
+      terser: 5.51.4
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:
@@ -5341,7 +5345,7 @@ packages:
       sass-embedded: ^1.70.0
       stylus: '>=0.54.8'
       sugarss: ^5.0.0
-      terser: ^5.16.0
+      terser: 5.51.4
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:
@@ -5490,8 +5494,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5750,15 +5754,15 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(zod@4.6.7)':
+  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 0.27.3
       '@browserbasehq/sdk': 2.22.0
       '@playwright/test': 1.62.1
       deepmerge: 4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2)
       dotenv: 16.6.1
-      openai: 7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7)
-      ws: 8.21.3
+      openai: 7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7)
+      ws: 8.23.1
       zod: 4.6.7
       zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
@@ -5786,7 +5790,7 @@ snapshots:
       prompts: 2.4.2
       rimraf: 6.1.3
       semver: 7.8.5
-      tar: 7.5.22
+      tar: 7.5.24
       tslib: 2.8.1
       xcode: 3.0.1
       xml2js: 0.6.2
@@ -6284,7 +6288,7 @@ snapshots:
       '@ionic/utils-process': 2.1.12(supports-color@7.2.0)
       '@ionic/utils-stream': 3.1.7(supports-color@7.2.0)
       '@ionic/utils-terminal': 2.3.5(supports-color@7.2.0)
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@7.2.0)
       tslib: 2.8.1
     transitivePeerDependencies:
@@ -6343,11 +6347,11 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@langchain/classic@1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(undici@6.29.1)(ws@8.21.3)':
+  '@langchain/classic@1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(undici@6.29.1)(ws@8.23.1)':
     dependencies:
-      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
-      '@langchain/openai': 1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(undici@6.29.1)(ws@8.21.3)
-      '@langchain/textsplitters': 1.0.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))
+      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
+      '@langchain/openai': 1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@6.29.1)(ws@8.23.1)
+      '@langchain/textsplitters': 1.0.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))
       handlebars: 4.7.10
       js-yaml: 5.5.0
       jsonpointer: 5.0.1
@@ -6355,7 +6359,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
     optionalDependencies:
-      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@opentelemetry/api'
@@ -6367,20 +6371,20 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/community@1.1.29(@aws-crypto/sha256-js@5.2.0)(@browserbasehq/sdk@2.22.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.16(supports-color@7.2.0))(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(@libsql/client@0.17.0)(html-to-text@9.0.5)(ibm-cloud-sdk-core@5.9.1(supports-color@7.2.0))(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(pg@8.23.1)(playwright@1.62.1)(undici@6.29.1)(ws@8.21.3)':
+  '@langchain/community@1.1.29(@aws-crypto/sha256-js@5.2.0)(@browserbasehq/sdk@2.22.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.16(supports-color@7.2.0))(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@libsql/client@0.17.0)(html-to-text@9.0.5)(ibm-cloud-sdk-core@5.9.1(supports-color@7.2.0))(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(pg@8.23.1)(playwright@1.62.1)(undici@6.29.1)(ws@8.23.1)':
     dependencies:
-      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(zod@4.6.7)
+      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.62.1)(deepmerge@4.3.1(patch_hash=b0c9a3616f8f0430752c2dca0e58de9a47f1154e3a0cb6e8bc83e5e53ef0f9d2))(dotenv@16.6.1)(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(zod@4.6.7)
       '@ibm-cloud/watsonx-ai': 1.7.16(supports-color@7.2.0)
-      '@langchain/classic': 1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(undici@6.29.1)(ws@8.21.3)
-      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
-      '@langchain/openai': 1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(undici@6.29.1)(ws@8.21.3)
+      '@langchain/classic': 1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(undici@6.29.1)(ws@8.23.1)
+      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
+      '@langchain/openai': 1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@6.29.1)(ws@8.23.1)
       binary-extensions: 2.3.0
       flat: 5.0.2
       ibm-cloud-sdk-core: 5.9.1(supports-color@7.2.0)
       js-yaml: 4.3.2
-      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       math-expression-evaluator: 2.0.7
-      openai: 7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7)
+      openai: 7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7)
       uuid: 14.0.3
       zod: 4.6.7
     optionalDependencies:
@@ -6392,7 +6396,7 @@ snapshots:
       lodash: 4.18.1
       pg: 8.23.1
       playwright: 1.62.1
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
@@ -6401,12 +6405,12 @@ snapshots:
       - peggy
       - undici
 
-  '@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)':
+  '@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)':
     dependencies:
       '@cfworker/json-schema': 4.1.1
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+      langsmith: 0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -6417,11 +6421,11 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/openai@1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))(undici@6.29.1)(ws@8.21.3)':
+  '@langchain/openai@1.6.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@6.29.1)(ws@8.23.1)':
     dependencies:
-      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       js-tiktoken: 1.0.21
-      openai: 7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7)
+      openai: 7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -6430,9 +6434,9 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/textsplitters@1.0.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3))':
+  '@langchain/textsplitters@1.0.2(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))':
     dependencies:
-      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3)
+      '@langchain/core': 1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       js-tiktoken: 1.0.21
 
   '@libsql/client@0.14.0':
@@ -6504,7 +6508,7 @@ snapshots:
   '@libsql/isomorphic-ws@0.1.5':
     dependencies:
       '@types/ws': 8.18.1
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6599,7 +6603,7 @@ snapshots:
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
 
   '@malept/flatpak-bundler@0.4.0(supports-color@7.2.0)':
     dependencies:
@@ -6933,7 +6937,7 @@ snapshots:
       pixi.js: 7.4.3
     optionalDependencies:
       '@rollup/rollup-linux-x64-gnu': 4.62.5
-      terser: 5.50.0
+      terser: 5.51.4
 
   '@selderee/plugin-htmlparser2@0.11.0':
     dependencies:
@@ -7144,22 +7148,22 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-vue@6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@5.9.3)
 
-  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@5.9.3)
 
-  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))':
+  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@7.0.2)
 
   '@vitest/expect@4.1.12':
@@ -7171,21 +7175,21 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))':
+  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))':
+  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -7473,7 +7477,7 @@ snapshots:
       proper-lockfile: 4.1.2
       resedit: 1.7.2
       semver: 7.7.4
-      tar: 7.5.22
+      tar: 7.5.24
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
       unzipper: 0.12.5
@@ -7596,7 +7600,7 @@ snapshots:
       '@types/debug': 4.1.13
       builder-util-runtime: 9.7.0(supports-color@7.2.0)
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@7.2.0)
       fs-extra: 10.1.0
       http-proxy-agent: 7.0.2(supports-color@7.2.0)
@@ -7719,7 +7723,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -7898,7 +7902,7 @@ snapshots:
 
   electron-to-chromium@1.5.412: {}
 
-  electron-vite@3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)):
+  electron-vite@3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@7.2.0)
       '@babel/plugin-transform-arrow-functions': 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))
@@ -7906,7 +7910,7 @@ snapshots:
       esbuild: 0.25.12
       magic-string: 0.30.17
       picocolors: 1.1.1
-      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -8320,7 +8324,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -8547,12 +8551,12 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  langsmith@0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7))(ws@8.21.3):
+  langsmith@0.11.0(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
-      openai: 7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7)
-      ws: 8.21.3
+      openai: 7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7)
+      ws: 8.23.1
 
   lazy-val@1.0.5: {}
 
@@ -8799,7 +8803,7 @@ snapshots:
       nopt: 9.0.0
       proc-log: 6.1.0
       semver: 7.8.5
-      tar: 7.5.22
+      tar: 7.5.24
       tinyglobby: 0.2.17
       undici: 6.29.1
       which: 6.0.1
@@ -8839,10 +8843,10 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@7.35.0(undici@6.29.1)(ws@8.21.3)(zod@4.6.7):
+  openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       undici: 6.29.1
-      ws: 8.21.3
+      ws: 8.23.1
       zod: 4.6.7
 
   openapi-types@12.1.3: {}
@@ -9460,7 +9464,7 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
 
-  tar@7.5.22:
+  tar@7.5.24:
     dependencies:
       '@isaacs/fs-minipass': 4.0.1
       chownr: 3.0.0
@@ -9478,7 +9482,7 @@ snapshots:
       mkdirp: 0.5.6
       rimraf: 2.6.3
 
-  terser@5.50.0:
+  terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.18.0
@@ -9640,7 +9644,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1):
+  vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9652,11 +9656,11 @@ snapshots:
       '@types/node': 22.20.1
       fsevents: 2.3.3
       jiti: 2.7.0
-      terser: 5.50.0
+      terser: 5.51.4
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1):
+  vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9668,11 +9672,11 @@ snapshots:
       '@types/node': 22.20.1
       fsevents: 2.3.3
       jiti: 2.7.0
-      terser: 5.50.0
+      terser: 5.51.4
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1):
+  vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9684,14 +9688,14 @@ snapshots:
       '@types/node': 24.13.3
       fsevents: 2.3.3
       jiti: 2.7.0
-      terser: 5.50.0
+      terser: 5.51.4
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vitest@4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)):
+  vitest@4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))
+      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -9708,7 +9712,7 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.1
@@ -9716,10 +9720,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)):
+  vitest@4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1))
+      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -9736,7 +9740,7 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.13.3
@@ -9832,7 +9836,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.3: {}
+  ws@8.23.1: {}
 
   xcode@3.0.1:
     dependencies:
