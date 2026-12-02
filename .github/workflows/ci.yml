@@ -197,10 +197,10 @@ jobs:
   e2e:
     name: E2E (API-level Playwright)
     runs-on: ubuntu-latest
-    # 观察期（非阻塞）：E2E 初入 CI，先以 continue-on-error 收集稳定性数据
-    # （失败仅标注 warning，不拦截 PR）。连续稳定后（约两周零 flaky）改为
-    # false 转为强制门禁。
-    continue-on-error: true
+    # 强制门禁：观察期自 2026-09-16（d2553ccb）引入，约定「约两周零 flaky 后转强制」。
+    # 实际连续 12 次 CI 全绿（最近一次 2026-11-27），而 Chromium UI E2E 早已是强制
+    # 门禁——同类门禁状态不一致。改为拦截 PR。若出现 flaky，应标记该用例并单独跟踪，
+    # 不要再用 continue-on-error 让整道门禁不拦截。
     timeout-minutes: 15
     steps:
       - name: Checkout
