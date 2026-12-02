@@ -1,3 +1,5 @@
+import { calendarDateLabel } from "@aervox/contracts";
+
 export interface XiaomiHealthClientOptions {
   apiBaseUrl: string;
   accessToken: string;
@@ -58,7 +60,7 @@ export class XiaomiHealthClient {
     }
   }
 
-  async testConnection(date = new Date().toISOString().slice(0, 10)): Promise<{ok: true; sample: XiaomiHealthDailySample}> {
+  async testConnection(date = calendarDateLabel()): Promise<{ok: true; sample: XiaomiHealthDailySample}> {
     return {ok: true, sample: await this.fetchDaily(date)};
   }
 

@@ -13,6 +13,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { and, eq } from "drizzle-orm";
 import {
+  calendarDateLabel,
+  calendarDayRange,
   DEFAULT_BUDGET_POLICY,
   isProfileSourceId,
   PLUGIN_SENSOR_PERMISSION,
@@ -69,12 +71,18 @@ type TimelineInput = Parameters<SqliteProactiveIntelligenceRepository["createTim
 /** 插件规则最小冷却下限（秒）：防止 cooldown=0 且条件恒真的规则逐节拍刷屏 */
 const MIN_PLUGIN_COOLDOWN_SECONDS = 60;
 
-function utcWeekRange(now: Date): {start: string; end: string} {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = start.getUTCDay() || 7;
-  start.setUTCDate(start.getUTCDate() - day + 1);
-  const end = new Date(start.getTime() + 6 * DAY_MS);
-  return {start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10)};
+/** 本周（周一起）的本地日历区间：日标签用于复盘身份，ISO 边界用于按时间筛选。 */
+function localWeekRange(now: Date): {label: {start: string; end: string}; startIso: string; endIso: string} {
+  const [year, month, day] = calendarDateLabel(now).split("-").map(Number) as [number, number, number];
+  const monday = new Date(year, month - 1, day, 0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() || 7) - 1));
+  const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  return {
+    label: {start: calendarDateLabel(monday), end: calendarDateLabel(sunday)},
+    startIso: monday.toISOString(),
+    endIso: nextMonday.toISOString(),
+  };
 }
 
 export interface ProactiveIntelligenceCycleContext {
@@ -394,7 +402,7 @@ export async function runProactiveIntelligenceCycle(
             .slice(0, 500)
         : await ctx.intelligenceRepo.listTimeline(localCtx, {limit: 500});
     }
-    const localDate = now.toISOString().slice(0, 10);
+    const { label: localDate, startIso: dayStart, endIso: dayEnd } = calendarDayRange(now);
     const healthSamples = await ctx.intelligenceRepo.listHealthSamples(localCtx, {
       from: localDate,
       to: localDate,
@@ -543,7 +551,7 @@ export async function runProactiveIntelligenceCycle(
       const severity = Math.min(100, 40 + inactiveDays * 10);
       maxDriftSeverity = Math.max(maxDriftSeverity, severity);
       await ctx.intelligenceRepo.createDriftSignal(localCtx, {
-        id: id("drift", `${project.id}:${now.toISOString().slice(0, 10)}`), revisionId: profile.id,
+        id: id("drift", `${project.id}:${localDate}`), revisionId: profile.id,
         signalType: "project_stalled", projectId: project.id, expected: {activeWithinDays: 2},
         actual: {inactiveDays}, severity,
         explanation: `${project.title} has had no observed activity for ${inactiveDays} days`,
@@ -558,7 +566,7 @@ export async function runProactiveIntelligenceCycle(
     for (const commitment of commitments) {
       const project = projects.find((item) => item.id === commitment.projectId);
       await ctx.intelligenceRepo.createPreparation(localCtx, {
-        id: id("preparation", `${commitment.id}:${now.toISOString().slice(0, 10)}`), revisionId: profile.id,
+        id: id("preparation", `${commitment.id}:${localDate}`), revisionId: profile.id,
         projectId: commitment.projectId, commitmentId: commitment.id,
         title: `Prepare: ${commitment.content}`, bundle: {
           commitment, project, timeline: project ? timeline.filter((event) => event.projectId === project.id).slice(0, 20) : [],
@@ -743,7 +751,6 @@ export async function runProactiveIntelligenceCycle(
     }
 
     for (const {rule, evaluation} of candidates) {
-      const localDate = now.toISOString().slice(0, 10);
       if (!evaluation.hit) {
         // 未命中不落事件（与既有行为一致：条件未满足即静默）
         continue;
@@ -929,8 +936,7 @@ export async function runProactiveIntelligenceCycle(
     }
 
     // 12. Automatic daily review.
-    const dayStart = `${localDate}T00:00:00.000Z`;
-    const dayTimeline = timeline.filter((event) => event.occurredAt >= dayStart);
+    const dayTimeline = timeline.filter((event) => event.occurredAt >= dayStart && event.occurredAt < dayEnd);
     await ctx.intelligenceRepo.upsertReview(localCtx, {
       id: id("review", `${profile.id}:${localDate}`), revisionId: profile.id, periodType: "daily",
       periodStart: localDate, periodEnd: localDate,
@@ -943,12 +949,12 @@ export async function runProactiveIntelligenceCycle(
     });
     result.reviews += 1;
 
-    const week = utcWeekRange(now);
-    const weekTimeline = timeline.filter((event) => event.occurredAt.slice(0, 10) >= week.start && event.occurredAt.slice(0, 10) <= week.end);
-    const completedActions = actions.filter((action) => action.state === "executed" && action.createdAt.slice(0, 10) >= week.start);
+    const week = localWeekRange(now);
+    const weekTimeline = timeline.filter((event) => event.occurredAt >= week.startIso && event.occurredAt < week.endIso);
+    const completedActions = actions.filter((action) => action.state === "executed" && action.createdAt >= week.startIso && action.createdAt < week.endIso);
     await ctx.intelligenceRepo.upsertReview(localCtx, {
-      id: id("review_week", `${profile.id}:${week.start}`), revisionId: profile.id, periodType: "weekly",
-      periodStart: week.start, periodEnd: week.end,
+      id: id("review_week", `${profile.id}:${week.label.start}`), revisionId: profile.id, periodType: "weekly",
+      periodStart: week.label.start, periodEnd: week.label.end,
       summary: `${weekTimeline.length} timeline events and ${completedActions.length} completed proactive actions this week`,
       metrics: {
         timelineEvents: weekTimeline.length,

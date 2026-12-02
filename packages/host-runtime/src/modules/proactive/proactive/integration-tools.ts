@@ -1,3 +1,4 @@
+import { calendarDateLabel } from "@aervox/contracts";
 import type {
   SqliteProactiveIntelligenceRepository,
   LocalContext,
@@ -84,7 +85,7 @@ export async function registerProactiveIntegrationTools(input: {
     async call(tenant, rawArgs) {
       await manager.assertSourceActive(tenant, "restricted.profile");
       const args = record(rawArgs);
-      const date = optionalText(args.date) ?? new Date().toISOString().slice(0, 10);
+      const date = optionalText(args.date) ?? calendarDateLabel();
       const items = await repo.listHealthSamples(tenant, {
         connectionId: optionalText(args.connectionId), metric: "steps", from: date, to: date, limit: 20,
       });
@@ -95,7 +96,7 @@ export async function registerProactiveIntegrationTools(input: {
     async call(tenant, rawArgs) {
       await manager.assertSourceActive(tenant, "restricted.profile");
       const args = record(rawArgs);
-      const date = optionalText(args.date) ?? new Date().toISOString().slice(0, 10);
+      const date = optionalText(args.date) ?? calendarDateLabel();
       const items = await repo.listHealthSamples(tenant, {
         connectionId: optionalText(args.connectionId), metric: "sleep_minutes", from: date, to: date, limit: 20,
       });
