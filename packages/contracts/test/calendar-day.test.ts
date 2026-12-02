@@ -58,3 +58,36 @@ describe("calendarDayRange", () => {
     }
   });
 });
+
+describe("calendarDayRange honours the requested zone regardless of the process zone", () => {
+  // CI runs in UTC. The first implementation built the day with
+  // `new Date(y, m, d)`, which uses the *process* zone, so a caller asking for
+  // Asia/Shanghai silently got UTC midnights — the Windows/UTC runners failed
+  // while a UTC+8 laptop passed. These cases pin the conversion.
+  it("returns Asia/Shanghai midnights even when the process zone is UTC", () => {
+    const previous = process.env.TZ;
+    process.env.TZ = "UTC";
+    try {
+      const range = calendarDayRange(new Date("2026-12-02T07:00:00+08:00"), "Asia/Shanghai");
+      expect(range.label).toBe("2026-12-02");
+      expect(range.startIso).toBe("2026-12-01T16:00:00.000Z");
+      expect(range.endIso).toBe("2026-12-02T16:00:00.000Z");
+    } finally {
+      if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous;
+    }
+  });
+
+  it("returns New York midnights across a DST boundary", () => {
+    // 2026-11-01 is the US fall-back day: the local day is 25 hours long.
+    const range = calendarDayRange(new Date("2026-11-01T12:00:00-04:00"), "America/New_York");
+    expect(range.label).toBe("2026-11-01");
+    expect(range.startIso).toBe("2026-11-01T04:00:00.000Z");
+    expect(range.endIso).toBe("2026-11-02T05:00:00.000Z");
+    expect(Date.parse(range.endIso) - Date.parse(range.startIso)).toBe(25 * 60 * 60 * 1000);
+  });
+
+  it("keeps a fixed 24-hour window on a normal day", () => {
+    const range = calendarDayRange(new Date("2026-12-02T12:00:00-05:00"), "America/New_York");
+    expect(Date.parse(range.endIso) - Date.parse(range.startIso)).toBe(24 * 60 * 60 * 1000);
+  });
+});
