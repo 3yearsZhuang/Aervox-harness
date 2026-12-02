@@ -72,10 +72,21 @@ test('the real tree declares every bare import it uses', () => {
   assert.ok(checked.includes('qrcode'), 'qrcode should be reachable from product source');
 });
 
-test('the two previously undeclared dependencies stay declared by their own packages', () => {
-  // Named regression: these are the exact pairs this guard was written for.
-  const onebot = JSON.parse(readFileSync(path.join(ROOT, 'plugins/plugins/bot/onebot/package.json'), 'utf8'));
-  const panels = JSON.parse(readFileSync(path.join(ROOT, 'plugins/surfaces/panels-ui/package.json'), 'utf8'));
-  assert.ok(onebot.dependencies?.ws, '@aervox/plugin-bot-onebot must declare ws');
-  assert.ok(panels.dependencies?.qrcode, '@aervox/plugin-panels-ui must declare qrcode');
+test('the rule recognises the two imports this guard was written for', () => {
+  // The declarations themselves live in the plugins submodule (Aervox-plugins
+  // PR #22); after that PR merges and the gitlink moves, `the real tree declares
+  // every bare import it uses` above enforces them. What this repository can
+  // assert independently is that the rule classifies the exact specifiers:
+  // "ws" and "qrcode" must be in scope, and the workspace owning each file must
+  // be resolvable to a package that is asked to declare it.
+  for (const specifier of ['ws', 'qrcode']) {
+    assert.equal(isBareThirdParty(specifier), true, `${specifier} must be subject to the rule`);
+    assert.equal(packageNameOf(specifier), specifier);
+  }
+  const onebot = 'plugins/plugins/bot/onebot/src/server/onebot-adapter.ts';
+  const panels = 'plugins/surfaces/panels-ui/src/bot/BotConnectionsPanel.vue';
+  for (const [file, specifier] of [[onebot, 'ws'], [panels, 'qrcode']]) {
+    const source = readFileSync(path.join(ROOT, file), 'utf8');
+    assert.match(source, new RegExp(`from \\s*["']${specifier}["']`), `${file} imports ${specifier}`);
+  }
 });
