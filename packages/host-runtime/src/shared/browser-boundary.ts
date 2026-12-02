@@ -1,11 +1,8 @@
-import { isIP } from "node:net";
 import type { FastifyReply, FastifyRequest } from "fastify";
-
-export function isLoopbackHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  return host === "localhost" || host === "ip6-localhost" || host === "::1" ||
-    (isIP(host) === 4 && host.startsWith("127."));
-}
+// 本机回环判定只有一份实现（@aervox/contracts），这里只做转出以保持既有导入路径。
+// 此前本文件另持一份主机名判定，与合同层的 URL 判定、桌面主进程的判定三方结论不同。
+export { isLoopbackHostname } from "@aervox/contracts";
+import { isLoopbackHostname } from "@aervox/contracts";
 
 /** Accept only a serialized browser origin, never URLs with credentials or paths. */
 export function parseBrowserOrigin(value: string): URL | null {
