@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +63,13 @@ test('every non-trivial npm script has a documented or gated entry point', () =>
 });
 
 test('the Electron IPC acceptance keeps its documented manual entry point', () => {
-  assert.equal(typeof packageJson.scripts['test:desktop:ipc'], 'string');
+  const command = packageJson.scripts['test:desktop:ipc'];
+  assert.equal(typeof command, 'string');
+  // Documenting a command is worthless if the file it runs is gone or renamed:
+  // resolve the script path out of the command and require it to exist.
+  const target = /node\s+(\S+\.mjs)/.exec(command)?.[1];
+  assert.ok(target, `test:desktop:ipc must run a script file, got: ${command}`);
+  assert.ok(existsSync(path.join(ROOT, target)), `test:desktop:ipc points at a missing file: ${target}`);
   assert.match(scriptsReadme, /pnpm test:desktop:ipc/, 'scripts/README.md must document how to run it');
   // And it must stay out of CI for the stated reason: a real window is required.
   const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');

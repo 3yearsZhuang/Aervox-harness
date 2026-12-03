@@ -77,6 +77,8 @@
 E2E 入口分三种：`pnpm test:e2e` 一次跑完两个 Playwright project（本地全量自查用），CI 里则拆成 `pnpm test:e2e:api` 与 `pnpm test:e2e:ui` 两个 job——API job 不安装浏览器二进制，所以必须锁定 `--project=api`。
 
 > `desktop-window-ipc-smoke.mjs` **不进 CI**：它需要真实窗口会话与（原生模式下的）系统对话框和锁屏状态，无显示环境或 CI runner 上不可靠，强行接入只会引入 flaky。改动 `apps/desktop/src/main/window-ipc.ts` 后在本机运行；报告里的 `sourceSha256` 会证明被测 IPC 模块就是当前源码。
+>
+> 前置条件是 `apps/desktop` 的 Electron 二进制已下载（`pnpm install` 会装）；缺失时脚本在加载 Electron 处直接报错退出，不会给出假的通过结果。它**无法**在无图形会话的容器里跑通——这是设计使然，不是缺陷。
 
 ---
 
