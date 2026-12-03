@@ -54,17 +54,36 @@ function owningWorkspace(file, workspaces) {
   return candidates[0] ?? null;
 }
 
+/**
+ * 根 `devDependencies` 中的工具是仓库治理要求"集中在根声明"的那一类
+ * （`vitest`、`@vitejs/plugin-vue`、`playwright` 等），子包引用它们而不自行声明
+ * 是**设计**，由 `check-dep-hoisting.mjs` 保证不会被重复声明。它们不属于本守卫要
+ * 抓的隐式**运行时**依赖，因此视为可提升。
+ *
+ * 根 `dependencies`（产品运行时依赖）不在此列：子包必须自己声明，否则插件单独
+ * 安装时会缺包——这正是 onebot 的 `ws` 与设置面板的 `qrcode` 的情形。
+ */
+function hoistedToolNames(root) {
+  return new Set(Object.keys(root.devDependencies ?? {}));
+}
+
 /** 返回违规列表；每个违规带文件、依赖名与所属包。 */
 export function inspectUndeclaredImports({ cwd = process.cwd(), files, workspaces, rootManifest, rootDir = cwd } = {}) {
   const root = rootManifest ?? JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   const packages = workspaces ?? discoverWorkspaces(cwd);
   const rootDeclared = declaredNames(root);
+  const hoistedTools = hoistedToolNames(root);
   const scanned = files ?? collectFiles(SOURCE_ROOTS, { extensions: SOURCE_EXTENSIONS, ignoreDirectories: IGNORE, cwd });
   const violations = [];
   const checked = new Set();
   for (const file of scanned) {
     const owner = owningWorkspace(file, packages);
-    const allowed = new Set([...rootDeclared, ...(owner ? declaredNames(owner.manifest) : [])]);
+    // 根**运行时**依赖只对根直属代码有效：子包靠 pnpm 提升拿到它正是要防的隐式
+    // 依赖。但根 devDependencies 里的统一工具是治理要求集中声明的，可被提升。
+    const allowed = new Set([
+      ...(owner ? declaredNames(owner.manifest) : rootDeclared),
+      ...hoistedTools,
+    ]);
     const source = readFileSync(path.join(cwd, file), 'utf8');
     for (const match of source.matchAll(IMPORT_SPECIFIER)) {
       const specifier = match[1] ?? match[2];

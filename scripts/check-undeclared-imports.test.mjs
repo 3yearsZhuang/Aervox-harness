@@ -19,42 +19,43 @@ test('only third-party bare specifiers are in scope', () => {
   assert.equal(packageNameOf('react/jsx-runtime'), 'react');
 });
 
-test('a bare import is allowed only by the owning package or the root manifest', () => {
+test('runtime dependencies must be declared by the owning package, not hoisted', () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'aervox-undeclared-'));
   try {
     const pluginDir = path.join(directory, 'plugins/demo/src');
     mkdirSync(pluginDir, { recursive: true });
-    writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'root', dependencies: { qrcode: '1.0.0' } }));
-    writeFileSync(path.join(pluginDir, 'a.ts'), 'import WebSocket from "ws";\nimport { toDataURL } from "qrcode";\n');
+    writeFileSync(path.join(directory, 'package.json'), JSON.stringify({
+      name: 'root',
+      dependencies: { qrcode: '1.0.0' },
+      devDependencies: { vitest: '4.0.0' },
+    }));
+    writeFileSync(path.join(pluginDir, 'a.ts'),
+      'import WebSocket from "ws";\nimport { toDataURL } from "qrcode";\nimport { defineConfig } from "vitest/config";\n');
     const workspaces = [{ relDir: 'plugins/demo', name: '@demo/plugin', manifest: { name: '@demo/plugin', dependencies: {} } }];
-    const baseline = inspectUndeclaredImports({
+    const report = inspectUndeclaredImports({
       cwd: directory,
       files: ['plugins/demo/src/a.ts'],
       workspaces,
-      rootManifest: { name: 'root', dependencies: { qrcode: '1.0.0' } },
+      rootManifest: {
+        name: 'root',
+        dependencies: { qrcode: '1.0.0' },
+        devDependencies: { vitest: '4.0.0' },
+      },
     });
-    // qrcode is covered by the root declaration; ws is not declared anywhere.
-    assert.deepEqual(baseline.violations.map(item => item.name), ['ws']);
-    assert.equal(baseline.violations[0].packageDir, 'plugins/demo');
+    // ws and qrcode are root *runtime* dependencies: a subpackage may not rely on
+    // hoisting for them (that is how onebot lost `ws` when installed standalone).
+    // vitest is a root governance tool, which the repo requires to be declared
+    // only at the root, so importing it from a subpackage is allowed.
+    assert.deepEqual(report.violations.map(item => item.name).sort(), ['qrcode', 'ws']);
 
-    // Declaring ws on the owning package clears that finding; qrcode must stay
-    // declared somewhere too, so the root keeps it and the result is empty.
+    // Declaring both on the owning package clears them; the root tool stays fine.
     const declared = inspectUndeclaredImports({
       cwd: directory,
       files: ['plugins/demo/src/a.ts'],
-      workspaces: [{ relDir: 'plugins/demo', name: '@demo/plugin', manifest: { name: '@demo/plugin', dependencies: { ws: '^8.23.1' } } }],
-      rootManifest: { name: 'root', dependencies: { qrcode: '1.0.0' } },
+      workspaces: [{ relDir: 'plugins/demo', name: '@demo/plugin', manifest: { name: '@demo/plugin', dependencies: { ws: '^8.23.1', qrcode: '^1.5.4' } } }],
+      rootManifest: { name: 'root', dependencies: {}, devDependencies: { vitest: '4.0.0' } },
     });
     assert.deepEqual(declared.violations, []);
-
-    // Dropping the root declaration brings qrcode back as a finding.
-    const withoutRoot = inspectUndeclaredImports({
-      cwd: directory,
-      files: ['plugins/demo/src/a.ts'],
-      workspaces: [{ relDir: 'plugins/demo', name: '@demo/plugin', manifest: { name: '@demo/plugin', dependencies: { ws: '^8.23.1' } } }],
-      rootManifest: { name: 'root', dependencies: {} },
-    });
-    assert.deepEqual(withoutRoot.violations.map(item => item.name), ['qrcode']);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
