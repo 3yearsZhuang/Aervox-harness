@@ -233,3 +233,4 @@ export * from "./mcp-api.js";
 export * from "./llm-api.js";
 export * from "./redaction.js";
 export * from "./diary-marker.js";
+export * from "./calendar.js";

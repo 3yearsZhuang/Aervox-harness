@@ -17,7 +17,7 @@ import {
     toCapabilityProbe,
     type ProactiveWideSourceId,
 } from './proactive-source-adapters'
-import {redactCredentialMaterial} from '@aervox/contracts'
+import {isLiteralLoopbackUrl, redactCredentialMaterial} from '@aervox/contracts'
 import {startProactiveEventStream, toPetCommands} from './proactive-events'
 import type {
     ProfileAuthorizationRequest,
@@ -185,13 +185,11 @@ function rememberProactiveStatus(status: ProactiveProfileStatus): ProactiveProfi
     return status
 }
 
+// 判定本身只有一份实现（@aervox/contracts）。这里此前只认 127.0.0.1/::1，导致按
+// 常见习惯配置 AERVOX_API_URL=http://localhost:3000 时被判为非回环，整个主动画像
+// 抛错停用，而 API 侧认为同一监听地址是安全的。
 function isLoopbackApi(): boolean {
-    try {
-        const hostname = new URL(apiBaseUrl).hostname.toLowerCase()
-        return hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]'
-    } catch {
-        return false
-    }
+    return isLiteralLoopbackUrl(apiBaseUrl)
 }
 
 function proactiveAccessTokenPath(): string {

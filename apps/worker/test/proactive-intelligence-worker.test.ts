@@ -209,4 +209,80 @@ describe("proactive intelligence worker", () => {
       await database.cleanup();
     }
   }, 15_000);
+
+  it("labels the daily review with the local calendar day, not the UTC day", async () => {
+    // 2026-08-30 03:00 in UTC+8 is still 2026-08-29 in UTC. The old
+    // `toISOString().slice(0, 10)` label therefore reported the previous day and
+    // covered a window starting at local 08:00 instead of local midnight.
+    const previousTimeZone = process.env.TZ;
+    process.env.TZ = "Asia/Shanghai";
+    const database = await createInMemoryDatabase();
+    try {
+      await initDatabaseSchema(database.client);
+      const cipher = createProactiveVaultCipher(new Uint8Array(32).fill(7), "worker-local-day");
+      const profileRepo = new SqliteProactiveProfileRepository(database.db, cipher);
+      const intelligenceRepo = new SqliteProactiveIntelligenceRepository(database.db, cipher);
+      const situationRepo = new SqliteProactiveSituationRepository(database.db, cipher);
+      const budgetRepo = new SqliteProactiveBudgetRepository(database.db);
+      const {revision, sources} = await profileRepo.confirmProfile(tenant, {
+        id: "profile_local_day",
+        deviceId: "device_local_day",
+        actorId: tenant.subjectUserId,
+        sources: FULL_PROFILE_SOURCE_MANIFEST.map((source, index) => ({
+          id: `source_local_day_${index}`,
+          sourceKey: source.sourceKey,
+          purpose: source.purpose,
+          scope: "all",
+          osCapability: source.osCapability,
+          state: "granted" as const,
+          mandatory: true,
+        })),
+      });
+      const sourceByKey = new Map(sources.map((source) => [source.sourceKey, source]));
+      await profileRepo.createActivationLease(tenant, {
+        id: "lease_local_day",
+        revisionId: revision.id,
+        deviceId: revision.deviceId,
+        epoch: "epoch_local_day",
+        localReady: true,
+        fullAccessSnapshot: true,
+        actorId: tenant.subjectUserId,
+      });
+      // Activity at local 03:00 belongs to the local day 2026-08-30 even though
+      // its UTC date is still 2026-08-29.
+      await profileRepo.createObservation(tenant, {
+        id: "observation_early_morning",
+        revisionId: revision.id,
+        sourceGrantId: sourceByKey.get("aervox.operation")!.id,
+        sourceKey: "aervox.operation",
+        observationType: "app_focus",
+        subjectKey: "early-morning",
+        payload: {content: "early morning work"},
+        checksum: "early-morning-observation",
+        observedAt: new Date("2026-08-30T03:00:00+08:00").toISOString(),
+      });
+      await runProactiveIntelligenceCycle({
+        db: database.db,
+        profileRepo,
+        intelligenceRepo,
+        situationRepo,
+        budgetRepo,
+        proactiveFeatureFlags: new Set(["situation_projection", "proactive_dsl", "attention_budget"]),
+        workerId: "worker_local_day_test",
+        now: () => new Date("2026-08-30T03:30:00+08:00"),
+      });
+      const snapshot = await intelligenceRepo.exportSnapshot(tenant);
+      const daily = snapshot.reviews.find((review: {periodType: string}) => review.periodType === "daily");
+      expect(daily).toBeDefined();
+      expect(daily.periodStart).toBe("2026-08-30");
+      expect(daily.periodEnd).toBe("2026-08-30");
+      // The same timestamp read as UTC would have produced 2026-08-29; the fix
+      // must not regress to that answer.
+      expect(daily.periodStart).not.toBe("2026-08-29");
+    } finally {
+      if (previousTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimeZone;
+      await database.cleanup();
+    }
+  }, 15_000);
 });

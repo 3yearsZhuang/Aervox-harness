@@ -93,30 +93,24 @@ export class ProfileLifecycleStore {
     }
 
     return this.db.transaction(async (tx) => {
+      // 修订号是全局单调序号，不是每设备各自的计数器：读取路径（getRevision、
+      // getEffectiveStatus）按 `revision` 倒序取「当前修订」，若两台设备各自从 1
+      // 开始编号，谁生效就取决于插入顺序。
       const [latest] = await tx
         .select({ revision: proactiveProfileRevisions.revision })
         .from(proactiveProfileRevisions)
-        .where(
-          and(
-            eq(proactiveProfileRevisions.profileVersion, profileVersion),
-            eq(proactiveProfileRevisions.deviceId, input.deviceId),
-          ),
-        )
         .orderBy(desc(proactiveProfileRevisions.revision))
         .limit(1);
       const revisionNumber = (latest?.revision ?? 0) + 1;
 
-      // 同一设备同一版本只保留一个 active 修订，历史修订仍可导出。
+      // 同一时刻只有一个 active 修订（DATABASE/SRS：当前 epoch 只授予一个受信设备
+      // 实例）。此前按 deviceId 收窄，会让第二台设备保留自己的 active 修订，于是
+      // Worker 在一次周期里遍历多个 profile，而两者写入同一 (periodType, start, end)
+      // 的复盘行，后者静默覆盖前者。历史修订改为 superseded 后仍可导出。
       await tx
         .update(proactiveProfileRevisions)
         .set({ status: "superseded", updatedAt: now })
-        .where(
-          and(
-            eq(proactiveProfileRevisions.profileVersion, profileVersion),
-            eq(proactiveProfileRevisions.deviceId, input.deviceId),
-            eq(proactiveProfileRevisions.status, "active"),
-          ),
-        );
+        .where(eq(proactiveProfileRevisions.status, "active"));
 
       const [revisionRow] = await tx
         .insert(proactiveProfileRevisions)

@@ -11,14 +11,12 @@
     "build": "node scripts/core-submodule.mjs && turbo run build",
     "dev": "node scripts/core-submodule.mjs && turbo run dev",
     "dev:desktop": "node scripts/core-submodule.mjs && turbo run dev --filter=@aervox/api --filter=@aervox/desktop",
-    "dev:cli": "./aervox dev cli",
-    "dev:web": "node scripts/core-submodule.mjs && turbo run dev --filter=@aervox/api --filter=@aervox/web",
     "cli": "./aervox cli",
     "typecheck": "node scripts/core-submodule.mjs && turbo run typecheck",
     "test": "node scripts/core-submodule.mjs && turbo run test --concurrency=2",
     "test:all": "pnpm test",
     "test:affected": "node scripts/test-affected.mjs",
-    "test:unit": "node scripts/core-submodule.mjs && turbo run test --concurrency=2 --filter=@aervox/core --filter=@aervox/practice-review --filter=@aervox/config --filter=@aervox/observability --filter=@aervox/contracts --filter=@aervox/api-client --filter=@aervox/diary --filter=@aervox/ui --filter=@aervox/ui-host --filter=@aervox/desktop --filter=./plugins/surfaces/* --filter=./plugins/plugins/*/*",
+    "test:unit": "node scripts/core-submodule.mjs && turbo run test --concurrency=2 --filter=@aervox/core --filter=@aervox/practice-review --filter=@aervox/config --filter=@aervox/observability --filter=@aervox/contracts --filter=@aervox/api-client --filter=@aervox/diary --filter=@aervox/ui --filter=@aervox/ui-host --filter=@aervox/desktop --filter=@aervox/web --filter=@aervox/mobile --filter=@aervox/cli --filter=@aervox/worker --filter=@aervox/host-agent --filter=@aervox/host-runtime --filter=@aervox/live2d --filter=@aervox/public --filter=@aervox/process-coordination --filter=./plugins/surfaces/* --filter=./plugins/plugins/*/*",
     "test:guards": "pnpm --filter @aervox/contracts build && node scripts/test-guards.mjs",
     "test:desktop:ipc": "node scripts/desktop-window-ipc-smoke.mjs",
     "test:e2e": "playwright test",
@@ -28,7 +26,7 @@
     "check:affected": "node scripts/check-affected.mjs",
     "check:ci-config": "node --test scripts/ci-scope.test.mjs",
     "check:artifacts": "pnpm --filter @aervox/contracts build && node --test scripts/export-plugins.test.mjs",
-    "check:guards": "pnpm --filter @aervox/contracts build && node --test scripts/check-*.test.mjs && node scripts/check-banned-identifiers.mjs && node scripts/check-host-domain-purity.mjs && node scripts/check-type-boundary.mjs && node scripts/check-architecture.mjs && node scripts/check-dep-hoisting.mjs && node scripts/check-removable-implementation.mjs && node scripts/check-tracked-files.mjs",
+    "check:guards": "pnpm --filter @aervox/contracts build && node --test scripts/check-*.test.mjs scripts/security-csp.test.mjs && node scripts/check-banned-identifiers.mjs && node scripts/check-host-domain-purity.mjs && node scripts/check-type-boundary.mjs && node scripts/check-architecture.mjs && node scripts/check-dep-hoisting.mjs && node scripts/check-undeclared-imports.mjs && node scripts/check-removable-implementation.mjs && node scripts/check-tracked-files.mjs",
     "package:plugins": "pnpm --filter @aervox/contracts build && node scripts/export-plugins.mjs",
     "drill:worker-contention": "node scripts/worker-write-contention-drill.mjs",
     "drill:removability": "node scripts/run-removability-drill.mjs",
@@ -74,6 +72,6 @@
     "@vscode/ripgrep": "1.18.0",
     "pg": "^8.23.1",
     "qrcode": "1.5.4",
-    "ws": "8.21.3"
+    "ws": "8.23.1"
   }
 }

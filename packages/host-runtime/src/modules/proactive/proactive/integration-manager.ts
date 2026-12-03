@@ -1,3 +1,4 @@
+import { calendarDateLabel } from "@aervox/contracts";
 import type {
   IntelligenceConnectionSecret,
   SqliteProactiveIntelligenceRepository,
@@ -114,7 +115,7 @@ export class ProactiveIntegrationManager {
   async syncXiaomiHealth(
     tenant: LocalContext,
     connectionId: string,
-    localDate = new Date().toISOString().slice(0, 10),
+    localDate = calendarDateLabel(),
   ): Promise<{ synced: number; sample: XiaomiHealthDailySample }> {
     const provider = this.getProvider<XiaomiHealthIntegrationProvider>("xiaomi_health");
     if (!provider) throw new Error("xiaomi_health_provider_not_found");

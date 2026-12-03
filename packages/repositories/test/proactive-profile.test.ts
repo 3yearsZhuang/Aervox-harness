@@ -120,6 +120,34 @@ describe("CAP-033 proactive profile repository", () => {
     } finally { clock.mockRestore(); }
   });
 
+  it("keeps exactly one active revision across devices instead of one per device", async () => {
+    // Every reader resolves "the current revision" by taking the newest row
+    // (getRevision / getEffectiveStatus), so a second device must supersede the
+    // first rather than leaving two active revisions whose row order decides
+    // which profile the user actually sees. Revision numbers are per-device, so
+    // two devices would both hold revision 1 and the winner would be arbitrary.
+    const repository = new SqliteProactiveProfileRepository(db);
+    const first = await repository.confirmProfile(ctx, {
+      id: "profile_device_one",
+      deviceId: "device-one",
+      actorId: "usr_pro",
+      sources: allGrantedSources("profile_device_one"),
+    });
+    const second = await repository.confirmProfile(ctx, {
+      id: "profile_device_two",
+      deviceId: "device-two",
+      actorId: "usr_pro",
+      sources: allGrantedSources("profile_device_two"),
+    });
+    expect(second.revision.revision).toBe(first.revision.revision + 1);
+    const active = (await client.execute("SELECT id FROM proactive_profile_revisions WHERE status = 'active'")).rows;
+    expect(active.map(row => row.id)).toEqual([second.revision.id]);
+    expect(await repository.getRevision(ctx)).toMatchObject({ id: second.revision.id });
+    // The superseded device is not silently active: its own row says so.
+    const superseded = (await client.execute({ sql: "SELECT status FROM proactive_profile_revisions WHERE id = ?", args: [first.revision.id] })).rows[0];
+    expect(superseded?.status).toBe("superseded");
+  });
+
   it("derives active once mandatory sources are granted even when platform-pending sources wait", async () => {
     const repository = new SqliteProactiveProfileRepository(db);
     // 未显式传入 sources 时，mandatory 由服务端 manifest 派生：
@@ -158,9 +186,19 @@ describe("CAP-033 proactive profile repository", () => {
       fullAccessSnapshot: true,
       actorId: "usr_other",
     });
+    // This case asserts the title: platform-pending (optional) sources wait, while
+    // every mandatory source for this revision is granted, with an active lease and
+    // local readiness — so the effective state is active. The previous expectation
+    // (`suspended`, `granted: 0`) described the *superseded* device's revision and
+    // only passed because per-device revision numbers tied at 1 and the row order
+    // decided the winner. Both are now impossible: revision numbers are global and
+    // one active revision exists at a time.
     const status = await repository.getEffectiveStatus(otherTenant);
-    expect(status.effectiveState).toBe("suspended");
-    expect(status.mandatorySources).toMatchObject({total: FULL_PROFILE_SOURCE_MANIFEST.length - pending.size, granted: 0});
+    expect(status.effectiveState).toBe("active");
+    expect(status.mandatorySources).toMatchObject({
+      total: FULL_PROFILE_SOURCE_MANIFEST.length - pending.size,
+      granted: FULL_PROFILE_SOURCE_MANIFEST.length - pending.size,
+    });
   });
 
   it("retains raw captures for seven days and blocks expiry until memory distillation", async () => {

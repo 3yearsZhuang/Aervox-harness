@@ -1,5 +1,6 @@
 /** Node-only PostgreSQL bootstrap. Startup verifies an existing, dedicated
  * target; creating empty canonical structure requires an explicit setup call. */
+import { isLoopbackHostname } from "@aervox/contracts";
 import { Pool, type PoolClient, type PoolConfig } from "pg";
 import type { AervoxDatabase } from "../database.js";
 import { assertPostgresqlSchemaName, initializePostgresqlSchema, inspectPostgresqlSchema, PostgresqlSchemaError } from "../schema/postgresql.js";
@@ -32,7 +33,8 @@ export class PostgresqlDatabaseOpenError extends Error {
 function localTransport(url: URL): boolean {
   const host = url.searchParams.get("host") ?? url.hostname;
   if (host.startsWith("/")) return true;
-  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  // 主机名判定只有一份实现（@aervox/contracts）；?host= 可能是 UNIX socket 路径，故不套 URL 判定。
+  return isLoopbackHostname(host);
 }
 /** Connection locality controls transport TLS only, never local_only data
  * eligibility: loopback can be forwarded and does not prove same-device storage. */

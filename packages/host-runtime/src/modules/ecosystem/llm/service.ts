@@ -5,7 +5,7 @@ import type {
   LLMPresetListResponse,
   LLMProviderType,
 } from "@aervox/contracts";
-import { llmModelCapabilitiesSchema, llmTestConnectionResponseSchema } from "@aervox/contracts";
+import { isLiteralLoopbackUrl, llmModelCapabilitiesSchema, llmTestConnectionResponseSchema } from "@aervox/contracts";
 import type { SqliteLLMConfigRepository, LocalContext } from "@aervox/repositories";
 import { configuredProviderDescriptor } from "./provider-catalog.js";
 import type {
@@ -242,14 +242,9 @@ export class LLMConfigService {
     return Object.keys(capabilities).length > 0 ? capabilities : undefined;
   }
 
-  /** 判断 baseUrl 是否为回环端点（127.0.0.1 / localhost / ::1） */
+  /** 判断 baseUrl 是否为回环端点；判定本身只有一份实现（@aervox/contracts）。 */
   private isLoopbackUrl(baseUrl: string): boolean {
-    try {
-      const host = new URL(baseUrl).hostname;
-      return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
-    } catch {
-      return false;
-    }
+    return isLiteralLoopbackUrl(baseUrl);
   }
 
   async testConnection(params: TestConnectionParams): Promise<TestConnectionResult> {

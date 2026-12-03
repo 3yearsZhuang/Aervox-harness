@@ -72,6 +72,11 @@
 | `benchmark-native-search.mjs` | 固定种子合成向量的 TypeScript/Rust 计算与进程 IPC 对照 | `mise tasks run native-search-benchmark` |
 | `worker-write-contention-drill.mjs` | 多进程 SQLite 跨进程写锁冲突与退避演练 | `pnpm drill:worker-contention` |
 | `run-removability-drill.mjs` | 插件模块物理移除、独立编译、数据保留与恢复全流程演练 | `pnpm drill:removability` / `mise tasks run drill-removability` |
+| `desktop-window-ipc-smoke.mjs` | 真实 Electron 窗口与渲染进程 IPC 验收：隔离用户数据、校验 IPC 源码未变、输出证据目录 | `pnpm test:desktop:ipc`（默认模式；`--native-interactive --expected-directory PATH --external-url HTTPS_URL` 额外验真实系统对话框与外部浏览器） |
+
+E2E 入口分三种：`pnpm test:e2e` 一次跑完两个 Playwright project（本地全量自查用），CI 里则拆成 `pnpm test:e2e:api` 与 `pnpm test:e2e:ui` 两个 job——API job 不安装浏览器二进制，所以必须锁定 `--project=api`。
+
+> `desktop-window-ipc-smoke.mjs` **不进 CI**：它需要真实窗口会话与（原生模式下的）系统对话框和锁屏状态，无显示环境或 CI runner 上不可靠，强行接入只会引入 flaky。改动 `apps/desktop/src/main/window-ipc.ts` 后在本机运行；报告里的 `sourceSha256` 会证明被测 IPC 模块就是当前源码。
 
 ---
 

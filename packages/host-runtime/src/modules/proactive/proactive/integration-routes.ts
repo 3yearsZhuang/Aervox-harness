@@ -1,3 +1,4 @@
+import { calendarDateLabel } from "@aervox/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type {
   SqliteProactiveIntelligenceRepository,
@@ -198,7 +199,7 @@ export function registerProactiveIntegrationRoutes(
       clientSecret: optionalText(body.clientSecret),
       dailyPath: optionalText(body.dailyPath),
     });
-    const localDate = optionalText(body.localDate) ?? new Date().toISOString().slice(0, 10);
+    const localDate = optionalText(body.localDate) ?? calendarDateLabel();
     const test = await client.testConnection(localDate).catch(mapIntegrationError);
     const id = optionalText(body.id) ?? nextId("conn_xiaomi");
     await repo.upsertConnection(tenant, {
@@ -228,7 +229,7 @@ export function registerProactiveIntegrationRoutes(
     await deps.manager.assertSourceActive(tenant, "restricted.profile").catch(mapIntegrationError);
     const connection = await repo.getConnectionSecret(tenant, (req.params as {id: string}).id);
     if (!connection || connection.provider !== "xiaomi_health" || !connection.endpoint) throw new NotFoundError("xiaomi_health_connection_not_found");
-    const localDate = optionalText(bodyOf(req.body).localDate) ?? new Date().toISOString().slice(0, 10);
+    const localDate = optionalText(bodyOf(req.body).localDate) ?? calendarDateLabel();
     return new XiaomiHealthClient({
       apiBaseUrl: connection.endpoint,
       accessToken: requiredText(connection.credential.accessToken, "accessToken"),
@@ -241,7 +242,7 @@ export function registerProactiveIntegrationRoutes(
   });
 
   app.post("/v1/proactive/integrations/xiaomi-health/:id/sync", async (req) => {
-    const localDate = optionalText(bodyOf(req.body).localDate) ?? new Date().toISOString().slice(0, 10);
+    const localDate = optionalText(bodyOf(req.body).localDate) ?? calendarDateLabel();
     return deps.manager.syncXiaomiHealth(resolveLocalContext(req), (req.params as {id: string}).id, localDate).catch(mapIntegrationError);
   });
 

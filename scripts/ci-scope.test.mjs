@@ -435,6 +435,11 @@ test("CI covers Playwright test directories, configs and executable root launche
   assert.match(source, /pnpm run test:e2e:api/);
   assert.match(source, /pnpm test:e2e:ui/);
   assert.match(source, /pnpm check:dependency-audit/);
+  // E2E 自 2026-12-02 起是强制门禁。观察期用 continue-on-error 让整道门禁不拦截，
+  // 期间坏掉也不会阻止合入；这里锁住"不能再回到非阻塞"，避免它被悄悄改回去。
+  const e2eJob = source.slice(source.indexOf("  e2e:"), source.indexOf("  ui-e2e:"));
+  assert.ok(e2eJob.length > 0, "the api e2e job must exist");
+  assert.doesNotMatch(e2eJob, /continue-on-error:\s*true/, "the API E2E job must block the PR, not warn");
 });
 
 

@@ -39,12 +39,19 @@ apps/web/public/live2d-test/
 apps/desktop/src/renderer/public/live2d/
 apps/web/public/live2d/
 
+# 构建期拷贝的 Live2D Cubism Core 制品（真源：packages/live2d/cubism，按摘要校验）
+# 运行时从本地加载，不再引用 cubism.live2d.com。
+apps/desktop/src/renderer/public/vendor/
+apps/web/public/vendor/
+
 # Playwright E2E artifacts
 test-results/
 playwright-report/
 
-# 本地分析产物与架构可视化产物
-artifacts/
+# 本地分析产物与架构可视化产物（忽略内容，但保留目录本身，见下一条）
+artifacts/*
+# 保留与处置约定是规则而非取证材料，需要随代码演进和审查。
+!artifacts/README.md
 
 # 本地杂项防误提交（曾出现于工作区并被误 add 过的类型）
 *.psd

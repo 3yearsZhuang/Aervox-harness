@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { calendarDateLabel } from "@aervox/contracts";
 import type {
   IntelligenceConnectionSecret,
   LocalContext,
@@ -49,7 +50,7 @@ export class XiaomiHealthIntegrationProvider implements HealthMetricIntegrationP
     tenant: LocalContext,
     connectionId: string,
     ctx: ProactiveIntegrationContext,
-    localDate = new Date().toISOString().slice(0, 10),
+    localDate = calendarDateLabel(),
   ): Promise<{ synced: number; sample: XiaomiHealthDailySample }> {
     try {
       return await this.syncXiaomiHealthUnchecked(tenant, connectionId, ctx, localDate);

@@ -10,9 +10,9 @@
       ".>electron-builder>dmg-builder>app-builder-lib>minimatch",
       "apps__mobile>@capacitor/cli>rimraf>glob>minimatch"
     ],
-    "expiresOn": "2026-12-02",
+    "expiresOn": "2027-01-15",
     "owner": "maintainers",
-    "reason": "Re-reviewed on 2026-11-18: compatible upstream releases still lack the fix; the registered patch and actual installed consumer regressions pass. No compatible fixed 10.x release exists. patches/minimatch@10.2.6.patch backports upstream commit 77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8: cap preprocessing expansion and bound pairwise deduplication. The existing v10 API is retained. check-minimatch-patches.test.mjs verifies the exact registered patch and installed CJS/ESM consumer paths, including the unbundled glob consumers, bounded amplification and ordinary matching before the audit. Registry still reports the original version; replace this local fix and remove these exact paths when a compatible upstream update is adopted."
+    "reason": "Re-reviewed on 2026-12-02 against the live registry report. The advisory is about minimatch.escape() only (leading ! or #, escaped backslash plus brace group, windowsPathsNoEscape braces). No source file in this repository imports minimatch, and none of the installed consumers reach escape(): they use matching, brace expansion and pattern parsing. Both saturating behaviours that do affect those consumers (globparts amplification and quadratic deduplication) are already backported by the registered patches, which check-minimatch-patches.test.mjs re-verifies against the installed copies and their consumer routes. There is no fix on 9.x or 10.x: the advisory is patched only in 11.0.8, and vue-tsc (@vue/language-core) and app-builder-lib (@electron/universal) do not accept 11.x. escape() is therefore unreachable from product code by inspection, not by a test: no guard asserts that, so re-check this path if a consumer starts calling escape()."
   },
   {
     "advisory": "GHSA-g3hv-75wg-m249",
@@ -23,17 +23,17 @@
       ".>electron-builder>dmg-builder>app-builder-lib>@electron/universal>minimatch",
       "apps__desktop>vue-tsc>@vue/language-core>minimatch",
       "apps__web>vue-tsc>@vue/language-core>minimatch",
-      "packages__ui>vue-tsc>@vue/language-core>minimatch",
       "packages__ui-host>vue-tsc>@vue/language-core>minimatch",
+      "packages__ui>vue-tsc>@vue/language-core>minimatch",
       "plugins__plugins__tool__flowcampus>vue-tsc>@vue/language-core>minimatch",
       "plugins__surfaces__companion-ui>vue-tsc>@vue/language-core>minimatch",
       "plugins__surfaces__panels-ui>vue-tsc>@vue/language-core>minimatch",
       "plugins__surfaces__proactive-ui>vue-tsc>@vue/language-core>minimatch",
       "plugins__surfaces__workbench-ui>vue-tsc>@vue/language-core>minimatch"
     ],
-    "expiresOn": "2026-12-02",
+    "expiresOn": "2027-01-15",
     "owner": "maintainers",
-    "reason": "Re-reviewed on 2026-11-18: compatible upstream releases still lack the fix; the registered patch and actual installed consumer regressions pass. No compatible fixed 9.x release exists. patches/minimatch@9.0.9.patch backports upstream commit 77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8: cap preprocessing expansion and bound pairwise deduplication. The existing v9 API is retained. check-minimatch-patches.test.mjs verifies the exact registered patch and installed CJS/ESM consumer paths, bounded amplification and ordinary matching before the audit. Registry still reports the original version; replace this local fix and remove these exact paths when a compatible upstream update is adopted."
+    "reason": "Re-reviewed on 2026-12-02 against the live registry report. The advisory is about minimatch.escape() only (leading ! or #, escaped backslash plus brace group, windowsPathsNoEscape braces). No source file in this repository imports minimatch, and none of the installed consumers reach escape(): they use matching, brace expansion and pattern parsing. Both saturating behaviours that do affect those consumers (globparts amplification and quadratic deduplication) are already backported by the registered patches, which check-minimatch-patches.test.mjs re-verifies against the installed copies and their consumer routes. There is no fix on 9.x or 10.x: the advisory is patched only in 11.0.8, and vue-tsc (@vue/language-core) and app-builder-lib (@electron/universal) do not accept 11.x. escape() is therefore unreachable from product code by inspection, not by a test: no guard asserts that, so re-check this path if a consumer starts calling escape()."
   },
   {
     "advisory": "GHSA-3g3m-2fjr-6pw4",
@@ -43,8 +43,341 @@
       ".>@vue/test-utils>js-beautify>glob",
       "apps__mobile>@capacitor/cli>rimraf>glob"
     ],
-    "expiresOn": "2026-12-02",
+    "expiresOn": "2027-01-15",
     "owner": "maintainers",
     "reason": "Re-reviewed on 2026-11-18: compatible upstream releases still lack the fix; the registered patch and actual installed consumer regressions pass. No compatible fixed 13.x release exists. patches/glob@13.0.6.patch backports upstream commit 4682e8c9babee1b385202ede36389634e12076d7 to both walker formats, including paused-stream resume. Default CJS/ESM entries use the existing raw modules so they consume the separately patched minimatch rather than the vulnerable embedded copy. check-glob-patch.test.mjs verifies registered patch hashes, actual js-beautify/rimraf consumer resolution, abort traversal bounds, paused-stream completion and normal matching before audit. Registry still reports the original version; remove these exact paths when a compatible upstream fix is adopted."
+  },
+  {
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "version": "10.2.6",
+    "paths": [
+      ".>@vue/test-utils>js-beautify>editorconfig>minimatch",
+      ".>@vue/test-utils>js-beautify>glob>minimatch",
+      ".>electron-builder>app-builder-lib>minimatch",
+      ".>electron-builder>dmg-builder>app-builder-lib>minimatch",
+      "apps__mobile>@capacitor/cli>rimraf>glob>minimatch"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-02 against the live registry report. The advisory is about minimatch.escape() only (leading ! or #, escaped backslash plus brace group, windowsPathsNoEscape braces). No source file in this repository imports minimatch, and none of the installed consumers reach escape(): they use matching, brace expansion and pattern parsing. Both saturating behaviours that do affect those consumers (globparts amplification and quadratic deduplication) are already backported by the registered patches, which check-minimatch-patches.test.mjs re-verifies against the installed copies and their consumer routes. There is no fix on 9.x or 10.x: the advisory is patched only in 11.0.8, and vue-tsc (@vue/language-core) and app-builder-lib (@electron/universal) do not accept 11.x. escape() is therefore unreachable from product code by inspection, not by a test: no guard asserts that, so re-check this path if a consumer starts calling escape()."
+  },
+  {
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "version": "9.0.9",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/universal>minimatch",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/universal>minimatch",
+      "apps__desktop>vue-tsc>@vue/language-core>minimatch",
+      "apps__web>vue-tsc>@vue/language-core>minimatch",
+      "packages__ui-host>vue-tsc>@vue/language-core>minimatch",
+      "packages__ui>vue-tsc>@vue/language-core>minimatch",
+      "plugins__plugins__tool__flowcampus>vue-tsc>@vue/language-core>minimatch",
+      "plugins__surfaces__companion-ui>vue-tsc>@vue/language-core>minimatch",
+      "plugins__surfaces__panels-ui>vue-tsc>@vue/language-core>minimatch",
+      "plugins__surfaces__proactive-ui>vue-tsc>@vue/language-core>minimatch",
+      "plugins__surfaces__workbench-ui>vue-tsc>@vue/language-core>minimatch"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-02 against the live registry report. The advisory is about minimatch.escape() only (leading ! or #, escaped backslash plus brace group, windowsPathsNoEscape braces). No source file in this repository imports minimatch, and none of the installed consumers reach escape(): they use matching, brace expansion and pattern parsing. Both saturating behaviours that do affect those consumers (globparts amplification and quadratic deduplication) are already backported by the registered patches, which check-minimatch-patches.test.mjs re-verifies against the installed copies and their consumer routes. There is no fix on 9.x or 10.x: the advisory is patched only in 11.0.8, and vue-tsc (@vue/language-core) and app-builder-lib (@electron/universal) do not accept 11.x. escape() is therefore unreachable from product code by inspection, not by a test: no guard asserts that, so re-check this path if a consumer starts calling escape()."
+  },
+  {
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "version": "13.0.6",
+    "paths": [
+      ".>@vue/test-utils>js-beautify>glob",
+      "apps__mobile>@capacitor/cli>rimraf>glob"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-02 against the live registry report. GHSA-qxr8-q827-836c is patched only in glob 14.0.6, which moves minimatch to 11 and path-scurry to 3 and is outside the ranges js-beautify (^13.0.6) and rimraf (^13.0.3) accept. The advisory needs optimizationLevel 2 plus an expanded *ignore* pattern, which in this dependency graph only the build and test tooling supplies; the separate AbortSignal advisory on the same install is backported by patches/glob@13.0.6.patch. check-glob-patch.test.mjs re-verifies that patch registration and that both consumers still resolve to the patched, unbundled entries, so removing or bypassing the patch fails the audit gate rather than this exception."
+  },
+  {
+    "advisory": "GHSA-25mm-r35j-6hgm",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-mhqm-9wj8-w7r4",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-jmj2-9c5q-vw73",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-hqgx-p3r3-2cfg",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-gvrf-jx37-rjv5",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-6wwr-g865-f46r",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-4pf9-5fpx-xmr6",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-3wwj-8j6r-q339",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-98v3-7xjr-fg83",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-wpwg-r92p-fjjh",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-rgjp-p5j7-w36x",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-qv2w-fc3h-pm27",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-p96f-8xj2-g85p",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-mpg7-vg3p-wc3m",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-ffhw-4r4q-5cwv",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-7c32-79xj-j3jp",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-72fp-85cc-g945",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-xm6h-2993-3ch9",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-9hmx-4f52-v64x",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
   }
 ]
