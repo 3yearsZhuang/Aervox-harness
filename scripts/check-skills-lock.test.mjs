@@ -319,3 +319,26 @@ test('documented rule table stays in step with the implementation, both directio
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('guard never throws on malformed repository states, it reports instead', () => {
+  const setups = {
+    'empty dir': () => {},
+    'lock is empty file': (t) => writeFileSync(path.join(t, 'skills-lock.json'), ''),
+    'lock is truncated json': (t) => writeFileSync(path.join(t, 'skills-lock.json'), '{"version":1,"skills":{"a":'),
+    'skills is nested array': (t) => writeFileSync(path.join(t, 'skills-lock.json'), '{"version":1,"skills":[[]]}'),
+    'entry is null': (t) => writeFileSync(path.join(t, 'skills-lock.json'), '{"version":1,"skills":{"a":null}}'),
+    'entry is string': (t) => writeFileSync(path.join(t, 'skills-lock.json'), '{"version":1,"skills":{"a":"x"}}'),
+    'hash is a number': (t) => writeFileSync(path.join(t, 'skills-lock.json'), '{"version":1,"skills":{"a":{"source":"s","skillPath":"p","computedHash":1}}}'),
+    'skills dir is a file': (t) => { mkdirSync(path.join(t, '.agents'), { recursive: true }); writeFileSync(path.join(t, '.agents/skills'), 'x'); },
+    'playbooks is a file': (t) => { mkdirSync(path.join(t, '.agents'), { recursive: true }); writeFileSync(path.join(t, '.agents/playbooks'), 'x'); },
+  };
+  for (const [label, setup] of Object.entries(setups)) {
+    const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-robust-'));
+    try {
+      setup(cwd);
+      // 崩溃会把诊断埋在堆栈里；这里要求任何畸形状态都转化为可读的违规项。
+      const result = inspectSkillsLock({ cwd });
+      assert.ok(Array.isArray(result.violations), label);
+    } finally { rmSync(cwd, { recursive: true, force: true }); }
+  }
+});
