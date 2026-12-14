@@ -150,9 +150,9 @@ export function inspectDocumentedTotals({ cwd = process.cwd(), lock } = {}) {
     const source = String(entry?.source ?? "(unknown)");
     sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1);
   }
-  for (const match of text.matchAll(/^\|\s*\[[^\]]+\]\([^)]+\)\s*\|\s*(\d+)\s*\|\s*(.+?)\s*\|$/gm)) {
-    const declaredCount = Number(match[1]);
-    const rowSource = rowSourceFor(match[2], sourceCounts);
+  for (const match of text.matchAll(/^\|\s*\[[^\]]+\]\(([^)]+)\)\s*\|\s*(\d+)\s*\|/gm)) {
+    const declaredCount = Number(match[2]);
+    const rowSource = rowSourceFor(match[1], sourceCounts);
     if (!rowSource) continue;
     const actual = sourceCounts.get(rowSource);
     if (actual !== declaredCount) {
@@ -167,15 +167,19 @@ export function inspectDocumentedTotals({ cwd = process.cwd(), lock } = {}) {
   return violations;
 }
 
-const SOURCE_ROW_PATTERNS = [
-  [/视觉|设计|界面/, "Leonxlnx/taste-skill"],
-  [/工程|工作流|质量/, "michael-denyer/pstack-claude"],
-];
-
-/** 把文档表格行里的描述映射回锁中的 source，认不出就跳过该行而不是误报。 */
-function rowSourceFor(description, sourceCounts) {
-  for (const [pattern, source] of SOURCE_ROW_PATTERNS) {
-    if (pattern.test(description) && sourceCounts.has(source)) return source;
+/**
+ * 表格行里已有结构化的来源链接（owner/repo），直接据此匹配，
+ * 而不是用中文描述词去猜——描述是可改的散文，链接是事实。
+ * 认不出的行跳过而非误报，避免规则随文案调整脆断。
+ */
+function rowSourceFor(href, sourceCounts) {
+  const match = href.match(/github\.com\/([^/]+\/[^/#?]+)/);
+  if (!match) return null;
+  const repo = match[1];
+  if (sourceCounts.has(repo)) return repo;
+  const normalized = repo.toLowerCase();
+  for (const source of sourceCounts.keys()) {
+    if (source.toLowerCase() === normalized) return source;
   }
   return null;
 }

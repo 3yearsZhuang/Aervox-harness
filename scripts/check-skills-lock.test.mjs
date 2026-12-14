@@ -127,13 +127,20 @@ test('guard catches a per-source row whose count drifted from the lock', () => {
     writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
     const doc = path.join(cwd, 'docs', 'reference', 'SKILLS.md');
     mkdirSync(path.dirname(doc), { recursive: true });
-    const row = (n) => '| [' + n + '](https://example.test) | ' + n + ' | 工程工作流与质量原则 |';
+    const row = (n, label = '工程工作流与质量原则') => '| [' + n + '](https://github.com/michael-denyer/pstack-claude) | ' + n + ' | ' + label + ' |';
     writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill。', '', '| 来源 | 数量 | 定位 |', '|---|---|---|', row('2'), ''].join('\n'));
     assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
     writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill。', '', '| 来源 | 数量 | 定位 |', '|---|---|---|', row('5'), ''].join('\n'));
     assert.deepEqual(
       inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]),
       [['(docs)', 'documented-source-count-mismatch']],
+    );
+    // 来源由链接判定，改写描述文案不应让规则失效。
+    writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill。', '', '| 来源 | 数量 | 定位 |', '|---|---|---|', row('5', '完全不同的描述措辞'), ''].join('\n'));
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]),
+      [['(docs)', 'documented-source-count-mismatch']],
+      '改写描述后仍应按链接识别来源',
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
