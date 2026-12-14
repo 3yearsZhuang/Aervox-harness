@@ -8,14 +8,7 @@ vale = "3.18.0"
 # Markdown 门禁工具纳入工具链真源：此前用 `npx markdownlint-cli2` 每次现取，
 # 既不在 [tools] 也不在 package.json —— 版本不受控（§51），且绕过统一依赖治理（§57）。
 # 固定版本后 `mise x` 会把它放进 PATH，脚本可直接 spawnSync 调用，不再依赖 npx 缓存。
-# aube 的 trust_policy 默认 no-downgrade：fastq 1.20.4 由维护者手工发布、缺 provenance，
-# 而 1.20.0 有可信发布者，安装因此被拒。已按 mise 指引审查该版本：
-# queue.js 的改动对应上游 d72f2ea3（length/idle 改 O(1)）与 ec288c2a（同步 worker 暂停时停止派发），
-# 体积变小是因为 package.json 新增 files 字段、不再打包 bench/example/test。
-# 只排除这一个 <package>@<version>，其余版本仍受信任策略约束。
-# 该字段是较新 mise 才有的；旧版（如 2026.10.8）会忽略它而不报错，
-# 因此不影响未升级的贡献者安装该工具。
-"npm:markdownlint-cli2" = { version = "0.23.3", trust_policy_excludes = ["fastq@1.20.4"] }
+"npm:markdownlint-cli2" = "0.23.3"
 
 [settings]
 # Nested mise/pnpm tasks must retain the project runtime even if an activated

@@ -38,18 +38,9 @@ git submodule update --init -- packages/core plugins
 
 不要在子模块有未提交改动时强制切换版本。贡献和更新子模块引用的流程见[贡献指南](../CONTRIBUTING.md#验证与交付)。
 
-### 1.1 `mise install` 的供应链校验失败
-
-`mise install` 会为 `[tools]` 里的 `npm:` 条目单独解析依赖，不受本仓库 `pnpm-lock.yaml` 约束。若某个传递依赖的新版本缺少 npm provenance 证明，mise 的 `no-downgrade` 信任策略会拒绝安装并报 `trust downgrade for <pkg>@<version>`。
-
-已知案例（2026-12）：`npm:markdownlint-cli2@0.23.3` 解析到 `fastq@1.20.4`，而历史版本 `1.20.0` 有可信发布者、`1.20.4` 没有，安装因此失败。排查要点：
-
-- `pnpm-lock.yaml` 锁的是 `fastq@1.20.1`（有证明），与 mise 安装路径解析到的版本无关，属于两条独立链路。
-- 该依赖链为 `markdownlint-cli2` → `globby` → `@nodelib/fs.walk` → `fastq@^1.6.0`，不是直接依赖。
-- 项目侧的 `pnpm` overrides 不作用于 mise 的独立安装，无法用它绕开。
-- 放宽信任策略会削弱供应链校验；门禁工具版本按[开发约束](../CONTRIBUTING.md#development-constraints)只取 `mise.toml`，因此更换安装来源同样需要维护者决定。
-
-有 mise 缓存的 CI job 会复用旧缓存而跳过重新解析，无缓存的 job 则每次都会失败，表现为同一工作流中部分 job 成功、部分失败。
+若 `mise install` 报 `trust downgrade`，先核对日志中的包、版本和 npm 发布证明。
+`mise` 单独解析 `npm:markdownlint-cli2` 的依赖，项目的 `pnpm-lock.yaml` 和 overrides 不约束这条安装链。
+用空缓存复核上游修复，不要关闭信任校验；工具版本仍以 [mise.toml](../mise.toml) 为准。
 
 外部 `reference/` 子模块是设计输入，默认构建无需全部拉取；阅读参考代码或运行要求真实适配库的专项测试时再按需初始化。安装依赖和启动服务都不会自动下载或安装大语言模型。
 
