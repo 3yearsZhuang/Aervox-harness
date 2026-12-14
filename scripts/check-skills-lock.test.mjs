@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
@@ -341,4 +341,31 @@ test('guard never throws on malformed repository states, it reports instead', ()
       assert.ok(Array.isArray(result.violations), label);
     } finally { rmSync(cwd, { recursive: true, force: true }); }
   }
+});
+
+test('guard reports every violation in one run instead of stopping at the first', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-multi-'));
+  try {
+    const root = path.join(cwd, '.agents', 'skills');
+    for (const name of ['alpha', 'beta', 'gamma']) {
+      const dir = path.join(root, name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: ' + name, 'description: d', '---', ''].join('\n'));
+    }
+    const hash = (n) => computeSkillFolderHash(path.join(root, n));
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {
+      alpha: { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: hash('alpha') },
+      beta: { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: hash('beta') },
+      gamma: { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: hash('gamma') },
+    } }));
+    // 三处独立损坏：一个漂移、一个删除、一个未登记。
+    // 只追加内容以保持 frontmatter 完整，否则会同时触发 missing-description。
+    appendFileSync(path.join(root, 'alpha', 'SKILL.md'), '\ndrift\n');
+    rmSync(path.join(root, 'beta'), { recursive: true });
+    mkdirSync(path.join(root, 'orphan'), { recursive: true });
+    writeFileSync(path.join(root, 'orphan', 'SKILL.md'), ['---', 'name: orphan', 'description: d', '---', ''].join('\n'));
+    // 一次运行报全，避免「修一个再跑一次」的多轮往返。
+    const rules = inspectSkillsLock({ cwd }).violations.map((v) => v.rule).sort();
+    assert.deepEqual(rules, ['hash-mismatch', 'missing-snapshot', 'unlocked-snapshot']);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
