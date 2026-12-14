@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { KNOWN_RULES, computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
@@ -416,4 +416,22 @@ test('every rule in KNOWN_RULES is exercised by at least one test', () => {
   // 未覆盖的规则会长期存在却无人验证，等于给了一个不可信的安全承诺。
   const uncovered = KNOWN_RULES.filter((rule) => !testSource.includes(rule));
   assert.deepEqual(uncovered, [], '每条规则都要有测试，否则它的拦截能力未经证实');
+});
+
+test('vendored distributions keep their notices and omit Apple guideline copies', () => {
+  const skills = JSON.parse(readFileSync('skills-lock.json', 'utf8')).skills;
+  const apple = '.agents/skills/apple-design';
+  assert.equal(skills['apple-design'].source, 'dickwu/apple-design-skill');
+  assert.equal(skills['apple-design'].skillPath, 'plugin/skills/apple-design/SKILL.md');
+  assert.deepEqual(readdirSync(apple + '/references/hig'), ['liquid-glass.md']);
+  assert.equal(existsSync(apple + '/references/hig-lookup.md'), false);
+  for (const [dir, files] of [
+    ['.agents/licenses/apple-design', ['LICENSE', 'NOTICE.md']],
+    ['.agents/skills/poteto-mode/references/licenses', ['LICENSE', 'LICENSE-cursor-team-kit', 'LICENSE-thermos', 'NOTICE.md']],
+  ]) {
+    for (const file of files) {
+      const text = readFileSync(path.join(dir, file), 'utf8');
+      assert.match(text, file === 'NOTICE.md' ? /MIT/ : /Permission is hereby granted/);
+    }
+  }
 });

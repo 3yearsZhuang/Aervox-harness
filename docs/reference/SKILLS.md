@@ -18,7 +18,7 @@ id: AVX-REF-001
 |---|---|---|
 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 13 | 界面与视觉设计方向（品牌、落地页、移动端、设计系统） |
 | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | 66 | 工程工作流与质量原则（规划、评审、测试、验证、写作） |
-| [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill) | 1 | Apple HIG 界面评审与设计（含 124 页 HIG 原文，支持 Electron/跨平台） |
+| [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill) | 1 | Apple HIG 界面评审与设计（不含 Apple 指南原文，支持 Electron/跨平台） |
 
 `pstack-claude` 是 Cursor 版 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的多 Harness 移植，
 **明确内置 DeepSeek Harness（DSH）的工具映射**，因此比原始 Cursor 仓库更适合本仓库。
@@ -27,7 +27,9 @@ id: AVX-REF-001
 ## 使用方式
 
 代理在会话中按目录名请求 skill。pstack 在 DSH 上是 **skills-only 集成**：不安装原生 bundle、SessionStart
-路由钩子或模型角色表，因此**不会自动接管任务**，需要显式请求。
+路由钩子或模型角色表。本仓库要求显式按需选用；不同宿主仍可能按技能描述自动匹配。
+技能和 playbook 不能授予权限。执行第三方脚本、读取会话记录、修改工具配置、发布或合并 PR、
+重写分支历史等操作，仍须核对授权和范围。CI 只检查快照内容，不运行其中的脚本。
 
 - 通用工程风格与流程入口：请求 **poteto-mode**，它会按任务分派到对应 playbook 或子 skill。
 - 设计方向：请求对应的 taste 技能（如 design-taste-frontend、minimalist-ui）。
@@ -95,17 +97,22 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 - **按需加载，不要全量拉入**：整包 `SKILL.md` 的体积远超单次上下文预算，且技能之间体积差异极大
   （既有只写一句话的短指令型，也有近十万字符的长手册）。会话中只应加载当前任务真正要用的那一两个，
   把整包读进上下文会挤掉真正的代码与证据。按名精确请求即可，不需要预读全部技能来做选择。
-- **与用户级技能共存**：DSH 同时读取项目 `.agents/skills/` 与用户级 `~/.agents/skills/`，两者并存、
-  互不遮蔽。因此会话里看到的技能可能是别处安装的，不一定来自本仓库；判断某个技能是否受本仓库
-  的锁与守卫约束，看它是否出现在 `skills-lock.json` 里。
+- **同名技能的优先级**：仓库固定版本的 DSH 会按名称去重。默认文件目录中，项目 `.dsh/skills/` 优先于
+  项目 `.agents/skills/`，后者又优先于用户级 `~/.agents/skills/`。核对实际来源路径后再使用；
+  只有本仓库 `.agents/skills/` 下登记的快照受锁约束。
 - **文档门禁边界**：`.agents/` 不在文档治理范围内（见 `scripts/docs-lint-affected.mjs` 的说明），
   以免上游快照的历史排版让本地门禁误红；该目录下由仓库自己编写的说明因此改由技能锁守卫核对数量。
 - **运行时前提**：快照里的脚本属惰性资产，不会被本仓库的 `tsc`、`Vitest` 或 `Turbo` 收编。依据：
   各包 `tsconfig` 均未包含 `.agents`；`vitest.shared.ts` 的 `include: ['test/**/*.test.ts']` 相对包根目录，
   因此 `poteto-mode/scripts/watch-pr/*.test.ts` 这类快照内测试文件不会被收集；`turbo.json` 也未声明该路径。其中 `poteto-mode/scripts/watch-pr/{watch-pr,ship-pr}`
-  以 bun 启动，而本仓库工具链不含 bun，因此 `babysit` 相关的 PR 自动巡检在本仓库不可用；其余 11 个脚本为 node 脚本。
-- **许可**：pstack-claude 为 MIT，包含 Lauren Tan、Cursor 与 Michael Denyer 的署名，上游声明见其
-  [NOTICE.md](https://github.com/michael-denyer/pstack-claude/blob/main/NOTICE.md)；引入时需保留相应署名。
+  以 Bun 启动，而本仓库工具链不含 Bun，不能假定 `babysit` 自动巡检可用。
+  其他辅助脚本按功能还会用到 Node.js、Shell 或 AWK。
+- **上游与许可**：本次 [pstack-claude 快照](https://github.com/michael-denyer/pstack-claude/tree/843f044e93e711ab78a4dbbf617570ca0873f676/plugins/pstack/skills)
+  保留 [Lauren Tan、Cursor 与 Michael Denyer 的 MIT 许可和署名](../../.agents/skills/poteto-mode/references/licenses/NOTICE.md)。
+  [apple-design 插件版](https://github.com/dickwu/apple-design-skill/tree/244c4464ceac61de5aedbf5e406fe4734bade999/plugin/skills/apple-design)
+  保留 [Peilin Wu 的 MIT 许可](../../.agents/licenses/apple-design/LICENSE) 和[上游声明](../../.agents/licenses/apple-design/NOTICE.md)。
+  该许可不涵盖 Apple 指南原文，升级时只同步 `plugin/skills/apple-design/`，不要复制上游根目录的
+  HIG 页面或摘要索引。需要精确措辞时核对 [Apple 原站](https://developer.apple.com/design/human-interface-guidelines/)。
 
 ## 有意未引入
 

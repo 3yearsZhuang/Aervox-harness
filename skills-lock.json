@@ -4,8 +4,8 @@
     "apple-design": {
       "source": "dickwu/apple-design-skill",
       "sourceType": "github",
-      "skillPath": "SKILL.md",
-      "computedHash": "86c1ab4055253a10bbc24ca28a3beb33a9966d152ab32f7b50d0dcb9a6082117"
+      "skillPath": "plugin/skills/apple-design/SKILL.md",
+      "computedHash": "053b699179ea03e3c463441765c118701e682366b652ff4c3414f31a6b65321a"
     },
     "architect": {
       "source": "michael-denyer/pstack-claude",
