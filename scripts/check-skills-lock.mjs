@@ -17,6 +17,7 @@ import { pathToFileURL } from "node:url";
 
 export const LOCK_FILE = "skills-lock.json";
 export const SKILLS_DIR = path.join(".agents", "skills");
+export const DOC_TOTALS_FILE = path.join("docs", "reference", "SKILLS.md");
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 
 /** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
@@ -115,7 +116,68 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
     }
   }
 
+  violations.push(...inspectDocumentedTotals({ cwd, lock }));
+
   return { skills: Object.keys(lock.skills).length, violations };
+}
+
+/**
+ * 文档里的技能总数是手写散文，锁一变就会悄悄失真。
+ * 这里把它变成可检查的事实：docs/reference/SKILLS.md 声明的总数必须等于锁的实际条目数。
+ */
+export function inspectDocumentedTotals({ cwd = process.cwd(), lock } = {}) {
+  const violations = [];
+  const document = path.join(cwd, DOC_TOTALS_FILE);
+  const stat = statSafe(document);
+  if (!stat?.isFile()) return violations;
+  const text = readFileSync(document, "utf8");
+  const total = Object.keys(lock.skills).length;
+
+  const declaredTotals = new Set();
+  for (const match of text.matchAll(/当前共 \*\*(\d+)(?: 个)?\*\*/g)) declaredTotals.add(Number(match[1]));
+  for (const value of declaredTotals) {
+    if (value !== total) {
+      violations.push({
+        skill: "(docs)",
+        rule: "documented-total-mismatch",
+        detail: DOC_TOTALS_FILE + " 写的是 " + value + "，锁里有 " + total,
+      });
+    }
+  }
+
+  const sourceCounts = new Map();
+  for (const entry of Object.values(lock.skills)) {
+    const source = String(entry?.source ?? "(unknown)");
+    sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1);
+  }
+  for (const match of text.matchAll(/^\|\s*\[[^\]]+\]\([^)]+\)\s*\|\s*(\d+)\s*\|\s*(.+?)\s*\|$/gm)) {
+    const declaredCount = Number(match[1]);
+    const rowSource = rowSourceFor(match[2], sourceCounts);
+    if (!rowSource) continue;
+    const actual = sourceCounts.get(rowSource);
+    if (actual !== declaredCount) {
+      violations.push({
+        skill: "(docs)",
+        rule: "documented-source-count-mismatch",
+        detail: rowSource + " 写的是 " + declaredCount + "，锁里有 " + actual,
+      });
+    }
+  }
+
+  return violations;
+}
+
+const SOURCE_ROW_PATTERNS = [
+  [/视觉|设计|界面/, "Leonxlnx/taste-skill"],
+  [/工程|工作流|质量/, "michael-denyer/pstack-claude"],
+];
+
+/** 把文档表格行里的描述映射回锁中的 source，认不出就跳过该行而不是误报。 */
+function rowSourceFor(description, sourceCounts) {
+  for (const [pattern, source] of SOURCE_ROW_PATTERNS) {
+    if (pattern.test(description) && sourceCounts.has(source)) return source;
+  }
+  return null;
 }
 
 function statSafe(target) {

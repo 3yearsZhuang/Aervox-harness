@@ -93,3 +93,47 @@ test('guard fails closed on an unreadable lock', () => {
     assert.equal(inspectSkillsLock({ cwd }).violations[0].rule, 'unreadable-lock');
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('guard catches a documented total that no longer matches the lock', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha') });
+  try {
+    const skillsDir = path.join(cwd, '.agents', 'skills');
+    const lock = { version: 1, skills: {
+      alpha: { source: 'michael-denyer/pstack-claude', sourceType: 'github', skillPath: 'skills/alpha/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'alpha')) },
+    } };
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    const doc = path.join(cwd, 'docs', 'reference', 'SKILLS.md');
+    mkdirSync(path.dirname(doc), { recursive: true });
+    writeFileSync(doc, ['# Skill 体系', '', '当前共 **1 个** skill，来自一个来源：', ''].join('\n'));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+    writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill，来自一个来源：', ''].join('\n'));
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]),
+      [['(docs)', 'documented-total-mismatch']],
+    );
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard catches a per-source row whose count drifted from the lock', () => {
+  const skills = {};
+  for (const name of ['alpha', 'beta']) skills[name] = skillMd(name);
+  const cwd = fixture({ version: 1, skills: {} }, skills);
+  try {
+    const skillsDir = path.join(cwd, '.agents', 'skills');
+    const lock = { version: 1, skills: {} };
+    for (const name of ['alpha', 'beta']) {
+      lock.skills[name] = { source: 'michael-denyer/pstack-claude', sourceType: 'github', skillPath: 'skills/' + name + '/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, name)) };
+    }
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    const doc = path.join(cwd, 'docs', 'reference', 'SKILLS.md');
+    mkdirSync(path.dirname(doc), { recursive: true });
+    const row = (n) => '| [' + n + '](https://example.test) | ' + n + ' | 工程工作流与质量原则 |';
+    writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill。', '', '| 来源 | 数量 | 定位 |', '|---|---|---|', row('2'), ''].join('\n'));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+    writeFileSync(doc, ['# Skill 体系', '', '当前共 **2 个** skill。', '', '| 来源 | 数量 | 定位 |', '|---|---|---|', row('5'), ''].join('\n'));
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]),
+      [['(docs)', 'documented-source-count-mismatch']],
+    );
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
