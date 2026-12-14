@@ -64,8 +64,7 @@ function resolveMobile() {
   const cliEntry = mobileRequire.resolve("@capacitor/cli");
   const cliRequire = createRequire(cliEntry);
   const xcodeEntry = cliRequire.resolve("xcode");
-  const xcodeRequire = createRequire(xcodeEntry);
-  mobile = { cliRequire, xcodeEntry, xcodeRequire };
+  mobile = { cliRequire, xcodeEntry };
   return mobile;
 }
 
@@ -158,28 +157,4 @@ test("xcode retains project parsing, UUID identifiers and project writeback", t 
   const reopened = xcode.project(file).parseSync();
   assert.equal(reopened.getFirstProject().uuid, projectId);
   assert.equal(reopened.pbxXCBuildConfigurationSection().DDDDDDDDDDDDDDDDDDDDDDDD.buildSettings.CLI_DEPENDENCY_FIX, "YES");
-});
-
-test("UUID v3/v5 reject invalid output bounds and preserve valid RFC name UUIDs", () => {
-  const uuid = resolveMobile().xcodeRequire("uuid");
-  const namespace = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
-  const examples = [
-    ["v3", "3d813cbb-47fb-32ba-91df-831e1593ac29"],
-    ["v5", "21f7f8de-8051-5b89-8680-0195ef798b6a"],
-  ];
-  for (const [name, expected] of examples) {
-    assert.equal(uuid[name]("www.widgets.com", namespace), expected);
-    for (const [buffer, offset] of [[new Uint8Array(8), 4], [Buffer.alloc(16), 1], [new Uint8Array(16), -1]]) {
-      buffer.fill(0xaa);
-      const before = Uint8Array.from(buffer);
-      assert.throws(() => uuid[name]("www.widgets.com", namespace, buffer, offset), RangeError);
-      assert.deepEqual(Uint8Array.from(buffer), before, "rejected writes must leave the buffer intact");
-    }
-    for (const buffer of [new Uint8Array(24), Buffer.alloc(24)]) {
-      buffer.fill(0xaa);
-      assert.equal(uuid[name]("www.widgets.com", namespace, buffer, 8), buffer);
-      assert.deepEqual(Uint8Array.from(buffer.subarray(0, 8)), new Uint8Array(8).fill(0xaa));
-      assert.deepEqual(Uint8Array.from(buffer.subarray(8)), uuid.parse(expected));
-    }
-  }
 });

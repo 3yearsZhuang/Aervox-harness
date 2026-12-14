@@ -9,13 +9,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readRootScripts, assertScriptRunsAll } from './gate-config.mjs';
 
-// Backport of https://github.com/isaacs/node-glob/commit/4682e8c9babee1b385202ede36389634e12076d7
-// glob 13's default minified entries bundle their own minimatch. Route the public
-// entries to the existing raw modules so the separately patched dependency is
-// actually used. Keep the public CJS/ESM API and BlueOak license unchanged.
+// Exercise modern Glob through the actual consumers, with both module conditions.
+// The local manifest patch selects upstream non-bundled entry points; cancellation
+// and streaming behavior come from the upstream release and are still tested.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const self = fileURLToPath(import.meta.url);
-const patchPath = 'patches/glob@13.0.6.patch';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function probe(entry, format, scenario) {
