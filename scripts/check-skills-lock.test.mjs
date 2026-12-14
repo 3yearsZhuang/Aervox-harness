@@ -334,9 +334,15 @@ test('guard never throws on malformed repository states, it reports instead', ()
     const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-robust-'));
     try {
       setup(cwd);
-      // 崩溃会把诊断埋在堆栈里；这里要求任何畸形状态都转化为可读的违规项。
+      // 崩溃会把诊断埋在堆栈里；这里要求任何畸形状态都转化为**至少一条可读违规**。
+      // 仅断言「返回数组」是自我实现的——函数本来就返回数组，等于什么都没验证。
       const result = inspectSkillsLock({ cwd });
       assert.ok(Array.isArray(result.violations), label);
+      assert.ok(result.violations.length > 0, `${label} 必须报出至少一条违规，而不是静默通过`);
+      for (const item of result.violations) {
+        assert.equal(typeof item.rule, 'string', `${label} 的违规项必须带 rule`);
+        assert.ok(item.rule.length > 0, `${label} 的 rule 不得为空`);
+      }
     } finally { rmSync(cwd, { recursive: true, force: true }); }
   }
 });
