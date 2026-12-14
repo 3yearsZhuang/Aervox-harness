@@ -59,7 +59,10 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
   依次将「相对路径 + 文件内容（原始字节）」送入 SHA-256，得到十六进制 computedHash。
 - **快照即依赖**：快照与 patches/、.env.example 性质相同，是固定的字节；删除快照会让锁指向不存在的内容。
 - **守卫校验**：`scripts/check-skills-lock.mjs` 会校验锁与快照一致、frontmatter 完整、无未登记目录，
-  已纳入 `pnpm check:guards`；改动 skill 后运行 `node scripts/check-skills-lock.mjs` 自检。
+  并核对本文档与 `.agents/README.md` 声明的技能数量，已纳入 `pnpm check:guards`；
+  改动 skill 后运行 `node scripts/check-skills-lock.mjs` 自检。
+- **文档门禁边界**：`.agents/` 不在文档治理范围内（见 `scripts/docs-lint-affected.mjs` 的说明），
+  以免上游快照的历史排版让本地门禁误红；该目录下由仓库自己编写的说明因此改由技能锁守卫核对数量。
 - **许可**：pstack-claude 为 MIT，包含 Lauren Tan、Cursor 与 Michael Denyer 的署名，上游声明见其
   [NOTICE.md](https://github.com/michael-denyer/pstack-claude/blob/main/NOTICE.md)；引入时需保留相应署名。
 

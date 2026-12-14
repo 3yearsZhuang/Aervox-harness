@@ -144,3 +144,22 @@ test('guard catches a per-source row whose count drifted from the lock', () => {
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('guard catches a stale skill total in .agents/README.md', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha') });
+  try {
+    const skillsDir = path.join(cwd, '.agents', 'skills');
+    const lock = { version: 1, skills: {
+      alpha: { source: 'michael-denyer/pstack-claude', sourceType: 'github', skillPath: 'skills/alpha/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'alpha')) },
+    } };
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    const readme = path.join(cwd, '.agents', 'README.md');
+    writeFileSync(readme, '锁文件记录 1 个第三方 skill 的来源仓库、路径与内容哈希。\n');
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+    writeFileSync(readme, '锁文件记录 9 个第三方 skill 的来源仓库、路径与内容哈希。\n');
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]),
+      [['(docs)', 'agents-readme-total-mismatch']],
+    );
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});

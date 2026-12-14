@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 export const LOCK_FILE = "skills-lock.json";
 export const SKILLS_DIR = path.join(".agents", "skills");
 export const DOC_TOTALS_FILE = path.join("docs", "reference", "SKILLS.md");
+export const AGENTS_README = path.join(".agents", "README.md");
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 
 /** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
@@ -117,6 +118,7 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   }
 
   violations.push(...inspectDocumentedTotals({ cwd, lock }));
+  violations.push(...inspectAgentsReadme({ cwd }));
 
   return { skills: Object.keys(lock.skills).length, violations };
 }
@@ -182,6 +184,30 @@ function rowSourceFor(href, sourceCounts) {
     if (source.toLowerCase() === normalized) return source;
   }
   return null;
+}
+
+/**
+ * `.agents/README.md` 是仓库自己写的说明而非第三方快照，但它在文档门禁的治理
+ * 范围之外（`docs-lint-affected` 有意排除 `.agents/`，避免上游文案的历史排版误红）。
+ * 这里只校验它声明的技能总数，用最小代价堵住这个无人检查的角落。
+ */
+export function inspectAgentsReadme({ cwd = process.cwd() } = {}) {
+  const violations = [];
+  const file = path.join(cwd, AGENTS_README);
+  if (!statSafe(file)?.isFile()) return violations;
+  const text = readFileSync(file, "utf8");
+  const lock = JSON.parse(readFileSync(path.join(cwd, LOCK_FILE), "utf8"));
+  const total = Object.keys(lock.skills).length;
+  for (const match of text.matchAll(/记录 (\d+) 个第三方 skill/g)) {
+    if (Number(match[1]) !== total) {
+      violations.push({
+        skill: "(docs)",
+        rule: "agents-readme-total-mismatch",
+        detail: AGENTS_README + " 写的是 " + match[1] + "，锁里有 " + total,
+      });
+    }
+  }
+  return violations;
 }
 
 function statSafe(target) {
