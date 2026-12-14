@@ -38,6 +38,10 @@ git submodule update --init -- packages/core plugins
 
 不要在子模块有未提交改动时强制切换版本。贡献和更新子模块引用的流程见[贡献指南](../CONTRIBUTING.md#验证与交付)。
 
+若 `mise install` 报 `trust downgrade`，先核对日志中的包、版本和 npm 发布证明。
+`mise` 单独解析 `npm:markdownlint-cli2` 的依赖，项目的 `pnpm-lock.yaml` 和 overrides 不约束这条安装链。
+用空缓存复核上游修复，不要关闭信任校验；工具版本仍以 [mise.toml](../mise.toml) 为准。
+
 外部 `reference/` 子模块是设计输入，默认构建无需全部拉取；阅读参考代码或运行要求真实适配库的专项测试时再按需初始化。安装依赖和启动服务都不会自动下载或安装大语言模型。
 
 ## 2. 配置与启动

@@ -1,0 +1,14 @@
+diff --git a/lib/temp.js b/lib/temp.js
+--- a/lib/temp.js
++++ b/lib/temp.js
+@@ -5,3 +5,9 @@
+ let os         = require('os');
+-let rimraf     = require('rimraf');
++const { rimraf: removeAsync, rimrafSync: removeSync } = require('rimraf');
++function rimraf(path, options, callback) {
++  removeAsync(path, { maxRetries: options.maxBusyTries }).then(() => callback(null), callback);
++}
++rimraf.sync = function (path, options) {
++  return removeSync(path, { maxRetries: options.maxBusyTries });
++};
+ let mkdirp     = require('mkdirp');

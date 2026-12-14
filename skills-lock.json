@@ -1,11 +1,71 @@
 {
   "version": 1,
   "skills": {
+    "apple-design": {
+      "source": "dickwu/apple-design-skill",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/apple-design/SKILL.md",
+      "computedHash": "053b699179ea03e3c463441765c118701e682366b652ff4c3414f31a6b65321a"
+    },
+    "architect": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/architect/SKILL.md",
+      "computedHash": "890657cd126efcbf46e4b28e39074239c324ae0068f1039b13ca4eadc0dc1e19"
+    },
+    "arena": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/arena/SKILL.md",
+      "computedHash": "fb2f5a79960f041225d94954f6edbb25e55be74594ab9fdfc7f1aebd59b17c59"
+    },
+    "automate-me": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/automate-me/SKILL.md",
+      "computedHash": "1e4374cdac8b611dcda9c8b7b34baddd93cb9024edc681a41bfae4ddbbeb5498"
+    },
+    "babysit": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/babysit/SKILL.md",
+      "computedHash": "5bcb0eaab1d71d2ad22d81e826763ccf79af7ef9ed005673b0707b61210abb37"
+    },
+    "benchmark-checklist": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/benchmark-checklist/SKILL.md",
+      "computedHash": "c914eb473a6e8552b8fa48ad5a49c5db2e06c841cf97e93f51f8af654d0eb0bc"
+    },
+    "blast-radius": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/blast-radius/SKILL.md",
+      "computedHash": "100911774a2248de403a3cfab84602e29c3fa0fb4fab4e9a5c97e2e7ad07f559"
+    },
     "brandkit": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/brandkit/SKILL.md",
       "computedHash": "b63012f3c3d21197e0185d3e9cc7ec40c589fb10e0b5a32a561739de31aa3f20"
+    },
+    "correct": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/correct/SKILL.md",
+      "computedHash": "fafc1b767c5cbb47d4b957cd35a9a13dfd86cbd38997a0543141c5e1738bd8ef"
+    },
+    "create-formal-verification-skill": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/create-formal-verification-skill/SKILL.md",
+      "computedHash": "31bad356539ed14e8316fb63df46e8b8515bf830f6e76016d251178017034686"
+    },
+    "create-verification-skill": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/create-verification-skill/SKILL.md",
+      "computedHash": "fe9aa8bebe06865fb856f6bcc441e0cd33411de0e21ef084b43b2625ee19c7c3"
     },
     "design-taste-frontend": {
       "source": "Leonxlnx/taste-skill",
@@ -19,11 +79,41 @@
       "skillPath": "skills/taste-skill-v1/SKILL.md",
       "computedHash": "d704ab912c4d0ca954ffa858983da755ae4cd5cad9ba22554db5557382f5bd34"
     },
+    "deslop": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/deslop/SKILL.md",
+      "computedHash": "2c79c630f991f32a94fa59033c2da05479e96b1cc27a0b0c9e4bdbaf0553acc4"
+    },
+    "figure-it-out": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/figure-it-out/SKILL.md",
+      "computedHash": "d450d0033aa6611acf18a994a0dcb9cab669c886559b809973f7285fa700071d"
+    },
+    "fix-ci": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/fix-ci/SKILL.md",
+      "computedHash": "0913fb680fd0f4f025c3d0fee478d89dd1051101706ce50eb03bfb1c6de422c0"
+    },
+    "fix-merge-conflicts": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/fix-merge-conflicts/SKILL.md",
+      "computedHash": "8404e1b711c7da7a35049ecb6e722af7da64af849ff61d6b1ebcaac046f3f35e"
+    },
     "full-output-enforcement": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/output-skill/SKILL.md",
       "computedHash": "26bd29ce4c5e02c7666b2d503609bf466bd32290822e91f0e984147048dbb924"
+    },
+    "get-pr-comments": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/get-pr-comments/SKILL.md",
+      "computedHash": "598f4df0600f25edbafb5a15933869ae967d35c5d2309279f1c3755cbbf78667"
     },
     "gpt-taste": {
       "source": "Leonxlnx/taste-skill",
@@ -36,6 +126,12 @@
       "sourceType": "github",
       "skillPath": "skills/soft-skill/SKILL.md",
       "computedHash": "7db385e4c5370e5a7fca9704a1361b056e4504ea6a03924bb86f33a4f00b5c73"
+    },
+    "how": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/how/SKILL.md",
+      "computedHash": "187bf6c3861007970ce2122624402f20e1f42d734bd82532b5a2dd19978d701a"
     },
     "image-to-code": {
       "source": "Leonxlnx/taste-skill",
@@ -55,11 +151,47 @@
       "skillPath": "skills/imagegen-frontend-web/SKILL.md",
       "computedHash": "65f5ae59fa317567809438310b1c54f78cd133426deb43e4d3d4ca4c8f541628"
     },
+    "in-your-own-words": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/in-your-own-words/SKILL.md",
+      "computedHash": "2f25726cb24f80ff5ade3c07b28a468750ef047f23b83877f1940ffeb1767d1d"
+    },
     "industrial-brutalist-ui": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/brutalist-skill/SKILL.md",
       "computedHash": "8fc355c4aadb7d29c53ca28bc41be3cd6eea765d121e3737c4dc2d0f90a8effa"
+    },
+    "interrogate": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/interrogate/SKILL.md",
+      "computedHash": "241751568de974581c766b96f7a5d96bcc1ff79132e28c154a1d13aa871e8ce9"
+    },
+    "ketchup": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/ketchup/SKILL.md",
+      "computedHash": "69099d63fee64b79f9560888818f584957b5af69c610ee8004ca2a1ba9de9df0"
+    },
+    "maintain-formal-verification-skill": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/maintain-formal-verification-skill/SKILL.md",
+      "computedHash": "f0491e8a6a3539a9f569639d5b689c5bad752abb9d8371c52f81676d4d82d9e7"
+    },
+    "maintain-verification-skill": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/maintain-verification-skill/SKILL.md",
+      "computedHash": "1376eb20178e556c8993b9ec7e43fee40ab71a36ac0cfec84e41a78178816dba"
+    },
+    "make-pr-easy-to-review": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/make-pr-easy-to-review/SKILL.md",
+      "computedHash": "8b3e62ce5609388731966d66725a0962e6d6c249bf384b84e131eb24de3c2b27"
     },
     "minimalist-ui": {
       "source": "Leonxlnx/taste-skill",
@@ -67,17 +199,287 @@
       "skillPath": "skills/minimalist-skill/SKILL.md",
       "computedHash": "08873a3131d3be27bef9bf3304b310b16b44ca6e3561aebe532797be3443f6bd"
     },
+    "no-comments": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/no-comments/SKILL.md",
+      "computedHash": "aeb020ac211dea58a9ab596a7d2aee938d950949a6d63a5c945bd304c90c3b98"
+    },
+    "no-prose": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/no-prose/SKILL.md",
+      "computedHash": "feb7113b98f71d910970c22a77ad2e3c10a6194b7aaa6a61349e20609034a5a0"
+    },
+    "poteto-help": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/poteto-help/SKILL.md",
+      "computedHash": "b90ebb8a680aaf880543a6b946aa411747a0bdf214b909436369f26b377833be"
+    },
+    "poteto-mode": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/poteto-mode/SKILL.md",
+      "computedHash": "b5b5e3520431d19a71ea4aba5f723d16873ebc3339d1a6fd3d74af07706d9db6"
+    },
+    "principle-attack-the-premise": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-attack-the-premise/SKILL.md",
+      "computedHash": "cad010ffe9c586e095e09a29eb77648a3d572bc14fcdaacfbba2efe285e5dc8f"
+    },
+    "principle-boundary-discipline": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-boundary-discipline/SKILL.md",
+      "computedHash": "89d4f6020ff03214669526810a0568e694e0d1a78337fd0f90bef3f1d6ab955f"
+    },
+    "principle-build-the-lever": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-build-the-lever/SKILL.md",
+      "computedHash": "fa31502806c04e7d991463e939e01e8ef4a04cc0d223741da4b1295addd7d68c"
+    },
+    "principle-encode-lessons-in-structure": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-encode-lessons-in-structure/SKILL.md",
+      "computedHash": "4df5105aacb5c171e954bfd73a0d2d42cf6c81705a3da78afacf3b3f2c314947"
+    },
+    "principle-exhaust-the-design-space": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-exhaust-the-design-space/SKILL.md",
+      "computedHash": "17aac0bce71b9c4d3ed690b4929fc55444c4b127ba2db88ffa8684c1f56709c0"
+    },
+    "principle-experience-first": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-experience-first/SKILL.md",
+      "computedHash": "ec085f63bcc98788f73a03f5a55eb5cda0d548e3ee8796affdef55ec29730420"
+    },
+    "principle-explain-the-number": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-explain-the-number/SKILL.md",
+      "computedHash": "52a0751e9da99cb2f0fe949d835cee15e43978352acf374f1e75dd04b5c486a2"
+    },
+    "principle-fix-root-causes": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-fix-root-causes/SKILL.md",
+      "computedHash": "7add931f87b096269f30d1d8d7356a238128a071cbb437e61259842a919af5c6"
+    },
+    "principle-foundational-thinking": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-foundational-thinking/SKILL.md",
+      "computedHash": "cf9fda5a038e0a48cca5ab82d1229c6d6ede72a84d23c5cd7c69906abb09ebb6"
+    },
+    "principle-guard-the-context-window": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-guard-the-context-window/SKILL.md",
+      "computedHash": "d49d38e9c5723f7cce2e4d16c44807b057f57834d359a511a397ee44bc9f50a5"
+    },
+    "principle-laziness-protocol": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-laziness-protocol/SKILL.md",
+      "computedHash": "8c824fb71157eed69596e4d757735238fd4bf363bd9a5785748934b1c78ad4ae"
+    },
+    "principle-make-operations-idempotent": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-make-operations-idempotent/SKILL.md",
+      "computedHash": "aaa5205ccdfdbe646c72dc49adb264a863ce016cfaf08d4605cb7d54d0b54d0c"
+    },
+    "principle-migrate-callers-then-delete-legacy-apis": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+      "computedHash": "d270acabf241d7afd16132b0d17b96d97e5ad6e3f6dbac0c46475a6b57a12357"
+    },
+    "principle-minimize-reader-load": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-minimize-reader-load/SKILL.md",
+      "computedHash": "c2de19139b6635a11106bbba821b80e4ced3b8e0f4a80358aa96f2b0be285330"
+    },
+    "principle-model-the-domain": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-model-the-domain/SKILL.md",
+      "computedHash": "abf90fffab65e6c5996bf2cde719aeaf2804fa0dbc8860f9f50830b376812f23"
+    },
+    "principle-never-block-on-the-human": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-never-block-on-the-human/SKILL.md",
+      "computedHash": "9267bbc82bfa0143dd6f6ddb73289ffc377e91dfb3e1e48b9441a9eff60feb06"
+    },
+    "principle-outcome-oriented-execution": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-outcome-oriented-execution/SKILL.md",
+      "computedHash": "626614e120a301c71cc147466597bb68ca2b3decf5e515b8b614acc6e07c0cd8"
+    },
+    "principle-prove-it-works": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-prove-it-works/SKILL.md",
+      "computedHash": "8a7d5402614a8aa25413405c9a172e7ada4cdefbaba4223655560cd366c88b0c"
+    },
+    "principle-redesign-from-first-principles": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-redesign-from-first-principles/SKILL.md",
+      "computedHash": "054f81e14fedaae28a89cce635b620abfe906753d079bcce35a6f4cb2f017e83"
+    },
+    "principle-separate-before-serializing-shared-state": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md",
+      "computedHash": "50e31d768b8d73ed3beed0d1b6014f4d51e7b809dbbfac756085057f868c7a59"
+    },
+    "principle-sequence-verifiable-units": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-sequence-verifiable-units/SKILL.md",
+      "computedHash": "81de926564805b03df5ff7d4a51e16961380b587da6863d0390edd90a752585b"
+    },
+    "principle-subtract-before-you-add": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-subtract-before-you-add/SKILL.md",
+      "computedHash": "9bd2d1282914191d3d71967bdc792c34692df279c90ed65abbb73cec6dfe11f3"
+    },
+    "principle-test-behavior-not-implementation": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-test-behavior-not-implementation/SKILL.md",
+      "computedHash": "d13a61621abf8c661ad1ec732891c8193a4dc91b59a5cbd2acb3c642a7a3aea8"
+    },
+    "principle-type-system-discipline": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/principle-type-system-discipline/SKILL.md",
+      "computedHash": "fe5555390c3817f28b556e0cad2d9d09397f18e06c6f82471afe1d59fca3a077"
+    },
+    "recall": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/recall/SKILL.md",
+      "computedHash": "88b5e83e6ccb8f27896ab06c104aeb3d4286cbf203b3d6f23d623ec899676912"
+    },
     "redesign-existing-projects": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/redesign-skill/SKILL.md",
       "computedHash": "b405eee0e0e80fc243f731d9aa368bca307e356db7e6157d27101d369dac6726"
     },
+    "reflect": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/reflect/SKILL.md",
+      "computedHash": "13f2bc16f128a119579ab572e5e3022633f8ab3b26af0a5ad6069070291ea3b3"
+    },
+    "reframe": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/reframe/SKILL.md",
+      "computedHash": "7dd67aec260067761296c5058a4e9064960df07e0c9e6265ac2834f2edc2cac6"
+    },
+    "setup-pstack": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/setup-pstack/SKILL.md",
+      "computedHash": "e36dfd1c7a6c8b7f36ef1a3c74a89ff2f563e2f55e6e38edb599a62d03b37d26"
+    },
+    "sharpen": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/sharpen/SKILL.md",
+      "computedHash": "bd1f72e246298ee7a93886e76880fbd34904a5ce7361181715587731b1f438bc"
+    },
+    "show-me-your-work": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/show-me-your-work/SKILL.md",
+      "computedHash": "3986472d24295855d07f7158745195d08f8fc722bed6e05f6717e6bfca339232"
+    },
     "stitch-design-taste": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/stitch-skill/SKILL.md",
       "computedHash": "13322f38406cd3abf16ba45e35bdc9b18002d0153a79b4612b97aefc65d5a335"
+    },
+    "swarm": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/swarm/SKILL.md",
+      "computedHash": "141082b96830b9eb010746b3322e90b278e620348d6500067e324c262a891088"
+    },
+    "tdd": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/tdd/SKILL.md",
+      "computedHash": "419aaff49912ac0e09212dbd7dfa3667025058001f1e5c2989a9491d9c5f4894"
+    },
+    "teach": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/teach/SKILL.md",
+      "computedHash": "fc18f419e68c64190c3413605876f37d92fe7c0231c087344ca5673e3fd583e4"
+    },
+    "technical-writing": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/technical-writing/SKILL.md",
+      "computedHash": "a6604e4b3aa87fd449a0b69b9e053e99ec3358a8e132f7d143015cec84cba5b2"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "computedHash": "a77a52aa74e36cc268152d7398428d0509936a7db252b9e077e1bc90c47bab3e"
+    },
+    "thermo-nuclear-review": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/thermo-nuclear-review/SKILL.md",
+      "computedHash": "3f2b96747ae7efbc4c6dffce3858920bbbe30fada5ef5de51a3eea589f8c3eb4"
+    },
+    "thermos": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/thermos/SKILL.md",
+      "computedHash": "d8ad06f2594a2cfe86876840eb2c74275a6474746ef77f05bb6202d02cfa7887"
+    },
+    "typescript-best-practices": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/typescript-best-practices/SKILL.md",
+      "computedHash": "aa69ef3cfa45c2c37fa4aae97a1f7d95243e400958653d96d0f1e5f99227b84c"
+    },
+    "unslop": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/unslop/SKILL.md",
+      "computedHash": "7a7540a5da1d039cc5339a15ea48cf31e226ab1bb82b2dc7e0ae5901955d0214"
+    },
+    "what-did-i-get-done": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/what-did-i-get-done/SKILL.md",
+      "computedHash": "c2b206c90991d42a771bb5250fabe2a0b4e9a5ffb5b59856512ebbcdb4e43be9"
+    },
+    "why": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/why/SKILL.md",
+      "computedHash": "151c2952a625b5ce8c95f609014696d37a6778a04c94b8a3907cc5e6b596ad19"
     }
   }
 }

@@ -41,6 +41,10 @@ id: AVX-REF-000
 - [运行手册](operations.md) — 故障止损与日常运维
 - [测试策略](TEST_STRATEGY.md) — 测试分层与覆盖策略
 
+## 代理技能
+
+- [Skill 体系](SKILLS.md) — 第三方 skill 快照、来源、用法与维护规则
+
 ## 标准与规范
 
 - [术语表](standards/terminology.md) — 统一术语与写法

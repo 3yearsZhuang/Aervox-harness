@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { promisify } from "node:util";
+import { execFile, execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -64,8 +68,7 @@ function resolveMobile() {
   const cliEntry = mobileRequire.resolve("@capacitor/cli");
   const cliRequire = createRequire(cliEntry);
   const xcodeEntry = cliRequire.resolve("xcode");
-  const xcodeRequire = createRequire(xcodeEntry);
-  mobile = { cliRequire, xcodeEntry, xcodeRequire, uuidEntry: xcodeRequire.resolve("uuid") };
+  mobile = { cliRequire, xcodeEntry };
   return mobile;
 }
 
@@ -96,14 +99,87 @@ test("the legacy loader preserves synchronous and asynchronous TypeScript transf
   }
 });
 
-test("Capacitor's real xcode consumer resolves the fixed CommonJS UUID API", () => {
+test("Capacitor uses xcode 4 without the legacy external UUID dependency", () => {
   const dependency = resolveMobile();
-  assert.equal(packageAt(dependency.xcodeEntry, "xcode").manifest.version, "3.0.1");
-  assert.equal(packageAt(dependency.uuidEntry, "uuid").manifest.version, "11.1.1");
-  const uuid = dependency.xcodeRequire("uuid");
-  const value = uuid.v4();
-  assert.equal(uuid.validate(value), true);
-  assert.equal(uuid.version(value), 4);
+  const xcode = packageAt(dependency.xcodeEntry, "xcode").manifest;
+  assert.match(xcode.version, /^4\./);
+  assert.equal(xcode.dependencies?.uuid, undefined);
+});
+
+function resolveDesktopPackaging() {
+  const rootRequire = createRequire(path.join(root, "package.json"));
+  const builder = createRequire(rootRequire.resolve("electron-builder"));
+  const app = createRequire(builder.resolve("app-builder-lib"));
+  const rebuild = createRequire(app.resolve("@electron/rebuild"));
+  const manifest = rebuild.resolve("node-gyp/package.json");
+  return { app, gyp: createRequire(manifest), manifest };
+}
+
+test("the real mobile and desktop tooling callers use supported tar 8", () => {
+  const { app, gyp } = resolveDesktopPackaging();
+  for (const caller of [resolveMobile().cliRequire, app, gyp]) {
+    assert.match(packageAt(caller.resolve("tar"), "tar").manifest.version, /^8\./);
+    assert.equal(typeof caller("tar").x, "function");
+    assert.equal(typeof caller("tar").c, "function");
+  }
+});
+
+test("node-gyp downloads, filters and verifies headers with tar 8", { timeout: 30_000 }, async t => {
+  const { manifest, gyp } = resolveDesktopPackaging();
+  const directory = temporaryDirectory(t);
+  const version = "24.24.0";
+  const prefix = "node-v" + version;
+  const archive = prefix + "-headers.tar.gz";
+  const src = path.join(directory, prefix, "include", "node");
+  mkdirSync(src, { recursive: true });
+  const fixture = { "node.h": "sample header", "common.gypi": "{}", "notes.txt": "not a header" };
+  for (const [file, data] of Object.entries(fixture)) writeFileSync(path.join(src, file), data);
+  await gyp("tar").create({ file: path.join(directory, archive), gzip: true, cwd: directory }, [prefix]);
+
+  // Exercise the real download pipeline, not the --tarball code path. Only the
+  // loopback fixture serves this archive and its independently calculated digest.
+  const files = new Map([[archive, readFileSync(path.join(directory, archive))]]);
+  if (process.platform === "win32") {
+    const arch = process.arch === "ia32" ? "x86" : process.arch;
+    files.set("win-" + arch + "/node.lib", Buffer.from("fixture"));
+  }
+  const sha256 = data => createHash("sha256").update(data).digest("hex");
+  const checksums = [...files].map(([name, data]) => sha256(data) + "  " + name).join("\n") + "\n";
+  files.set("SHASUMS256.txt", Buffer.from(checksums));
+  const requested = new Set();
+  const server = createServer((request, response) => {
+    const name = request.url.slice(("/v" + version + "/").length);
+    const data = files.get(name);
+    requested.add(name);
+    response.writeHead(data ? 200 : 404);
+    response.end(data);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const env = { HOME: directory, USERPROFILE: directory, TMPDIR: directory, TEMP: directory, TMP: directory };
+  if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+  const install = devDir => promisify(execFile)(process.execPath, [
+    path.join(path.dirname(manifest), "bin", "node-gyp.js"), "install", version,
+    "--dist-url=http://127.0.0.1:" + server.address().port, "--devdir=" + devDir,
+  ], { cwd: directory, env, encoding: "utf8", timeout: 12_000 });
+
+  const devDir = path.join(directory, "valid");
+  await install(devDir);
+  assert.deepEqual(requested, new Set(files.keys()));
+  const installed = path.join(devDir, version, "include", "node");
+  assert.equal(readFileSync(path.join(installed, "node.h"), "utf8"), fixture["node.h"]);
+  assert.equal(readFileSync(path.join(installed, "common.gypi"), "utf8"), fixture["common.gypi"]);
+  assert.equal(existsSync(path.join(installed, "notes.txt")), false);
+
+  requested.clear();
+  const rejected = path.join(directory, "mismatch");
+  const wrong = checksums.replace(sha256(files.get(archive)), sha256("different archive"));
+  files.set("SHASUMS256.txt", Buffer.from(wrong));
+  await assert.rejects(install(rejected), error =>
+    error.stderr?.includes(archive + " local checksum ") && error.stderr.includes("not match remote"));
+  assert.deepEqual(requested, new Set(files.keys()));
+  assert.equal(existsSync(path.join(rejected, version, "installVersion")), false);
 });
 
 test("xcode retains project parsing, UUID identifiers and project writeback", t => {
@@ -148,28 +224,4 @@ test("xcode retains project parsing, UUID identifiers and project writeback", t 
   const reopened = xcode.project(file).parseSync();
   assert.equal(reopened.getFirstProject().uuid, projectId);
   assert.equal(reopened.pbxXCBuildConfigurationSection().DDDDDDDDDDDDDDDDDDDDDDDD.buildSettings.CLI_DEPENDENCY_FIX, "YES");
-});
-
-test("UUID v3/v5 reject invalid output bounds and preserve valid RFC name UUIDs", () => {
-  const uuid = resolveMobile().xcodeRequire("uuid");
-  const namespace = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
-  const examples = [
-    ["v3", "3d813cbb-47fb-32ba-91df-831e1593ac29"],
-    ["v5", "21f7f8de-8051-5b89-8680-0195ef798b6a"],
-  ];
-  for (const [name, expected] of examples) {
-    assert.equal(uuid[name]("www.widgets.com", namespace), expected);
-    for (const [buffer, offset] of [[new Uint8Array(8), 4], [Buffer.alloc(16), 1], [new Uint8Array(16), -1]]) {
-      buffer.fill(0xaa);
-      const before = Uint8Array.from(buffer);
-      assert.throws(() => uuid[name]("www.widgets.com", namespace, buffer, offset), RangeError);
-      assert.deepEqual(Uint8Array.from(buffer), before, "rejected writes must leave the buffer intact");
-    }
-    for (const buffer of [new Uint8Array(24), Buffer.alloc(24)]) {
-      buffer.fill(0xaa);
-      assert.equal(uuid[name]("www.widgets.com", namespace, buffer, 8), buffer);
-      assert.deepEqual(Uint8Array.from(buffer.subarray(0, 8)), new Uint8Array(8).fill(0xaa));
-      assert.deepEqual(Uint8Array.from(buffer.subarray(8)), uuid.parse(expected));
-    }
-  }
 });

@@ -40,7 +40,7 @@ mise exec -- pnpm --filter @aervox/mobile android:check:device
 
 预检成功仅证明所检查前置；APK 编译、真机安装、生命周期、业务持久化和发布分别验收。原生工程默认关闭自动备份和明文网络；不在源码或构建配置写模型密钥、签名凭据。生成的 Web assets、Gradle 输出、SDK 本机路径及 keystore 不进入 Git。
 
-工程保留 `@capacitor/cli@8.5.1` / `@capacitor/android@8.5.1` 的官方 Android 模板与构建依赖，默认 `MainActivity` 继承自独立 `NativeRuntimeActivity`，不注册 Capacitor 插件或远程页面。模板版权与 MIT 许可见 [LICENSE.capacitor](android/LICENSE.capacitor)；Gradle wrapper 保留其内置许可。平台要求参考 [Capacitor 环境文档](https://capacitorjs.com/docs/getting-started/environment-setup)，版本升级时同时核对 [Gradle JVM 兼容表](https://docs.gradle.org/current/userguide/compatibility.html)。
+工程沿用 Capacitor 8.5.1 的官方 Android 模板，构建依赖已更新到 Capacitor 8.7.1，默认 `MainActivity` 继承自独立 `NativeRuntimeActivity`，不注册 Capacitor 插件或远程页面。模板版权与 MIT 许可见 [LICENSE.capacitor](android/LICENSE.capacitor)；Gradle wrapper 保留其内置许可。平台要求参考 [Capacitor 环境文档](https://capacitorjs.com/docs/getting-started/environment-setup)，版本升级时同时核对 [Gradle JVM 兼容表](https://docs.gradle.org/current/userguide/compatibility.html)。
 
 ## 首次独立对话
 
