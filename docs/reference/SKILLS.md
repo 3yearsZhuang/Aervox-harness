@@ -92,6 +92,9 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 | `undocumented-guard-rule` | 实现里的规则未写进本表 |
 | `unsupported-snapshot-entry` | 快照含符号链接等无法计入哈希的条目 |
 
+- **与用户级技能共存**：DSH 同时读取项目 `.agents/skills/` 与用户级 `~/.agents/skills/`，两者并存、
+  互不遮蔽。因此会话里看到的技能可能是别处安装的，不一定来自本仓库；判断某个技能是否受本仓库
+  的锁与守卫约束，看它是否出现在 `skills-lock.json` 里。
 - **文档门禁边界**：`.agents/` 不在文档治理范围内（见 `scripts/docs-lint-affected.mjs` 的说明），
   以免上游快照的历史排版让本地门禁误红；该目录下由仓库自己编写的说明因此改由技能锁守卫核对数量。
 - **运行时前提**：快照里的脚本属惰性资产，不会被本仓库的 `tsc`、`Vitest` 或 `Turbo` 收编。依据：
