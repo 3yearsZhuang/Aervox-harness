@@ -1,4 +1,4 @@
-<h1 align="center"><img src="packages/ui/src/assets/brand/aervox-app-icon.svg" width="80" height="80" alt="思隅标识"><br>Aervox｜思隅</h1>
+<h1 align="center"><img src="docs/assets/readme/cat.png" width="80" height="80" alt="思隅的猫猫图标"><br>Aervox｜思隅</h1>
 
 <div align="center">
 
