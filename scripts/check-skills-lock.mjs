@@ -11,7 +11,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, lstatSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -75,10 +75,10 @@ function collectFiles(baseDir, currentDir, results, anomalies = []) {
  * 计算 skill 目录哈希：按相对路径排序后，依次拼接「相对路径 + 文件原始字节」，取 SHA-256。
  * 与 skills@1.7.0 的 computeSkillFolderHash 保持同一口径，改动任一侧都会让哈希失配。
  */
-export function computeSkillFolderHash(skillDir) {
+export function computeSkillFolderHash(skillDir, anomalies = []) {
   const files = [];
-  collectFiles(skillDir, skillDir, files);
-  files.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+  collectFiles(skillDir, skillDir, files, anomalies);
+  files.sort((a, b) => a.relativePath.localeCompare(b.relativePath, "en"));
   const hash = createHash("sha256");
   for (const file of files) {
     hash.update(file.relativePath);
@@ -95,7 +95,7 @@ export function readSkillMetadata(skillDir) {
   if (!statSafe(skillMd)?.isFile()) return { name: null, description: null, exists: false };
   // 去掉 UTF-8 BOM：带 BOM 的合法文件此前会被判成缺少 frontmatter。
   const text = readFileSync(skillMd, "utf8").replace(/^\uFEFF/, "");
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  const match = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
   if (!match) return { name: null, description: null };
   const lines = match[1].split(/\r?\n/);
   const read = (key) => {
@@ -127,21 +127,31 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   const lockPath = path.join(cwd, LOCK_FILE);
   let lock;
   try {
+    if (!statSafe(lockPath)?.isFile()) throw new Error(LOCK_FILE + " 必须是普通文件");
     lock = JSON.parse(readFileSync(lockPath, "utf8"));
   } catch (error) {
     return { skills: 0, violations: [{ skill: "(lock)", rule: "unreadable-lock", detail: error.message }] };
   }
   // 数组也满足 typeof === "object"，必须显式排除，否则畸形的 skills: [] 会静默通过。
-  if (!lock || typeof lock.skills !== "object" || lock.skills === null || Array.isArray(lock.skills)) {
-    return { skills: 0, violations: [{ skill: "(lock)", rule: "invalid-lock-shape", detail: "skills 必须是对象" }] };
+  if (lock?.version !== 1 || typeof lock.skills !== "object" || lock.skills === null || Array.isArray(lock.skills)) {
+    return { skills: 0, violations: [{ skill: "(lock)", rule: "invalid-lock-shape", detail: "version 必须为 1，skills 必须是对象" }] };
   }
 
   const skillsRoot = path.join(cwd, SKILLS_DIR);
-  const present = new Set(
-    statSafe(skillsRoot)?.isDirectory()
-      ? readdirSync(skillsRoot, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name)
-      : [],
-  );
+  // 先检查两层目录本身，再读取清单；不能沿链接扫描项目以外的路径。
+  for (const root of [".agents", SKILLS_DIR]) {
+    const stat = statSafe(path.join(cwd, root));
+    if (stat && !stat.isDirectory()) {
+      return { skills: Object.keys(lock.skills).length, violations: [violation("(skills)", "unsupported-snapshot-entry", root)] };
+    }
+  }
+  const present = new Set();
+  if (statSafe(skillsRoot)) {
+    for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
+      if (entry.isDirectory()) present.add(entry.name);
+      else if (!entry.isFile()) violations.push(violation(entry.name, "unsupported-snapshot-entry", entry.name));
+    }
+  }
 
   for (const [name, entry] of Object.entries(lock.skills)) {
     const dir = path.join(skillsRoot, name);
@@ -149,10 +159,15 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
       violations.push(violation(name, "missing-snapshot", SKILLS_DIR + "/" + name));
       continue;
     }
-    for (const field of ["source", "skillPath", "computedHash"]) {
-      if (typeof entry?.[field] !== "string" || !entry[field].trim()) {
-        violations.push(violation(name, "incomplete-lock-entry", field));
-      }
+    const validFields = {
+      source: typeof entry?.source === "string" && /^[\w.-]+\/[\w.-]+$/.test(entry.source),
+      sourceType: entry?.sourceType === "github",
+      skillPath: typeof entry?.skillPath === "string" && /^(?:[\w.-]+\/)*SKILL\.md$/.test(entry.skillPath)
+        && !entry.skillPath.split("/").some(part => part === "." || part === ".."),
+      computedHash: typeof entry?.computedHash === "string" && /^[a-f0-9]{64}$/.test(entry.computedHash),
+    };
+    for (const [field, valid] of Object.entries(validFields)) {
+      if (!valid) violations.push(violation(name, "incomplete-lock-entry", field));
     }
     const metadata = readSkillMetadata(dir);
     if (metadata.exists === false) {
@@ -164,9 +179,9 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
         violations.push(violation(name, "name-mismatch", metadata.name));
       }
     }
-    if (typeof entry?.computedHash === "string") {
+    if (validFields.computedHash) {
       const anomalies = [];
-      collectFiles(dir, dir, [], anomalies);
+      const actual = computeSkillFolderHash(dir, anomalies);
       for (const anomaly of anomalies) {
         violations.push({
           skill: name,
@@ -174,7 +189,6 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
           detail: anomaly.kind + ": " + anomaly.relativePath,
         });
       }
-      const actual = computeSkillFolderHash(dir);
       if (actual !== entry.computedHash) {
         violations.push(violation(name, "hash-mismatch", "computed=" + actual));
       }
@@ -182,13 +196,13 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   }
 
   for (const name of present) {
-    if (!(name in lock.skills)) {
+    if (!Object.hasOwn(lock.skills, name)) {
       violations.push(violation(name, "unlocked-snapshot", SKILLS_DIR + "/" + name));
     }
   }
 
   violations.push(...inspectDocumentedTotals({ cwd, lock }));
-  violations.push(...inspectAgentsReadme({ cwd }));
+  violations.push(...inspectAgentsReadme({ cwd, lock }));
   violations.push(...inspectProjectPlaybooks({ cwd }));
   violations.push(...inspectDocumentedRules({ cwd }));
 
@@ -288,6 +302,25 @@ export function inspectDocumentedRules({ cwd = process.cwd(), source } = {}) {
   return violations;
 }
 
+// 只解析上游支持的 playbook 名称：标量、逗号分隔的行内列表、块列表。
+// 文件名不含空白或 #；仅去掉以空白分隔的 YAML 注释。
+function playbookParents(front) {
+  const lines = front.split(/\r?\n/).map(line => line.replace(/(?:^|\s)#.*$/, "").trimEnd());
+  const index = lines.findIndex(line => line.startsWith("extends:"));
+  if (index < 0) return [];
+  const scalar = name => name.trim().replace(/^(["'])(.*)\1$/, "$2");
+  const inline = lines[index].slice("extends:".length).trim();
+  if (inline) return inline.replace(/^\[(.*)\]$/, "$1").split(",").map(scalar).filter(Boolean);
+  const names = [];
+  for (const line of lines.slice(index + 1)) {
+    if (!line.trim()) continue;
+    const item = line.match(/^\s*-\s+(.+)$/);
+    if (!item) break;
+    names.push(scalar(item[1]));
+  }
+  return names;
+}
+
 /**
  * 项目 playbook 决定 pstack 流程如何套用本仓库契约。它们由 `poteto-mode` 的
  * `check-playbooks.mjs` 校验，但那个脚本属第三方快照，不在仓库门禁链路里，
@@ -299,11 +332,12 @@ export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
   const directory = path.join(cwd, PLAYBOOKS_DIR);
   if (!statSafe(directory)?.isDirectory()) return violations;
   const bundledDir = path.join(cwd, BUNDLED_PLAYBOOKS_DIR);
-  const bundled = new Set(
-    statSafe(bundledDir)?.isDirectory()
-      ? readdirSync(bundledDir).filter((file) => file.endsWith(".md")).map((file) => file.slice(0, -3))
-      : [],
-  );
+  const bundled = new Set();
+  if (statSafe(path.dirname(bundledDir))?.isDirectory() && statSafe(bundledDir)?.isDirectory()) {
+    for (const file of readdirSync(bundledDir, { withFileTypes: true })) {
+      if (file.isFile() && file.name.endsWith(".md")) bundled.add(file.name.slice(0, -3));
+    }
+  }
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
     const file = PLAYBOOKS_DIR + "/" + entry.name;
@@ -314,9 +348,7 @@ export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
       violations.push(violation("(playbook)", "missing-frontmatter", file));
       continue;
     }
-    const field = front[1].match(/^extends:[ \t]*(.*)$/m);
-    const declared = field ? field[1].trim().replace(/^\[(.*)\]$/, "$1").split(",").map((name) => name.trim().replace(/^["']|["']$/g, "")).filter(Boolean) : [];
-    for (const base of declared) {
+    for (const base of playbookParents(front[1])) {
       if (!bundled.has(base)) {
         violations.push(violation("(playbook)", "unknown-playbook-parent", file + " extends " + base));
       }
@@ -330,12 +362,12 @@ export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
  * 范围之外（`docs-lint-affected` 有意排除 `.agents/`，避免上游文案的历史排版误红）。
  * 这里只校验它声明的技能总数，用最小代价堵住这个无人检查的角落。
  */
-export function inspectAgentsReadme({ cwd = process.cwd() } = {}) {
+export function inspectAgentsReadme({ cwd = process.cwd(), lock } = {}) {
   const violations = [];
   const file = path.join(cwd, AGENTS_README);
   if (!statSafe(file)?.isFile()) return violations;
   const text = readFileSync(file, "utf8");
-  const lock = JSON.parse(readFileSync(path.join(cwd, LOCK_FILE), "utf8"));
+  lock ??= JSON.parse(readFileSync(path.join(cwd, LOCK_FILE), "utf8"));
   const total = Object.keys(lock.skills).length;
   for (const match of text.matchAll(/记录 (\d+) 个第三方 skill/g)) {
     if (Number(match[1]) !== total) {
@@ -360,7 +392,7 @@ function violation(scope, rule, detail) {
 
 function statSafe(target) {
   try {
-    return statSync(target);
+    return lstatSync(target);
   } catch {
     return null;
   }

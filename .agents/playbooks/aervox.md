@@ -1,24 +1,15 @@
 ---
 extends: opening-a-pr
-when: 提交、开 PR 或合并 Aervox 仓库的改动
+when: 处理 Aervox 仓库的提交和 PR
 ---
 
 ### Aervox 仓库约定
 
-本仓库的协作契约以 `AGENTS.md`、`CONTRIBUTING.md` 与 `plan.md` 为真源；以下各条把内置流程接到这些契约上。
+以 `AGENTS.md`、`CONTRIBUTING.md` 与 `plan.md` 为准。以下约定不授予任何额外权限。
 
-**In** 在 `feat/`、`fix/` 或 `docs/` 分支工作，经 PR 审查合入，禁止直接向 `main` 提交或推送。
-
-**Before** 提交前运行 `./aervox` 或 `mise exec --` 前缀的命令，不要直接调用裸 `pnpm`、`node`，工具链由 `mise.toml` 锁定。
-
-**Before** 提交前按改动范围运行对应门禁：代码改动跑 `mise exec -- pnpm check:guards`，文档改动跑 `mise exec -- node scripts/docs-governance.mjs` 与 `markdownlint-cli2`。
-
-**After** 需要协调的变更时，使用 `ITER-###` 编号直接在 `plan.md` 记录依赖、未决事项与证据，不创建并行权威队列。
-
-**Replace** 贡献者署名仅保留真人账号；提交、PR 与文档不得添加 AI 共同作者或贡献者署名。
-
-**Before** 在 `feat/` 等分支首个提交前运行 `git worktree list --porcelain`，核对任务归属、基线与未提交内容，复用符合隔离要求的闲置工作树。
-
-**After** 验收完成及任务交接前，按 `AGENTS.md` 的缓存纪律预览清理：`./aervox clean --native --dry-run`。保存交付包、业务数据与原始验收材料后再执行所选清理。
-
-**In** 校验脚本时优先把规则编码成 `scripts/check-*.mjs` 守卫并配 `*.test.mjs`，而不是写进文档靠人遵守；守卫需接入 `package.json` 的 `check:guards`，并确认 CI 的 `paths` 能触发它。
+- **Before** "Work from a git worktree off trunk" 运行 `git worktree list --porcelain`，核对任务归属、基线与未提交内容，复用符合隔离要求的闲置工作树。
+- **Replace** "Work from a git worktree off trunk" 在 `feat/`、`fix/` 或 `docs/` 分支隔离工作，保留他人改动，不直接提交或推送 `main`。未获授权不重写历史、终止其他会话或执行第三方脚本。
+- **Before** "Title:" 通过 `./aervox` 或 `mise exec --` 使用锁定工具链。纯文档改动运行 `mise tasks run ci-docs`；代码 PR 推送前运行 `./aervox ci all`。守卫改动补回归并核对 CI 触发路径。
+- **In** "Title:" 贡献者只署名真人账号；提交、PR 与文档不添加 AI 共同作者或贡献者署名。需要协调的变更沿用 `plan.md` 的 `ITER-###`，不创建并行队列。
+- **Replace** "Stack follow-ups by base branch." 仅在已授权范围内发布 PR，经审查后合入。不得把审查、验证或开 PR 视作合并、自动巡检、外发信息或修改其他分支的授权。
+- **After** "Stack follow-ups by base branch." 交接前用 `./aervox clean --native --dry-run` 预览缓存清理，保留业务数据、交付包与原始验收材料。

@@ -57,9 +57,9 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 
 `.agents/playbooks/aervox.md` 把本仓库的协作契约接入 pstack 流程：它 `extends: opening-a-pr`，
 在提交与开 PR 的步骤上追加分支纪律、`mise` 工具链、门禁命令、`ITER-###` 登记、署名规则与
-「把规则编码成守卫」的要求。改动该文件后运行 `node .agents/skills/poteto-mode/scripts/check-playbooks.mjs`
-校验：它会在引用的内置步骤失效或 `extends` 指向本版本不存在的 playbook 时失败。
-该脚本属第三方快照，不在仓库门禁链路里，因此 `check-skills-lock.mjs` 另外补了一条最小校验：
+守卫回归的要求。每条修改都以列表项和双引号内的上游步骤原文定位。
+运行 `mise exec -- node --test scripts/check-skills-lock.test.mjs` 核对项目锚点，无需执行第三方脚本。
+`check-skills-lock.mjs` 还会校验父级：
 项目 playbook 的 `extends` 必须指向确实存在的内置 playbook，悬空即报 `unknown-playbook-parent`。
 
 ## 维护规则
@@ -67,11 +67,11 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 - **新增或升级 skill**：把 SKILL.md（以及该 skill 的 references/、scripts/ 等附属文件）放入
   `.agents/skills/<name>/`，再在 `skills-lock.json` 登记 source、sourceType、skillPath、computedHash。
   只改一侧会让锁与快照失配。
-- **哈希算法**：对 skill 目录递归收集文件（排除 .git、node_modules），按相对路径排序，
+- **哈希算法**：对 skill 目录递归收集文件（排除 .git、node_modules），按相对路径以固定英文区域排序，
   依次将「相对路径 + 文件内容（原始字节）」送入 SHA-256，得到十六进制 computedHash。
 - **快照即依赖**：快照与 patches/、.env.example 性质相同，是固定的字节；删除快照会让锁指向不存在的内容。
 - **守卫校验**：`scripts/check-skills-lock.mjs` 已纳入 `pnpm check:guards`；改动 skill 后运行
-  `node scripts/check-skills-lock.mjs` 自检。下表由守卫自动核对，新增规则时须同步本表。
+  `mise exec -- node scripts/check-skills-lock.mjs` 自检。纯文档改动也通过 Docs 门禁校验；新增规则时须同步下表。
 
 | 规则 | 拦截的漂移 |
 |---|---|
@@ -79,8 +79,8 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 | `documented-source-count-mismatch` | 本文档某个来源行的数量与锁不符 |
 | `documented-total-mismatch` | 本文档声明的技能总数与锁不符 |
 | `hash-mismatch` | 快照被改但锁未更新 |
-| `incomplete-lock-entry` | 锁条目缺 source、skillPath 或 computedHash |
-| `invalid-lock-shape` | `skills` 不是对象（含数组、null、字符串） |
+| `incomplete-lock-entry` | 来源不是 GitHub 仓库、sourceType 不符、skillPath 非相对入口或 computedHash 不是 SHA-256 |
+| `invalid-lock-shape` | `version` 不是 1 或 `skills` 不是对象（含数组、null、字符串） |
 | `missing-description` | `SKILL.md` 缺 description |
 | `missing-frontmatter` | playbook 缺 frontmatter |
 | `missing-name` | `SKILL.md` 缺 name |

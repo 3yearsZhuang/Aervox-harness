@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync, rmSync, symlinkSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { KNOWN_RULES, computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
 
 function fixture(lock, skills) {
@@ -183,7 +184,7 @@ test('guard fails closed when skills is not a plain object', () => {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test('metadata reader handles every legal YAML scalar form', () => {
+test('metadata reader handles quoted, folded, literal and plain scalars', () => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
   try {
     const forms = {
@@ -411,7 +412,7 @@ test('guard catches a frontmatter name that disagrees with its directory', () =>
 });
 
 test('every rule in KNOWN_RULES is exercised by at least one test', () => {
-  const dir = path.dirname(new URL(import.meta.url).pathname);
+  const dir = path.dirname(fileURLToPath(import.meta.url));
   const testSource = readFileSync(path.join(dir, 'check-skills-lock.test.mjs'), 'utf8');
   // 未覆盖的规则会长期存在却无人验证，等于给了一个不可信的安全承诺。
   const uncovered = KNOWN_RULES.filter((rule) => !testSource.includes(rule));
@@ -433,5 +434,89 @@ test('vendored distributions keep their notices and omit Apple guideline copies'
       const text = readFileSync(path.join(dir, file), 'utf8');
       assert.match(text, file === 'NOTICE.md' ? /MIT/ : /Permission is hereby granted/);
     }
+  }
+});
+
+test('guard rejects unsupported lock versions and untraceable GitHub entries even when the bytes match', (t) => {
+  const cwd = fixture({}, { alpha: skillMd('alpha') });
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const entry = {
+    source: 'owner/repo', sourceType: 'github', skillPath: 'plugins/alpha/SKILL.md',
+    computedHash: computeSkillFolderHash(path.join(cwd, '.agents/skills/alpha')),
+  };
+  const inspect = (version, fields) => {
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version, skills: { alpha: { ...entry, ...fields } } }));
+    return inspectSkillsLock({ cwd }).violations;
+  };
+  assert.deepEqual(inspect(1, {}), []);
+  for (const version of [undefined, 2, '1']) assert.equal(inspect(version, {})[0]?.rule, 'invalid-lock-shape');
+  for (const fields of [
+    { sourceType: undefined }, { sourceType: 'url' }, { source: 'not-a-repo' },
+    { skillPath: '../other/SKILL.md' }, { skillPath: '/SKILL.md' }, { skillPath: 'other.md' },
+    { computedHash: 'short' },
+  ]) {
+    const report = inspect(1, fields);
+    assert.ok(report.some(v => v.rule === 'incomplete-lock-entry' && v.detail === Object.keys(fields)[0]), JSON.stringify(report));
+  }
+});
+
+test('guard does not overlook inherited names or non-directory skills roots', (t) => {
+  const cwd = fixture({ version: 1, skills: {} }, { constructor: skillMd('constructor') });
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  assert.ok(inspectSkillsLock({ cwd }).violations.some(v => v.rule === 'unlocked-snapshot'));
+  const skills = path.join(cwd, '.agents/skills');
+  renameSync(skills, skills + '-old');
+  writeFileSync(skills, 'not a directory');
+  assert.ok(inspectSkillsLock({ cwd }).violations.some(v => v.rule === 'unsupported-snapshot-entry'));
+});
+
+test('guard rejects links at the snapshot boundary and never reads linked metadata', { skip: process.platform === 'win32' }, (t) => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha') });
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const root = path.join(cwd, '.agents/skills');
+  const dir = path.join(root, 'alpha');
+  const md = path.join(dir, 'SKILL.md');
+  const outside = path.join(cwd, 'outside.md');
+  renameSync(md, outside);
+  symlinkSync(outside, md);
+  assert.equal(readSkillMetadata(dir).exists, false);
+  symlinkSync(dir, path.join(root, 'unlisted'));
+  const report = () => inspectSkillsLock({ cwd }).violations;
+  assert.ok(report().some(v => v.skill === 'unlisted' && v.rule === 'unsupported-snapshot-entry'));
+  renameSync(root, root + '-old');
+  symlinkSync(root + '-old', root);
+  assert.ok(report().some(v => v.rule === 'unsupported-snapshot-entry'));
+});
+
+test('guard checks block-list playbook parents without mistaking YAML comments for names', (t) => {
+  const cwd = fixture({ version: 1, skills: {} }, {});
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const dir = path.join(cwd, '.agents/playbooks');
+  const bundled = path.join(cwd, '.agents/skills/poteto-mode/playbooks');
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(bundled, { recursive: true });
+  writeFileSync(path.join(bundled, 'opening-a-pr.md'), 'Open a PR.');
+  const setParents = (parents) => {
+    writeFileSync(path.join(dir, 'a.md'), '---\nextends: ' + parents + '\nwhen: test\n---\n');
+    return inspectProjectPlaybooks({ cwd });
+  };
+  assert.deepEqual(setParents('"opening-a-pr" # inline'), []);
+  assert.deepEqual(setParents('[opening-a-pr] # inline'), []);
+  const broken = setParents('\n  - opening-a-pr\n  # comment\n  - "not-shipped"');
+  assert.equal(broken.length, 1);
+  assert.equal(broken[0].rule, 'unknown-playbook-parent');
+  assert.match(broken[0].detail, /not-shipped/);
+});
+
+test('Aervox playbook attaches every change to a real, straight-quoted opening-a-pr step', () => {
+  const own = readFileSync('.agents/playbooks/aervox.md', 'utf8');
+  const base = readFileSync('.agents/skills/poteto-mode/playbooks/opening-a-pr.md', 'utf8');
+  assert.match(own, /^extends: opening-a-pr$/m);
+  assert.match(own, /^when: \S/m);
+  const changes = own.split('\n').filter(line => /\*\*(?:After|Before|Replace|In)\*\*/.test(line));
+  assert.ok(changes.length > 0);
+  for (const line of changes) {
+    const anchor = line.match(/^- \*\*(?:After|Before|Replace|In)\*\* "([^"]+)"/)?.[1];
+    assert.ok(anchor && base.includes(anchor), line);
   }
 });

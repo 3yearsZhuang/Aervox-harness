@@ -498,6 +498,8 @@ test('CI triggers on vendored skill snapshots and their lock', () => {
     }
   }
   assert.match(miseTaskCommand(fs.readFileSync(MISE_CONFIG, 'utf8'), 'ci-code'), /check:guards/);
+  const scripts = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')).scripts;
+  assertScriptRuns(assert, scripts['check:guards'], 'scripts/check-skills-lock.mjs', 'check:guards');
 });
 
 test('技能快照与锁不是纯文档变更，增量门禁不会跳过守卫', () => {

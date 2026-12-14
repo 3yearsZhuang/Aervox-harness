@@ -15,7 +15,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "scripts"));
   fs.mkdirSync(path.join(root, "docs/reference/adr"), { recursive: true });
-  for (const name of ["docs-governance.mjs", "docs-lint-affected.mjs"]) {
+  for (const name of ["docs-governance.mjs", "docs-lint-affected.mjs", "check-skills-lock.mjs"]) {
     fs.copyFileSync(path.join(scriptsDirectory, name), path.join(root, "scripts", name));
   }
   write(root, "plan.md", "# 当前计划\n\n直接维护内容。\n");
@@ -418,4 +418,13 @@ test("reference contracts must declare a stable id", () => {
 test("the repository reference docs all declare ids", () => {
   const root = path.join(scriptsDirectory, "..");
   assert.deepEqual(checkDocumentation(root).errors, []);
+});
+
+test("Docs-only CLI checks the skill catalog even when the code workflow is skipped", (t) => {
+  const root = fixture(t);
+  write(root, "skills-lock.json", JSON.stringify({ version: 1, skills: {} }));
+  write(root, "docs/reference/SKILLS.md", "---\nid: AVX-REF-001\n---\n\n当前共 **1 个** skill。\n");
+  const result = spawnSync(process.execPath, ["scripts/docs-governance.mjs"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /documented-total-mismatch/);
 });

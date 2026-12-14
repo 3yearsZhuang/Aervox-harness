@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DOC_TOTALS_FILE, inspectSkillsLock } from "./check-skills-lock.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT_DOCUMENTS = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "plan.md"];
@@ -141,6 +142,12 @@ export function checkDocumentation(root = rootDir) {
     ...ROOT_DOCUMENTS.map((name) => path.join(root, name)).filter((file) => fs.existsSync(file)),
   ];
   const errors = [];
+  // 只改技能文档时不会触发代码 CI；全量和增量 Docs 均从这里校验快照约束。
+  if (fs.existsSync(path.join(root, DOC_TOTALS_FILE))) {
+    for (const item of inspectSkillsLock({ cwd: root }).violations) {
+      errors.push(`${item.skill}: ${item.rule} (${item.detail})`);
+    }
+  }
   const ids = new Map();
   const documents = files.map((file) => {
     const relative = path.relative(root, file).split(path.sep).join("/");
