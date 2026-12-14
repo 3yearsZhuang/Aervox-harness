@@ -68,9 +68,30 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 - **哈希算法**：对 skill 目录递归收集文件（排除 .git、node_modules），按相对路径排序，
   依次将「相对路径 + 文件内容（原始字节）」送入 SHA-256，得到十六进制 computedHash。
 - **快照即依赖**：快照与 patches/、.env.example 性质相同，是固定的字节；删除快照会让锁指向不存在的内容。
-- **守卫校验**：`scripts/check-skills-lock.mjs` 会校验锁与快照一致、frontmatter 完整、无未登记目录，
-  并核对本文档与 `.agents/README.md` 声明的技能数量，已纳入 `pnpm check:guards`；
-  改动 skill 后运行 `node scripts/check-skills-lock.mjs` 自检。
+- **守卫校验**：`scripts/check-skills-lock.mjs` 已纳入 `pnpm check:guards`；改动 skill 后运行
+  `node scripts/check-skills-lock.mjs` 自检。下表由守卫自动核对，新增规则时须同步本表。
+
+| 规则 | 拦截的漂移 |
+|---|---|
+| `agents-readme-total-mismatch` | `.agents/README.md` 声明的总数与锁不符 |
+| `documented-source-count-mismatch` | 本文档某个来源行的数量与锁不符 |
+| `documented-total-mismatch` | 本文档声明的技能总数与锁不符 |
+| `hash-mismatch` | 快照被改但锁未更新 |
+| `incomplete-lock-entry` | 锁条目缺 source、skillPath 或 computedHash |
+| `invalid-lock-shape` | `skills` 不是对象（含数组、null、字符串） |
+| `missing-description` | `SKILL.md` 缺 description |
+| `missing-frontmatter` | playbook 缺 frontmatter |
+| `missing-name` | `SKILL.md` 缺 name |
+| `missing-skill-file` | skill 目录内没有 `SKILL.md` |
+| `missing-snapshot` | 锁指向不存在的目录 |
+| `name-mismatch` | frontmatter 的 name 与目录名不符 |
+| `unknown-playbook-parent` | playbook 的 `extends` 指向不存在的内置 playbook |
+| `unlocked-snapshot` | 目录存在但未登记进锁 |
+| `unreadable-lock` | 锁文件无法解析 |
+| `stale-documented-rule` | 本表列出的规则在实现中已不存在 |
+| `undocumented-guard-rule` | 实现里的规则未写进本表 |
+| `unsupported-snapshot-entry` | 快照含符号链接等无法计入哈希的条目 |
+
 - **文档门禁边界**：`.agents/` 不在文档治理范围内（见 `scripts/docs-lint-affected.mjs` 的说明），
   以免上游快照的历史排版让本地门禁误红；该目录下由仓库自己编写的说明因此改由技能锁守卫核对数量。
 - **运行时前提**：快照里的脚本不会被本仓库的 `tsc`、`Vitest` 或 `Turbo` 收编（已验证：无 tsconfig 包含

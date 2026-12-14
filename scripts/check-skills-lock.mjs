@@ -161,6 +161,7 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   violations.push(...inspectDocumentedTotals({ cwd, lock }));
   violations.push(...inspectAgentsReadme({ cwd }));
   violations.push(...inspectProjectPlaybooks({ cwd }));
+  violations.push(...inspectDocumentedRules({ cwd }));
 
   return { skills: Object.keys(lock.skills).length, violations };
 }
@@ -226,6 +227,35 @@ function rowSourceFor(href, sourceCounts) {
     if (source.toLowerCase() === normalized) return source;
   }
   return null;
+}
+
+/**
+ * 文档里的规则表是手写散文；新增或重命名规则时最容易漏改文档，
+ * 使读者看到一份与实现不符的清单。这里把表格与实现对齐变成可检查事实。
+ */
+export function inspectDocumentedRules({ cwd = process.cwd(), source } = {}) {
+  const violations = [];
+  const document = path.join(cwd, DOC_TOTALS_FILE);
+  if (!statSafe(document)?.isFile()) return violations;
+  const sourceFile = path.join(cwd, "scripts", "check-skills-lock.mjs");
+  const implementation = source ?? (statSafe(sourceFile)?.isFile() ? readFileSync(sourceFile, "utf8") : null);
+  // 没有可读的源码（如只带文档的 fixture）时跳过该检查，而不是抛 ENOENT 让整个守卫崩溃。
+  if (implementation === null) return violations;
+  const implemented = new Set([...implementation.matchAll(/rule:\s*"([a-z][a-z-]+)"/g)].map((m) => m[1]));
+  const documented = new Set(
+    [...readFileSync(document, "utf8").matchAll(/^\|\s*`([a-z][a-z-]+)`\s*\|/gm)].map((m) => m[1]),
+  );
+  for (const rule of implemented) {
+    if (!documented.has(rule)) {
+      violations.push({ skill: "(docs)", rule: "undocumented-guard-rule", detail: rule });
+    }
+  }
+  for (const rule of documented) {
+    if (!implemented.has(rule)) {
+      violations.push({ skill: "(docs)", rule: "stale-documented-rule", detail: rule });
+    }
+  }
+  return violations;
 }
 
 /**

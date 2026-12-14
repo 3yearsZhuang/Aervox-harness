@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { computeSkillFolderHash, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
+import { computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
 
 function fixture(lock, skills) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
@@ -291,6 +291,31 @@ test('playbook delimiters tolerate trailing whitespace, per YAML', () => {
     assert.deepEqual(
       inspectProjectPlaybooks({ cwd }).map((v) => v.rule),
       ['unknown-playbook-parent'],
+    );
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('documented rule table stays in step with the implementation, both directions', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-rules-'));
+  try {
+    mkdirSync(path.join(cwd, 'docs', 'reference'), { recursive: true });
+    mkdirSync(path.join(cwd, 'scripts'), { recursive: true });
+    const source = 'if (a) violations.push({ rule: "alpha-one" }); if (b) violations.push({ rule: "beta-two" });';
+    writeFileSync(path.join(cwd, 'scripts', 'check-skills-lock.mjs'), source);
+    const doc = path.join(cwd, 'docs', 'reference', 'SKILLS.md');
+    writeFileSync(doc, ['| 规则 | 说明 |', '|---|---|', '| `alpha-one` | a |', '| `beta-two` | b |', ''].join('\n'));
+    assert.deepEqual(inspectDocumentedRules({ cwd }), []);
+    // 实现新增规则但文档没跟上
+    writeFileSync(path.join(cwd, 'scripts', 'check-skills-lock.mjs'), source + ' violations.push({ rule: "gamma-three" });');
+    assert.deepEqual(
+      inspectDocumentedRules({ cwd }).map((v) => [v.rule, v.detail]),
+      [['undocumented-guard-rule', 'gamma-three']],
+    );
+    // 文档写了实现里不存在的规则
+    writeFileSync(doc, ['| 规则 | 说明 |', '|---|---|', '| `alpha-one` | a |', '| `beta-two` | b |', '| `gamma-three` | c |', '| `ghost` | d |', ''].join('\n'));
+    assert.deepEqual(
+      inspectDocumentedRules({ cwd }).map((v) => [v.rule, v.detail]),
+      [['stale-documented-rule', 'ghost']],
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
