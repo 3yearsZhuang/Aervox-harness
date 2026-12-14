@@ -16,6 +16,7 @@ Harness 工具映射）；以及 Apple HIG 界面评审方向的 [dickwu/apple-d
 性质上与 `patches/`（pnpm 补丁的固定字节）、`.env.example`（配置的固定形状）相同。
 
 锁文件的 `source`/`skillPath` 用于追溯来源；内容哈希只校验字节，不能代替授权或代码审查。
+taste-skill 的 [MIT 许可](licenses/taste-skill/LICENSE) 单独保留；
 pstack 的 [MIT 许可与署名](skills/poteto-mode/references/licenses/NOTICE.md) 随快照保留；
 apple-design 的 [许可](licenses/apple-design/LICENSE) 与 [原始声明](licenses/apple-design/NOTICE.md)
 单独保留，以便技能目录与上游插件版逐文件一致。

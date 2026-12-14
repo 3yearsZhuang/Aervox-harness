@@ -107,7 +107,9 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
   因此 `poteto-mode/scripts/watch-pr/*.test.ts` 这类快照内测试文件不会被收集；`turbo.json` 也未声明该路径。其中 `poteto-mode/scripts/watch-pr/{watch-pr,ship-pr}`
   以 Bun 启动，而本仓库工具链不含 Bun，不能假定 `babysit` 自动巡检可用。
   其他辅助脚本按功能还会用到 Node.js、Shell 或 AWK。
-- **上游与许可**：本次 [pstack-claude 快照](https://github.com/michael-denyer/pstack-claude/tree/843f044e93e711ab78a4dbbf617570ca0873f676/plugins/pstack/skills)
+- **上游与许可**：[taste-skill 的对应版本](https://github.com/Leonxlnx/taste-skill/tree/e79ca9ec7e071eb3a3b623c4fb752e853fc3ed58/skills)
+  保留 [Leonxlnx 的 MIT 许可](../../.agents/licenses/taste-skill/LICENSE)。
+  [pstack-claude 快照](https://github.com/michael-denyer/pstack-claude/tree/843f044e93e711ab78a4dbbf617570ca0873f676/plugins/pstack/skills)
   保留 [Lauren Tan、Cursor 与 Michael Denyer 的 MIT 许可和署名](../../.agents/skills/poteto-mode/references/licenses/NOTICE.md)。
   [apple-design 插件版](https://github.com/dickwu/apple-design-skill/tree/244c4464ceac61de5aedbf5e406fe4734bade999/plugin/skills/apple-design)
   保留 [Peilin Wu 的 MIT 许可](../../.agents/licenses/apple-design/LICENSE) 和[上游声明](../../.agents/licenses/apple-design/NOTICE.md)。

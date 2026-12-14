@@ -427,6 +427,7 @@ test('vendored distributions keep their notices and omit Apple guideline copies'
   assert.deepEqual(readdirSync(apple + '/references/hig'), ['liquid-glass.md']);
   assert.equal(existsSync(apple + '/references/hig-lookup.md'), false);
   for (const [dir, files] of [
+    ['.agents/licenses/taste-skill', ['LICENSE']],
     ['.agents/licenses/apple-design', ['LICENSE', 'NOTICE.md']],
     ['.agents/skills/poteto-mode/references/licenses', ['LICENSE', 'LICENSE-cursor-team-kit', 'LICENSE-thermos', 'NOTICE.md']],
   ]) {
