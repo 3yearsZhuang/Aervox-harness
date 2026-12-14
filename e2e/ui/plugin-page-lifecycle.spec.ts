@@ -183,9 +183,16 @@ pageTests("real Bridge carries captured identity, rejects config races and expli
 
   // The real GET also carries the captured declaration through a successful
   // preflight; replacement before HTTP admission cannot disclose configuration.
+  const replies: { url: string; status: number; body: unknown }[] = [];
   await page.route(`${api(configPath)}?*`, async route => {
-    if (route.request().method() === "GET") await probe.register();
-    await route.continue();
+    const incoming = route.request();
+    if (incoming.method() !== "GET") return route.continue();
+    await probe.register();
+    // Chromium can discard the 409 body before Network.getResponseBody runs.
+    // Read the single real response before forwarding it unchanged to the host.
+    const upstream = await route.fetch({ headers: await incoming.allHeaders(), maxRedirects: 0 });
+    replies.push({ url: upstream.url(), status: upstream.status(), body: await upstream.json() });
+    await route.fulfill({ response: upstream });
   });
   try {
     const rejected = page.waitForResponse(response => new URL(response.url()).pathname === configPath && response.request().method() === "GET");
@@ -193,7 +200,12 @@ pageTests("real Bridge carries captured identity, rejects config races and expli
     const response = await rejected;
     expect(response.status()).toBe(409);
     expect(new URL(response.url()).searchParams.get("expectedPageGeneration")).toBe(fresh.page);
-    expect(JSON.stringify(await response.json())).not.toContain("committed configuration");
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({
+      url: response.url(), status: response.status(),
+      body: { status: 409, code: "PLUGIN_CONFIG_REVISION_CONFLICT" },
+    });
+    expect(JSON.stringify(replies[0]!.body)).not.toContain("committed configuration");
     await expect(page.locator("iframe.plugin-page-frame")).toHaveCount(0);
   } finally { await page.unroute(`${api(configPath)}?*`); }
 
