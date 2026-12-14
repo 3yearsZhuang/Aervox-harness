@@ -58,7 +58,12 @@ export function computeSkillFolderHash(skillDir) {
 
 /** 读取前端 YAML 里的 name/description，缺失即视为不可用的 skill。 */
 export function readSkillMetadata(skillDir) {
-  const text = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+  const skillMd = path.join(skillDir, "SKILL.md");
+  // 缺少 SKILL.md 时返回空元数据，由调用方报 missing-snapshot 一类的明确违规；
+  // 这里抛 ENOENT 会让整个守卫带堆栈崩溃，掩盖真正的问题位置。
+  if (!statSafe(skillMd)?.isFile()) return { name: null, description: null, exists: false };
+  // 去掉 UTF-8 BOM：带 BOM 的合法文件此前会被判成缺少 frontmatter。
+  const text = readFileSync(skillMd, "utf8").replace(/^\uFEFF/, "");
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (!match) return { name: null, description: null };
   const lines = match[1].split(/\r?\n/);
@@ -119,10 +124,14 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
       }
     }
     const metadata = readSkillMetadata(dir);
-    if (!metadata.name) violations.push({ skill: name, rule: "missing-name", detail: "SKILL.md 缺少 name" });
-    if (!metadata.description) violations.push({ skill: name, rule: "missing-description", detail: "SKILL.md 缺少 description" });
-    if (metadata.name && metadata.name !== name) {
-      violations.push({ skill: name, rule: "name-mismatch", detail: metadata.name });
+    if (metadata.exists === false) {
+      violations.push({ skill: name, rule: "missing-skill-file", detail: SKILLS_DIR + "/" + name + "/SKILL.md" });
+    } else {
+      if (!metadata.name) violations.push({ skill: name, rule: "missing-name", detail: "SKILL.md 缺少 name" });
+      if (!metadata.description) violations.push({ skill: name, rule: "missing-description", detail: "SKILL.md 缺少 description" });
+      if (metadata.name && metadata.name !== name) {
+        violations.push({ skill: name, rule: "name-mismatch", detail: metadata.name });
+      }
     }
     if (typeof entry?.computedHash === "string") {
       const anomalies = [];

@@ -229,3 +229,28 @@ test('guard reports snapshot entries it cannot hash, instead of skipping them', 
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('guard reports a missing SKILL.md instead of crashing the whole run', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    mkdirSync(path.join(cwd, '.agents', 'skills', 'broken'), { recursive: true });
+    writeFileSync(path.join(cwd, '.agents', 'skills', 'broken', 'other.md'), 'x');
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {
+      broken: { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: '0'.repeat(64) },
+    } }));
+    // 此前 readSkillMetadata 抛 ENOENT，整个守卫带堆栈崩溃，看不到是哪一项坏了。
+    const rules = inspectSkillsLock({ cwd }).violations.map(v => v.rule);
+    assert.ok(rules.includes('missing-skill-file'), rules.join(','));
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('metadata reader tolerates a UTF-8 BOM', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    const dir = path.join(cwd, '.agents', 'skills', 'bom');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'SKILL.md'), '\uFEFF---\nname: bom\ndescription: 描述\n---\n');
+    // 带 BOM 的合法文件此前被判成缺少 frontmatter。
+    assert.deepEqual(readSkillMetadata(dir), { name: 'bom', description: '描述' });
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
