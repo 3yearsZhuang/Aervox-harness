@@ -1,6 +1,6 @@
 # `.agents/` — 第三方 skill 快照
 
-本目录与根目录的 [skills-lock.json](../skills-lock.json) 配对：锁文件记录 77 个第三方 skill 的来源仓库、
+本目录与根目录的 [skills-lock.json](../skills-lock.json) 配对：锁文件记录 79 个第三方 skill 的来源仓库、
 路径与内容哈希，本目录存放对应版本的 `SKILL.md` 快照。
 
 来源分两族：界面与视觉设计方向的 [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill)，以及

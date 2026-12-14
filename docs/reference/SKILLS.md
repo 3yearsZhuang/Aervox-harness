@@ -12,12 +12,12 @@ id: AVX-REF-001
 
 ## 构成
 
-`.agents/skills/` 与根目录 [skills-lock.json](../../skills-lock.json) 配对，当前共 **77 个** skill，来自两个来源：
+`.agents/skills/` 与根目录 [skills-lock.json](../../skills-lock.json) 配对，当前共 **79 个** skill，来自两个来源：
 
 | 来源 | 数量 | 定位 |
 |---|---|---|
 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 13 | 界面与视觉设计方向（品牌、落地页、移动端、设计系统） |
-| [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | 64 | 工程工作流与质量原则（规划、评审、测试、验证、写作） |
+| [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | 66 | 工程工作流与质量原则（规划、评审、测试、验证、写作） |
 
 `pstack-claude` 是 Cursor 版 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的多 Harness 移植，
 **明确内置 DeepSeek Harness（DSH）的工具映射**，因此比原始 Cursor 仓库更适合本仓库。
@@ -71,5 +71,8 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 pstack-claude 的以下技能暂未 vendored，避免把仓库做臃肿或引入与工程无关的演示能力：
 
 - statechart：完整的形式化验证工具链（500+ 文件），属独立专项，需要时单独评估。
-- ketchup、ketchup-video、bro、in-your-own-words：面向个人沟通与演示，不属仓库工程工作流。
+- ketchup-video、bro：面向个人沟通与演示，不属仓库工程工作流。
+
+`ketchup` 与 `in-your-own-words` 虽偏沟通，但已被 `poteto-mode` 的 autopilot playbook 与
+`interrogate` 正面引用；排除它们会留下悬空引用，因此一并引入。
 create-formal-verification-skill、maintain-formal-verification-skill 已引入，用于按需生成项目本地的验证技能。

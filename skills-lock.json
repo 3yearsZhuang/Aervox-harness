@@ -145,6 +145,12 @@
       "skillPath": "skills/imagegen-frontend-web/SKILL.md",
       "computedHash": "65f5ae59fa317567809438310b1c54f78cd133426deb43e4d3d4ca4c8f541628"
     },
+    "in-your-own-words": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/in-your-own-words/SKILL.md",
+      "computedHash": "2f25726cb24f80ff5ade3c07b28a468750ef047f23b83877f1940ffeb1767d1d"
+    },
     "industrial-brutalist-ui": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
@@ -156,6 +162,12 @@
       "sourceType": "github",
       "skillPath": "plugins/pstack/skills/interrogate/SKILL.md",
       "computedHash": "241751568de974581c766b96f7a5d96bcc1ff79132e28c154a1d13aa871e8ce9"
+    },
+    "ketchup": {
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github",
+      "skillPath": "plugins/pstack/skills/ketchup/SKILL.md",
+      "computedHash": "69099d63fee64b79f9560888818f584957b5af69c610ee8004ca2a1ba9de9df0"
     },
     "maintain-formal-verification-skill": {
       "source": "michael-denyer/pstack-claude",
