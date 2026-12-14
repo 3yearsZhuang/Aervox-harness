@@ -1,0 +1,70 @@
+---
+id: AVX-REF-001
+---
+
+# Aervox｜思隅 Skill 体系
+
+关联：[架构](ARCHITECTURE.md) · [扩展指南](../how-to/develop-plugin-ui-extension.md) · [.agents 快照说明](../../.agents/README.md)
+
+本仓库把 AI 编码代理可复用的任务指令（skill）作为**按内容哈希固定的 vendored 依赖**维护，
+用于约束代理在仓库内的工程行为。skill 不替代 [AGENTS.md](../../AGENTS.md)、[CONTRIBUTING.md](../../CONTRIBUTING.md)
+与 [plan.md](../../plan.md) 的协作契约，而是在这些契约之下提供可复用的执行方法。
+
+## 构成
+
+`.agents/skills/` 与根目录 [skills-lock.json](../../skills-lock.json) 配对，当前共 **77 个** skill，来自两个来源：
+
+| 来源 | 数量 | 定位 |
+|---|---|---|
+| [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 13 | 界面与视觉设计方向（品牌、落地页、移动端、设计系统） |
+| [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | 64 | 工程工作流与质量原则（规划、评审、测试、验证、写作） |
+
+`pstack-claude` 是 Cursor 版 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的多 Harness 移植，
+**明确内置 DeepSeek Harness（DSH）的工具映射**，因此比原始 Cursor 仓库更适合本仓库。
+锁文件的 `source`/`skillPath` 字段记录每个 skill 的来源与上游路径；快照与锁必须同时更新。
+
+## 使用方式
+
+代理在会话中按目录名请求 skill。pstack 在 DSH 上是 **skills-only 集成**：不安装原生 bundle、SessionStart
+路由钩子或模型角色表，因此**不会自动接管任务**，需要显式请求。
+
+- 通用工程风格与流程入口：请求 **poteto-mode**，它会按任务分派到对应 playbook 或子 skill。
+- 设计方向：请求对应的 taste 技能（如 design-taste-frontend、minimalist-ui）。
+- 选择困难时请求 **poteto-help** 获取选择指引。
+
+DSH 与上游工具的对应关系见 [dsh-tools.md](../../.agents/skills/poteto-mode/references/dsh-tools.md)，例如
+Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskUserQuestion → ask_user_question。
+涉及多模型分工的 arena、interrogate 等需要不同模型族；不可用时据实报告，不要用同一模型重命名冒充多样性。
+
+### 常用入口
+
+| 任务 | 建议 skill |
+|---|---|
+| 先设计再实现、避免过早定型 | architect |
+| 大型迁移或无现成 playbook 的任务 | figure-it-out |
+| 理解「怎么工作 / 为什么这样」 | how / why |
+| 修 bug、写回归测试 | tdd、principle-fix-root-causes |
+| 对抗性评审、找盲区 | interrogate、thermo-nuclear-review |
+| 并行探索、覆盖竞态 | swarm、arena |
+| 长任务留可审计决策轨迹 | show-me-your-work、figure-it-out |
+| 收敛代码质量与写作 | deslop、unslop、no-prose、technical-writing |
+| 通用工程原则 | principle-*（类型、边界、根因、验证、幂等、共享状态等） |
+
+## 维护规则
+
+- **新增或升级 skill**：把 SKILL.md（以及该 skill 的 references/、scripts/ 等附属文件）放入
+  `.agents/skills/<name>/`，再在 `skills-lock.json` 登记 source、sourceType、skillPath、computedHash。
+  只改一侧会让锁与快照失配。
+- **哈希算法**：对 skill 目录递归收集文件（排除 .git、node_modules），按相对路径排序，
+  依次将「相对路径 + 文件内容（原始字节）」送入 SHA-256，得到十六进制 computedHash。
+- **快照即依赖**：快照与 patches/、.env.example 性质相同，是固定的字节；删除快照会让锁指向不存在的内容。
+- **许可**：pstack-claude 为 MIT，包含 Lauren Tan、Cursor 与 Michael Denyer 的署名，上游声明见其
+  [NOTICE.md](https://github.com/michael-denyer/pstack-claude/blob/main/NOTICE.md)；引入时需保留相应署名。
+
+## 有意未引入
+
+pstack-claude 的以下技能暂未 vendored，避免把仓库做臃肿或引入与工程无关的演示能力：
+
+- statechart：完整的形式化验证工具链（500+ 文件），属独立专项，需要时单独评估。
+- ketchup、ketchup-video、bro、in-your-own-words：面向个人沟通与演示，不属仓库工程工作流。
+create-formal-verification-skill、maintain-formal-verification-skill 已引入，用于按需生成项目本地的验证技能。
