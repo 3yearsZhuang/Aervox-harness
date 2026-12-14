@@ -163,3 +163,22 @@ test('guard catches a stale skill total in .agents/README.md', () => {
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('guard fails closed when skills is not a plain object', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    // 数组与字符串都满足 typeof === 'object'（字符串不满足），必须显式排除，否则静默通过。
+    for (const value of [[], 'x', null, 42]) {
+      writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: value }));
+      const result = inspectSkillsLock({ cwd });
+      assert.deepEqual(
+        result.violations.map(v => v.rule),
+        ['invalid-lock-shape'],
+        `skills=${JSON.stringify(value)} 必须被拒绝而不是当作空集合`,
+      );
+    }
+    // 空对象是合法的空锁，不应报错。
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {} }));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});

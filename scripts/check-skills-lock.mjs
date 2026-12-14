@@ -75,8 +75,9 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   } catch (error) {
     return { skills: 0, violations: [{ skill: "(lock)", rule: "unreadable-lock", detail: error.message }] };
   }
-  if (!lock || typeof lock.skills !== "object" || lock.skills === null) {
-    return { skills: 0, violations: [{ skill: "(lock)", rule: "invalid-lock-shape", detail: "skills 字段缺失" }] };
+  // 数组也满足 typeof === "object"，必须显式排除，否则畸形的 skills: [] 会静默通过。
+  if (!lock || typeof lock.skills !== "object" || lock.skills === null || Array.isArray(lock.skills)) {
+    return { skills: 0, violations: [{ skill: "(lock)", rule: "invalid-lock-shape", detail: "skills 必须是对象" }] };
   }
 
   const skillsRoot = path.join(cwd, SKILLS_DIR);
