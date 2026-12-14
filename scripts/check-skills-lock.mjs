@@ -22,19 +22,22 @@ export const AGENTS_README = path.join(".agents", "README.md");
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 
 /** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
-function collectFiles(baseDir, currentDir, results) {
+function collectFiles(baseDir, currentDir, results, anomalies = []) {
   for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
     const full = path.join(currentDir, entry.name);
+    const relativePath = path.relative(baseDir, full).split(path.sep).join("/");
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
-      collectFiles(baseDir, full, results);
+      collectFiles(baseDir, full, results, anomalies);
     } else if (entry.isFile()) {
-      results.push({
-        relativePath: path.relative(baseDir, full).split(path.sep).join("/"),
-        content: readFileSync(full),
-      });
+      results.push({ relativePath, content: readFileSync(full) });
+    } else {
+      // 符号链接等既不是普通文件也不是目录的条目会被 isFile() 静默跳过，
+      // 哈希因此漏算却不报错。快照必须是可复现的真实字节，遇到就显式失败。
+      anomalies.push({ relativePath, kind: entry.isSymbolicLink() ? "symlink" : "special-file" });
     }
   }
+  return anomalies;
 }
 
 /**
@@ -122,6 +125,15 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
       violations.push({ skill: name, rule: "name-mismatch", detail: metadata.name });
     }
     if (typeof entry?.computedHash === "string") {
+      const anomalies = [];
+      collectFiles(dir, dir, [], anomalies);
+      for (const anomaly of anomalies) {
+        violations.push({
+          skill: name,
+          rule: "unsupported-snapshot-entry",
+          detail: anomaly.kind + ": " + anomaly.relativePath,
+        });
+      }
       const actual = computeSkillFolderHash(dir);
       if (actual !== entry.computedHash) {
         violations.push({ skill: name, rule: "hash-mismatch", detail: "computed=" + actual });

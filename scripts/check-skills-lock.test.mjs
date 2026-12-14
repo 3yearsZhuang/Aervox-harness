@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { computeSkillFolderHash, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
@@ -207,5 +207,25 @@ test('metadata reader handles every legal YAML scalar form', () => {
     assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'literal')).description, '第一行\n第二行');
     assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'quoted')).description, '带引号的描述');
     assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'quoted')).name, 'quoted');
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard reports snapshot entries it cannot hash, instead of skipping them', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    const dir = path.join(cwd, '.agents', 'skills', 's');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: s', 'description: d', '---', ''].join('\n'));
+    writeFileSync(path.join(cwd, 'target.md'), 't');
+    symlinkSync(path.join(cwd, 'target.md'), path.join(dir, 'link.md'));
+    const hash = computeSkillFolderHash(dir);
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {
+      s: { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: hash },
+    } }));
+    // 符号链接不会被 isFile() 计入哈希；若不显式报错，哈希就漏算了内容却显示一致。
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map(v => [v.rule, v.detail]),
+      [['unsupported-snapshot-entry', 'symlink: link.md']],
+    );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
