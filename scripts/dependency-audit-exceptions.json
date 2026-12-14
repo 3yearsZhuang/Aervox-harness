@@ -379,5 +379,80 @@
     "expiresOn": "2027-01-15",
     "owner": "maintainers",
     "reason": "Re-reviewed on 2026-12-03 against the live registry report. Every one of these advisories is patched only at tar 8.x (first fixed release 8.0.0; the two newest, GHSA-xm6h-2993-3ch9 and GHSA-9hmx-4f52-v64x, are both \"< 8.0.0 -> 8.0.0\"). The installed 7.5.24 is the newest published 7.x release (`pnpm view tar versions` confirms nothing newer in the 7.x line). Both consumers hold the vulnerable version by their own declarations: app-builder-lib 26.15.3 (from electron-builder ^26.15.3) declares ^7.5.7 and @capacitor/cli 8.5.1 declares ^7.5.3, so 8.x cannot be forced without breaking their API use. Verified by command: no source file in apps/, packages/ or plugins/ imports tar (grep for `from \"tar\"` / `require(\"tar\")` returns nothing), and neither consumer ships in the runtime — the paths are the desktop packaging and Android CLI toolchain. check-cli-dependency-fixes.test.mjs does not cover tar (its \"tar\" matches are `git archive` and a PBXProject fixture), so treat the \"toolchain only\" scope as reviewed by inspection, and re-check it when either upstream accepts tar 8."
+  },
+  {
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "version": "13.0.6",
+    "paths": [
+      ".>@vue/test-utils>js-beautify>glob",
+      "apps__mobile>@capacitor/cli>rimraf>glob"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "glob 的绝对 ignore 模式在 root/cwd 含花括号时被静默绕过。修复只在 glob 14.0.6，而 js-beautify 接受 ^13.0.6、rimraf 接受 ^13.0.3、@electron/asar 依赖 7.x，均不接受 14.x。仍然是这些消费者自身声明挡住修复：都没有发布接受修复版本的版本，而两者都只出现在桌面打包与 Android CLI 工具链上，不进入产品运行时。 复核于 2026-12-15 的实时 registry 报告；上游接受修复版本后应删除这些精确路径。"
+  },
+  {
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "version": "7.2.0",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/asar>glob",
+      ".>electron-builder>app-builder-lib>@electron/universal>@electron/asar>glob",
+      ".>electron-builder>app-builder-lib>electron-builder-squirrel-windows>electron-winstaller>@electron/asar>glob",
+      ".>electron-builder>app-builder-lib>electron-builder-squirrel-windows>electron-winstaller>temp>rimraf>glob",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/asar>glob",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/universal>@electron/asar>glob",
+      ".>electron-builder>dmg-builder>app-builder-lib>electron-builder-squirrel-windows>electron-winstaller>@electron/asar>glob",
+      ".>electron-builder>dmg-builder>app-builder-lib>electron-builder-squirrel-windows>electron-winstaller>temp>rimraf>glob"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "glob 的绝对 ignore 模式在 root/cwd 含花括号时被静默绕过。修复只在 glob 14.0.6，而 js-beautify 接受 ^13.0.6、rimraf 接受 ^13.0.3、@electron/asar 依赖 7.x，均不接受 14.x。仍然是这些消费者自身声明挡住修复：都没有发布接受修复版本的版本，而两者都只出现在桌面打包与 Android CLI 工具链上，不进入产品运行时。 复核于 2026-12-15 的实时 registry 报告；上游接受修复版本后应删除这些精确路径。"
+  },
+  {
+    "advisory": "GHSA-343g-5v7x-x325",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "node-tar 的 linkpath 不受限导致 async 路径预留中的二次复杂度与不可捕获的 OOM。修复只在 tar 8.0.0，而 app-builder-lib 26.15.3 声明 ^7.5.7、@capacitor/cli 8.5.1 声明 ^7.5.3，8.x 无法在不破坏其 API 使用的前提下强制安装。仍然是这些消费者自身声明挡住修复：都没有发布接受修复版本的版本，而两者都只出现在桌面打包与 Android CLI 工具链上，不进入产品运行时。 复核于 2026-12-15 的实时 registry 报告；上游接受修复版本后应删除这些精确路径。"
+  },
+  {
+    "advisory": "GHSA-5qxq-cgm8-6j7r",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "node-tar 的 async extract 在深 linkpath 上触发二次 getDirs，导致堆耗尽。与 GHSA-343g-5v7x-x325 同源，修复同样只在 tar 8.0.0，受制于 app-builder-lib 的 ^7.5.7 与 @capacitor/cli 的 ^7.5.3 声明。仍然是这些消费者自身声明挡住修复：都没有发布接受修复版本的版本，而两者都只出现在桌面打包与 Android CLI 工具链上，不进入产品运行时。 复核于 2026-12-15 的实时 registry 报告；上游接受修复版本后应删除这些精确路径。"
+  },
+  {
+    "advisory": "GHSA-9239-v992-p74f",
+    "package": "tar",
+    "version": "7.5.24",
+    "paths": [
+      ".>electron-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>app-builder-lib>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>@electron/rebuild>node-gyp>tar",
+      ".>electron-builder>dmg-builder>app-builder-lib>tar",
+      "apps__mobile>@capacitor/cli>tar"
+    ],
+    "expiresOn": "2027-01-15",
+    "owner": "maintainers",
+    "reason": "node-tar 通过绕过 maxDecompressionRatio 的无界内存分配造成拒绝服务。修复同样只在 tar 8.0.0，受制于 app-builder-lib 的 ^7.5.7 与 @capacitor/cli 的 ^7.5.3 声明。仍然是这些消费者自身声明挡住修复：都没有发布接受修复版本的版本，而两者都只出现在桌面打包与 Android CLI 工具链上，不进入产品运行时。 复核于 2026-12-15 的实时 registry 报告；上游接受修复版本后应删除这些精确路径。"
   }
 ]
