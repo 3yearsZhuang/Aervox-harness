@@ -499,3 +499,16 @@ test('CI triggers on vendored skill snapshots and their lock', () => {
   }
   assert.match(miseTaskCommand(fs.readFileSync(MISE_CONFIG, 'utf8'), 'ci-code'), /check:guards/);
 });
+
+test('技能快照与锁不是纯文档变更，增量门禁不会跳过守卫', () => {
+  const scope = loadTurboScope();
+  for (const file of ['.agents/skills/deslop/SKILL.md', '.agents/README.md', '.agents/playbooks/aervox.md', 'skills-lock.json']) {
+    assert.equal(
+      isDocumentationOnlyChange([file], scope),
+      false,
+      `${file} must run check:guards; treating it as docs-only would skip the skills lock guard`,
+    );
+  }
+  // 文档本身仍应走文档门禁，保持既有分类不被扩大。
+  assert.equal(isDocumentationOnlyChange(['docs/reference/SKILLS.md'], scope), true);
+});
