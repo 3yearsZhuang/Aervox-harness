@@ -379,3 +379,35 @@ test('KNOWN_RULES covers every rule the code actually raises, and nothing else',
   assert.deepEqual([...used].filter((r) => !known.has(r)), [], '代码新增的规则必须登记进 KNOWN_RULES');
   assert.deepEqual([...known].filter((r) => !used.has(r)), [], 'KNOWN_RULES 不得保留代码已不产生的规则');
 });
+
+test('guard catches a frontmatter name that disagrees with its directory', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-name-'));
+  try {
+    const root = path.join(cwd, '.agents', 'skills');
+    const dir = path.join(root, 'directory-name');
+    mkdirSync(dir, { recursive: true });
+    // 目录叫 directory-name，frontmatter 却声明 declared-name。
+    writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: declared-name', 'description: d', '---', ''].join('\n'));
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {
+      'directory-name': { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: computeSkillFolderHash(dir) },
+    } }));
+    assert.deepEqual(
+      inspectSkillsLock({ cwd }).violations.map((v) => [v.rule, v.detail]),
+      [['name-mismatch', 'declared-name']],
+    );
+    // 名称一致时不应报错。
+    writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: directory-name', 'description: d', '---', ''].join('\n'));
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {
+      'directory-name': { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: computeSkillFolderHash(dir) },
+    } }));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('every rule in KNOWN_RULES is exercised by at least one test', () => {
+  const dir = path.dirname(new URL(import.meta.url).pathname);
+  const testSource = readFileSync(path.join(dir, 'check-skills-lock.test.mjs'), 'utf8');
+  // 未覆盖的规则会长期存在却无人验证，等于给了一个不可信的安全承诺。
+  const uncovered = KNOWN_RULES.filter((rule) => !testSource.includes(rule));
+  assert.deepEqual(uncovered, [], '每条规则都要有测试，否则它的拦截能力未经证实');
+});
