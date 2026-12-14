@@ -1,12 +1,13 @@
 # `.agents/` — 第三方 skill 快照
 
-本目录与根目录的 [skills-lock.json](../skills-lock.json) 配对：锁文件记录 79 个第三方 skill 的来源仓库、
+本目录与根目录的 [skills-lock.json](../skills-lock.json) 配对：锁文件记录 80 个第三方 skill 的来源仓库、
 路径与内容哈希，本目录存放对应版本的 `SKILL.md` 快照。
 
-来源分两族：界面与视觉设计方向的 [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill)，以及
+来源分三族：界面与视觉设计方向的 [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill)；
 工程工作流与质量原则方向的 [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude)
 （Cursor 版 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的多 Harness 移植，内置 DeepSeek
-Harness 工具映射）。选型、用法与维护规则见 [docs/reference/SKILLS.md](../docs/reference/SKILLS.md)。
+Harness 工具映射）；以及 Apple HIG 界面评审方向的 [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)
+（含 124 页 HIG 原文，支持 Electron/跨平台翻译）。选型、用法与维护规则见 [docs/reference/SKILLS.md](../docs/reference/SKILLS.md)。
 
 ## 为什么入库
 

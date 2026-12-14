@@ -12,12 +12,13 @@ id: AVX-REF-001
 
 ## 构成
 
-`.agents/skills/` 与根目录 [skills-lock.json](../../skills-lock.json) 配对，当前共 **79 个** skill，来自两个来源：
+`.agents/skills/` 与根目录 [skills-lock.json](../../skills-lock.json) 配对，当前共 **80 个** skill，来自三个来源：
 
 | 来源 | 数量 | 定位 |
 |---|---|---|
 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 13 | 界面与视觉设计方向（品牌、落地页、移动端、设计系统） |
 | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | 66 | 工程工作流与质量原则（规划、评审、测试、验证、写作） |
+| [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill) | 1 | Apple HIG 界面评审与设计（含 124 页 HIG 原文，支持 Electron/跨平台） |
 
 `pstack-claude` 是 Cursor 版 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的多 Harness 移植，
 **明确内置 DeepSeek Harness（DSH）的工具映射**，因此比原始 Cursor 仓库更适合本仓库。
