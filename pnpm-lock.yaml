@@ -22,7 +22,7 @@ overrides:
   cross-spawn@7.0.6: 7.1.2
   ws@8.21.3: 8.23.1
   app-builder-lib>tar: 8.1.8
-  node-gyp>tar: 8.1.8
+  node-gyp@12.4.0>tar: 8.1.8
   terser@5.50.0: 5.51.4
   js-beautify>glob: 14.0.9
   rimraf@6.1.3>glob: 14.0.9
@@ -39,6 +39,7 @@ patchedDependencies:
   glob@14.0.9: 4d63e5657342951be79d8b6a02667ad7fcb762a4035bf517d03312479cb3c152
   minimatch@10.2.6: 7fa89bc8ddebb8acd57f1c22416ca512e3c24e70ced4feb2fcd8042c1aa33218
   minimatch@9.0.9: 807f32f224140c1e302e49ba751b7bfb1f928db981cd2e452313b3fecf1b935f
+  node-gyp@12.4.0: 4a74773bd0ae5fc091f62ed872763dadcf5e075d8e333fa81caeb9a3a8dc70be
   temp@0.9.4: da6325690a291e4d43aba1a75f2ebe031ac208be9b97c5d7dddc0e495a7640ea
 
 importers:
@@ -5849,7 +5850,7 @@ snapshots:
       debug: 4.4.3(supports-color@7.2.0)
       node-abi: 4.35.0
       node-api-version: 0.2.1
-      node-gyp: 12.4.0
+      node-gyp: 12.4.0(patch_hash=4a74773bd0ae5fc091f62ed872763dadcf5e075d8e333fa81caeb9a3a8dc70be)
       read-binary-file-arch: 1.0.6(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
@@ -8750,7 +8751,7 @@ snapshots:
 
   node-gyp-build@4.8.4: {}
 
-  node-gyp@12.4.0:
+  node-gyp@12.4.0(patch_hash=4a74773bd0ae5fc091f62ed872763dadcf5e075d8e333fa81caeb9a3a8dc70be):
     dependencies:
       env-paths: 2.2.1
       exponential-backoff: 3.1.3

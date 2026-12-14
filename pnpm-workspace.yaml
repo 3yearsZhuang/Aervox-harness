@@ -49,7 +49,7 @@ overrides:
   "ws@8.21.3": "8.23.1"
   # Approved tar 8 resolution is confined to the two desktop packaging callers.
   "app-builder-lib>tar": "8.1.8"
-  "node-gyp>tar": "8.1.8"
+  "node-gyp@12.4.0>tar": "8.1.8"
   # GHSA-6jpm-p5cq-9q44: sourcemap sourcesContent leak in the build toolchain.
   "terser@5.50.0": "5.51.4"
   # GHSA-c6wh-w8c3-cv3g: use patched glob in the authoring and packaging graph.
@@ -69,4 +69,7 @@ patchedDependencies:
   minimatch@9.0.9: patches/minimatch@9.0.9.patch
   minimatch@10.2.6: patches/minimatch@10.2.6.patch
   glob@14.0.9: patches/glob@14.0.9.patch
+  # MIT: backport only the tar 8 download adapter, retaining whole-file checksums.
+  # https://github.com/nodejs/node-gyp/blob/6eb30adbf676daa2d862a5bd85242c0234e85604/lib/install.js
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   temp@0.9.4: patches/temp@0.9.4.patch
