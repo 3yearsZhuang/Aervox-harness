@@ -248,7 +248,8 @@ export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
     if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
     const file = PLAYBOOKS_DIR + "/" + entry.name;
     const text = readFileSync(path.join(directory, entry.name), "utf8").replace(/^\uFEFF/, "");
-    const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+    // YAML 允许分隔符带尾随空白，与上游 check-playbooks 的口径保持一致。
+    const front = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
     if (!front) {
       violations.push({ skill: "(playbook)", rule: "missing-frontmatter", detail: file });
       continue;

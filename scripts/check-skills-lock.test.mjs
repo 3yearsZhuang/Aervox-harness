@@ -275,3 +275,22 @@ test('project playbooks must extend a playbook this pstack actually ships', () =
     assert.ok(inspectProjectPlaybooks({ cwd }).some((v) => v.rule === 'missing-frontmatter'));
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('playbook delimiters tolerate trailing whitespace, per YAML', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-pb-'));
+  try {
+    const bundled = path.join(cwd, '.agents', 'skills', 'poteto-mode', 'playbooks');
+    mkdirSync(bundled, { recursive: true });
+    writeFileSync(path.join(bundled, 'opening-a-pr.md'), 'x');
+    const own = path.join(cwd, '.agents', 'playbooks');
+    mkdirSync(own, { recursive: true });
+    // '--- ' 带尾随空白是合法 YAML；此前被判成缺 frontmatter，属误杀。
+    writeFileSync(path.join(own, 'trailing.md'), '--- \nextends: opening-a-pr\n--- \n\n### t\n');
+    assert.deepEqual(inspectProjectPlaybooks({ cwd }), []);
+    writeFileSync(path.join(own, 'trailing-bad.md'), '--- \nextends: nope\n--- \n\n### t\n');
+    assert.deepEqual(
+      inspectProjectPlaybooks({ cwd }).map((v) => v.rule),
+      ['unknown-playbook-parent'],
+    );
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
