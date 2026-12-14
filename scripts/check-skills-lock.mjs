@@ -19,6 +19,8 @@ export const LOCK_FILE = "skills-lock.json";
 export const SKILLS_DIR = path.join(".agents", "skills");
 export const DOC_TOTALS_FILE = path.join("docs", "reference", "SKILLS.md");
 export const AGENTS_README = path.join(".agents", "README.md");
+export const PLAYBOOKS_DIR = path.join(".agents", "playbooks");
+export const BUNDLED_PLAYBOOKS_DIR = path.join(SKILLS_DIR, "poteto-mode", "playbooks");
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 
 /** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
@@ -158,6 +160,7 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
 
   violations.push(...inspectDocumentedTotals({ cwd, lock }));
   violations.push(...inspectAgentsReadme({ cwd }));
+  violations.push(...inspectProjectPlaybooks({ cwd }));
 
   return { skills: Object.keys(lock.skills).length, violations };
 }
@@ -223,6 +226,42 @@ function rowSourceFor(href, sourceCounts) {
     if (source.toLowerCase() === normalized) return source;
   }
   return null;
+}
+
+/**
+ * 项目 playbook 决定 pstack 流程如何套用本仓库契约。它们由 `poteto-mode` 的
+ * `check-playbooks.mjs` 校验，但那个脚本属第三方快照，不在仓库门禁链路里，
+ * 因此这里补一条最小校验：`extends` 必须指向确实存在的内置 playbook。
+ * 上游改名或删除内置步骤时，悬空的 extends 会让项目 playbook 静默失效。
+ */
+export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
+  const violations = [];
+  const directory = path.join(cwd, PLAYBOOKS_DIR);
+  if (!statSafe(directory)?.isDirectory()) return violations;
+  const bundledDir = path.join(cwd, BUNDLED_PLAYBOOKS_DIR);
+  const bundled = new Set(
+    statSafe(bundledDir)?.isDirectory()
+      ? readdirSync(bundledDir).filter((file) => file.endsWith(".md")).map((file) => file.slice(0, -3))
+      : [],
+  );
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+    const file = PLAYBOOKS_DIR + "/" + entry.name;
+    const text = readFileSync(path.join(directory, entry.name), "utf8").replace(/^\uFEFF/, "");
+    const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+    if (!front) {
+      violations.push({ skill: "(playbook)", rule: "missing-frontmatter", detail: file });
+      continue;
+    }
+    const field = front[1].match(/^extends:[ \t]*(.*)$/m);
+    const declared = field ? field[1].trim().replace(/^\[(.*)\]$/, "$1").split(",").map((name) => name.trim().replace(/^["']|["']$/g, "")).filter(Boolean) : [];
+    for (const base of declared) {
+      if (!bundled.has(base)) {
+        violations.push({ skill: "(playbook)", rule: "unknown-playbook-parent", detail: file + " extends " + base });
+      }
+    }
+  }
+  return violations;
 }
 
 /**

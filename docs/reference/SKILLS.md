@@ -57,6 +57,8 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 在提交与开 PR 的步骤上追加分支纪律、`mise` 工具链、门禁命令、`ITER-###` 登记、署名规则与
 「把规则编码成守卫」的要求。改动该文件后运行 `node .agents/skills/poteto-mode/scripts/check-playbooks.mjs`
 校验：它会在引用的内置步骤失效或 `extends` 指向本版本不存在的 playbook 时失败。
+该脚本属第三方快照，不在仓库门禁链路里，因此 `check-skills-lock.mjs` 另外补了一条最小校验：
+项目 playbook 的 `extends` 必须指向确实存在的内置 playbook，悬空即报 `unknown-playbook-parent`。
 
 ## 维护规则
 

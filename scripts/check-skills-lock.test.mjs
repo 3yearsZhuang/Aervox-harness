@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { computeSkillFolderHash, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
+import { computeSkillFolderHash, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
 
 function fixture(lock, skills) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
@@ -252,5 +252,26 @@ test('metadata reader tolerates a UTF-8 BOM', () => {
     writeFileSync(path.join(dir, 'SKILL.md'), '\uFEFF---\nname: bom\ndescription: 描述\n---\n');
     // 带 BOM 的合法文件此前被判成缺少 frontmatter。
     assert.deepEqual(readSkillMetadata(dir), { name: 'bom', description: '描述' });
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('project playbooks must extend a playbook this pstack actually ships', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-pb-'));
+  try {
+    const bundled = path.join(cwd, '.agents', 'skills', 'poteto-mode', 'playbooks');
+    mkdirSync(bundled, { recursive: true });
+    writeFileSync(path.join(bundled, 'opening-a-pr.md'), 'x');
+    const own = path.join(cwd, '.agents', 'playbooks');
+    mkdirSync(own, { recursive: true });
+    writeFileSync(path.join(own, 'ok.md'), ['---', 'extends: opening-a-pr', 'when: x', '---', '', '### t', ''].join('\n'));
+    assert.deepEqual(inspectProjectPlaybooks({ cwd }), []);
+    // 内置 playbook 改名或删除后，悬空的 extends 会让项目 playbook 静默失效。
+    writeFileSync(path.join(own, 'stale.md'), ['---', 'extends: renamed-upstream', 'when: x', '---', '', '### t', ''].join('\n'));
+    assert.deepEqual(
+      inspectProjectPlaybooks({ cwd }).map((v) => v.rule),
+      ['unknown-playbook-parent'],
+    );
+    writeFileSync(path.join(own, 'nofm.md'), '### 无 frontmatter\n');
+    assert.ok(inspectProjectPlaybooks({ cwd }).some((v) => v.rule === 'missing-frontmatter'));
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
