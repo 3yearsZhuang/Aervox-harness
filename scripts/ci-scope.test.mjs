@@ -486,3 +486,16 @@ test('Android emulator commands resolve Gradle from the repository root without 
   assert.ok(fs.existsSync(path.join(ROOT_DIR, 'apps/mobile/android/gradlew')));
   assert.ok(fs.existsSync(path.join(ROOT_DIR, 'apps/mobile/android/settings.gradle')));
 });
+
+test('CI triggers on vendored skill snapshots and their lock', () => {
+  const paths = readWorkflowPaths(CI_WORKFLOW);
+  for (const trigger of [paths.pullRequest, paths.push]) {
+    for (const required of ['.agents/**', 'skills-lock.json']) {
+      assert.ok(
+        trigger.includes(required),
+        `CI must trigger on ${required}; otherwise a skill change skips check:guards entirely`,
+      );
+    }
+  }
+  assert.match(miseTaskCommand(fs.readFileSync(MISE_CONFIG, 'utf8'), 'ci-code'), /check:guards/);
+});
