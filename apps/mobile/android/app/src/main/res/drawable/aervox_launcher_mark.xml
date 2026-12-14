@@ -3,7 +3,7 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="100" android:viewportHeight="100">
     <group android:scaleX="0.51" android:scaleY="0.51"
-        android:translateX="24.5" android:translateY="24.5">
+        android:translateX="23" android:translateY="26">
         <path android:fillColor="#D4BDEA" android:pathData="M6 79C25 74 15 36 58 26Q86 20 94 4C87 35 50 32 35 55Q21 78 6 79Z" />
         <path android:fillColor="#FFF6EE" android:fillType="evenOdd" android:pathData="M30 94V73Q30 64 35 59L37 45Q39 38 52 51Q62 49 70 51Q85 35 86 46L89 60Q94 66 94 77Q94 94 77 94ZM44 73a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM68 73a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" />
     </group>
