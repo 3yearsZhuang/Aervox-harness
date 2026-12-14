@@ -36,10 +36,28 @@
     <ellipse cx="938" cy="160" rx="131" ry="93" stroke-width="1.5"/>
     <ellipse cx="938" cy="160" rx="131" ry="93" transform="rotate(-38 938 160)" stroke-opacity=".5"/>
     <ellipse cx="938" cy="160" rx="131" ry="93" transform="rotate(38 938 160)" stroke-opacity=".5"/>
-    <circle cx="938" cy="160" r="51" fill="#FFF" fill-opacity=".8" stroke-width="1.5"/>
   </g>
-  <path d="M917 168L938 126L959 168M926 153H950" stroke="#697FB8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M921 184H955" stroke="#A5AFCC" stroke-width="3" stroke-linecap="round"/>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" x="880" y="102" width="116" height="116">
+    <title>思隅 · 猫猫</title>
+    <defs>
+    <clipPath id="tile">
+    <rect width="100" height="100" rx="17"/>
+    </clipPath>
+    <linearGradient id="bg" x2=".4" y2="1">
+    <stop stop-color="#514260"/>
+    <stop offset="1" stop-color="#241d32"/>
+    </linearGradient>
+    </defs>
+    <g clip-path="url(#tile)">
+    <rect width="100" height="100" fill="url(#bg)"/>
+    <path fill="#d4bdea" d="M39 100C58 94 49 76 77 67Q97 61 100 48V50C94 70 66 76 52 93Q45 99 39 100"/>
+    <path fill="#fff6ee" d="M66 104Q65 91 69 85Q72 74 79 81Q82 80 86 81Q94 71 95 85Q100 91 100 104"/>
+    <g fill="#101116">
+    <circle cx="77" cy="91" r="3.35"/>
+    <circle cx="89" cy="90" r="3.35"/>
+    </g>
+    </g>
+    </svg>
   <circle cx="812" cy="135" r="7" fill="#95A6DA" stroke="#F8F9FC" stroke-width="4"/>
   <circle cx="1045" cy="214" r="7" fill="#CE9CB5" stroke="#F8F9FC" stroke-width="4"/>
   <circle cx="977" cy="61" r="5" fill="#AFB5D9"/>
