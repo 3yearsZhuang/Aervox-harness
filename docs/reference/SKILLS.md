@@ -92,6 +92,9 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 | `undocumented-guard-rule` | 实现里的规则未写进本表 |
 | `unsupported-snapshot-entry` | 快照含符号链接等无法计入哈希的条目 |
 
+- **按需加载，不要全量拉入**：整包 `SKILL.md` 的体积远超单次上下文预算，且技能之间体积差异极大
+  （既有只写一句话的短指令型，也有近十万字符的长手册）。会话中只应加载当前任务真正要用的那一两个，
+  把整包读进上下文会挤掉真正的代码与证据。按名精确请求即可，不需要预读全部技能来做选择。
 - **与用户级技能共存**：DSH 同时读取项目 `.agents/skills/` 与用户级 `~/.agents/skills/`，两者并存、
   互不遮蔽。因此会话里看到的技能可能是别处安装的，不一定来自本仓库；判断某个技能是否受本仓库
   的锁与守卫约束，看它是否出现在 `skills-lock.json` 里。
