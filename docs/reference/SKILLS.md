@@ -51,6 +51,13 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
 | 收敛代码质量与写作 | deslop、unslop、no-prose、technical-writing |
 | 通用工程原则 | principle-*（类型、边界、根因、验证、幂等、共享状态等） |
 
+## 项目 playbook
+
+`.agents/playbooks/aervox.md` 把本仓库的协作契约接入 pstack 流程：它 `extends: opening-a-pr`，
+在提交与开 PR 的步骤上追加分支纪律、`mise` 工具链、门禁命令、`ITER-###` 登记、署名规则与
+「把规则编码成守卫」的要求。改动该文件后运行 `node .agents/skills/poteto-mode/scripts/check-playbooks.mjs`
+校验：它会在引用的内置步骤失效或 `extends` 指向本版本不存在的 playbook 时失败。
+
 ## 维护规则
 
 - **新增或升级 skill**：把 SKILL.md（以及该 skill 的 references/、scripts/ 等附属文件）放入
