@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
+import { KNOWN_RULES, computeSkillFolderHash, inspectDocumentedRules, inspectProjectPlaybooks, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
 
 function fixture(lock, skills) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
@@ -300,21 +300,19 @@ test('documented rule table stays in step with the implementation, both directio
   try {
     mkdirSync(path.join(cwd, 'docs', 'reference'), { recursive: true });
     mkdirSync(path.join(cwd, 'scripts'), { recursive: true });
-    const source = 'if (a) violations.push({ rule: "alpha-one" }); if (b) violations.push({ rule: "beta-two" });';
-    writeFileSync(path.join(cwd, 'scripts', 'check-skills-lock.mjs'), source);
+    const source = ['alpha-one', 'beta-two'];
     const doc = path.join(cwd, 'docs', 'reference', 'SKILLS.md');
     writeFileSync(doc, ['| 规则 | 说明 |', '|---|---|', '| `alpha-one` | a |', '| `beta-two` | b |', ''].join('\n'));
-    assert.deepEqual(inspectDocumentedRules({ cwd }), []);
+    assert.deepEqual(inspectDocumentedRules({ cwd, source }), []);
     // 实现新增规则但文档没跟上
-    writeFileSync(path.join(cwd, 'scripts', 'check-skills-lock.mjs'), source + ' violations.push({ rule: "gamma-three" });');
     assert.deepEqual(
-      inspectDocumentedRules({ cwd }).map((v) => [v.rule, v.detail]),
+      inspectDocumentedRules({ cwd, source: [...source, 'gamma-three'] }).map((v) => [v.rule, v.detail]),
       [['undocumented-guard-rule', 'gamma-three']],
     );
     // 文档写了实现里不存在的规则
     writeFileSync(doc, ['| 规则 | 说明 |', '|---|---|', '| `alpha-one` | a |', '| `beta-two` | b |', '| `gamma-three` | c |', '| `ghost` | d |', ''].join('\n'));
     assert.deepEqual(
-      inspectDocumentedRules({ cwd }).map((v) => [v.rule, v.detail]),
+      inspectDocumentedRules({ cwd, source: [...source, 'gamma-three'] }).map((v) => [v.rule, v.detail]),
       [['stale-documented-rule', 'ghost']],
     );
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -368,4 +366,16 @@ test('guard reports every violation in one run instead of stopping at the first'
     const rules = inspectSkillsLock({ cwd }).violations.map((v) => v.rule).sort();
     assert.deepEqual(rules, ['hash-mismatch', 'missing-snapshot', 'unlocked-snapshot']);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('KNOWN_RULES covers every rule the code actually raises, and nothing else', () => {
+  const source = readFileSync(path.join(process.cwd(), 'scripts', 'check-skills-lock.mjs'), 'utf8');
+  const used = new Set([
+    ...[...source.matchAll(/violation\([^,]+,\s*"([a-z][a-z-]+)"/g)].map((m) => m[1]),
+    ...[...source.matchAll(/rule:\s*"([a-z][a-z-]+)"/g)].map((m) => m[1]),
+  ]);
+  const known = new Set(KNOWN_RULES);
+  // 规则清单是文档校验的事实来源；漏登记会让新规则绕过「文档是否覆盖」的检查。
+  assert.deepEqual([...used].filter((r) => !known.has(r)), [], '代码新增的规则必须登记进 KNOWN_RULES');
+  assert.deepEqual([...known].filter((r) => !used.has(r)), [], 'KNOWN_RULES 不得保留代码已不产生的规则');
 });

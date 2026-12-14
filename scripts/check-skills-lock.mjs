@@ -21,6 +21,35 @@ export const DOC_TOTALS_FILE = path.join("docs", "reference", "SKILLS.md");
 export const AGENTS_README = path.join(".agents", "README.md");
 export const PLAYBOOKS_DIR = path.join(".agents", "playbooks");
 export const BUNDLED_PLAYBOOKS_DIR = path.join(SKILLS_DIR, "poteto-mode", "playbooks");
+
+/**
+ * 全部规则名的单一事实来源（source of truth）。
+ *
+ * 此前 `inspectDocumentedRules` 用正则扫本文件源码来提取规则名，属于脆弱耦合：
+ * 把 `{ rule: "x" }` 改成 `violation(scope, "x", d)` 就会让它读不到任何规则，
+ * 把文档里的条目全部误报为 stale。改为显式清单后，重构不再影响这项校验。
+ * 新增规则时必须同时加到这里，`check-skills-lock.test.mjs` 会核对二者一致。
+ */
+export const KNOWN_RULES = Object.freeze([
+  "agents-readme-total-mismatch",
+  "documented-source-count-mismatch",
+  "documented-total-mismatch",
+  "hash-mismatch",
+  "incomplete-lock-entry",
+  "invalid-lock-shape",
+  "missing-description",
+  "missing-frontmatter",
+  "missing-name",
+  "missing-skill-file",
+  "missing-snapshot",
+  "name-mismatch",
+  "stale-documented-rule",
+  "undocumented-guard-rule",
+  "unknown-playbook-parent",
+  "unlocked-snapshot",
+  "unreadable-lock",
+  "unsupported-snapshot-entry",
+]);
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 
 /** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
@@ -117,22 +146,22 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
   for (const [name, entry] of Object.entries(lock.skills)) {
     const dir = path.join(skillsRoot, name);
     if (!present.has(name)) {
-      violations.push({ skill: name, rule: "missing-snapshot", detail: SKILLS_DIR + "/" + name });
+      violations.push(violation(name, "missing-snapshot", SKILLS_DIR + "/" + name));
       continue;
     }
     for (const field of ["source", "skillPath", "computedHash"]) {
       if (typeof entry?.[field] !== "string" || !entry[field].trim()) {
-        violations.push({ skill: name, rule: "incomplete-lock-entry", detail: field });
+        violations.push(violation(name, "incomplete-lock-entry", field));
       }
     }
     const metadata = readSkillMetadata(dir);
     if (metadata.exists === false) {
-      violations.push({ skill: name, rule: "missing-skill-file", detail: SKILLS_DIR + "/" + name + "/SKILL.md" });
+      violations.push(violation(name, "missing-skill-file", SKILLS_DIR + "/" + name + "/SKILL.md"));
     } else {
-      if (!metadata.name) violations.push({ skill: name, rule: "missing-name", detail: "SKILL.md 缺少 name" });
-      if (!metadata.description) violations.push({ skill: name, rule: "missing-description", detail: "SKILL.md 缺少 description" });
+      if (!metadata.name) violations.push(violation(name, "missing-name", "SKILL.md 缺少 name"));
+      if (!metadata.description) violations.push(violation(name, "missing-description", "SKILL.md 缺少 description"));
       if (metadata.name && metadata.name !== name) {
-        violations.push({ skill: name, rule: "name-mismatch", detail: metadata.name });
+        violations.push(violation(name, "name-mismatch", metadata.name));
       }
     }
     if (typeof entry?.computedHash === "string") {
@@ -147,14 +176,14 @@ export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
       }
       const actual = computeSkillFolderHash(dir);
       if (actual !== entry.computedHash) {
-        violations.push({ skill: name, rule: "hash-mismatch", detail: "computed=" + actual });
+        violations.push(violation(name, "hash-mismatch", "computed=" + actual));
       }
     }
   }
 
   for (const name of present) {
     if (!(name in lock.skills)) {
-      violations.push({ skill: name, rule: "unlocked-snapshot", detail: SKILLS_DIR + "/" + name });
+      violations.push(violation(name, "unlocked-snapshot", SKILLS_DIR + "/" + name));
     }
   }
 
@@ -237,22 +266,23 @@ export function inspectDocumentedRules({ cwd = process.cwd(), source } = {}) {
   const violations = [];
   const document = path.join(cwd, DOC_TOTALS_FILE);
   if (!statSafe(document)?.isFile()) return violations;
-  const sourceFile = path.join(cwd, "scripts", "check-skills-lock.mjs");
-  const implementation = source ?? (statSafe(sourceFile)?.isFile() ? readFileSync(sourceFile, "utf8") : null);
-  // 没有可读的源码（如只带文档的 fixture）时跳过该检查，而不是抛 ENOENT 让整个守卫崩溃。
-  if (implementation === null) return violations;
-  const implemented = new Set([...implementation.matchAll(/rule:\s*"([a-z][a-z-]+)"/g)].map((m) => m[1]));
+  // 实现侧的规则名取自显式清单，不再正则扫源码：后者会让任何重构静默失效。
+  // `source` 仅供测试注入一组规则名，用于验证双向检测本身。
+  const implemented = new Set(source ?? KNOWN_RULES);
   const documented = new Set(
     [...readFileSync(document, "utf8").matchAll(/^\|\s*`([a-z][a-z-]+)`\s*\|/gm)].map((m) => m[1]),
   );
+  // 文档没有规则表（如只放了别的章节的 fixture）时不适用本检查；
+  // 否则会把全部规则误报成「未写入文档」。真实文档有表格，漏一条仍会被抓到。
+  if (documented.size === 0) return violations;
   for (const rule of implemented) {
     if (!documented.has(rule)) {
-      violations.push({ skill: "(docs)", rule: "undocumented-guard-rule", detail: rule });
+      violations.push(violation("(docs)", "undocumented-guard-rule", rule));
     }
   }
   for (const rule of documented) {
     if (!implemented.has(rule)) {
-      violations.push({ skill: "(docs)", rule: "stale-documented-rule", detail: rule });
+      violations.push(violation("(docs)", "stale-documented-rule", rule));
     }
   }
   return violations;
@@ -281,14 +311,14 @@ export function inspectProjectPlaybooks({ cwd = process.cwd() } = {}) {
     // YAML 允许分隔符带尾随空白，与上游 check-playbooks 的口径保持一致。
     const front = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
     if (!front) {
-      violations.push({ skill: "(playbook)", rule: "missing-frontmatter", detail: file });
+      violations.push(violation("(playbook)", "missing-frontmatter", file));
       continue;
     }
     const field = front[1].match(/^extends:[ \t]*(.*)$/m);
     const declared = field ? field[1].trim().replace(/^\[(.*)\]$/, "$1").split(",").map((name) => name.trim().replace(/^["']|["']$/g, "")).filter(Boolean) : [];
     for (const base of declared) {
       if (!bundled.has(base)) {
-        violations.push({ skill: "(playbook)", rule: "unknown-playbook-parent", detail: file + " extends " + base });
+        violations.push(violation("(playbook)", "unknown-playbook-parent", file + " extends " + base));
       }
     }
   }
@@ -317,6 +347,15 @@ export function inspectAgentsReadme({ cwd = process.cwd() } = {}) {
     }
   }
   return violations;
+}
+
+/**
+ * 违规条目的统一构造。`scope` 是被检查对象的标识：技能目录名，或用括号标注的
+ * 非技能范围（锁文件、文档、playbook）。此前各构造点都把它塞进 `skill` 字段，
+ * 让「技能名」同时承担「问题类别」两种含义，读代码时要靠猜。
+ */
+function violation(scope, rule, detail) {
+  return { skill: scope, rule, detail };
 }
 
 function statSafe(target) {
