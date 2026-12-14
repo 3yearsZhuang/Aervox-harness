@@ -64,6 +64,9 @@ Read/Edit/Bash → read/edit/bash、Task/Agent → subagent/subagent_fork、AskU
   改动 skill 后运行 `node scripts/check-skills-lock.mjs` 自检。
 - **文档门禁边界**：`.agents/` 不在文档治理范围内（见 `scripts/docs-lint-affected.mjs` 的说明），
   以免上游快照的历史排版让本地门禁误红；该目录下由仓库自己编写的说明因此改由技能锁守卫核对数量。
+- **运行时前提**：快照里的脚本不会被本仓库的 `tsc`、vitest 或 turbo 收编（已验证：无 tsconfig 包含
+  `.agents`，vitest 收集到 0 个相关用例），属惰性资产。其中 `poteto-mode/scripts/watch-pr/{watch-pr,ship-pr}`
+  以 bun 启动，而本仓库工具链不含 bun，因此 `babysit` 相关的 PR 自动巡检在本仓库不可用；其余 11 个脚本为 node 脚本。
 - **许可**：pstack-claude 为 MIT，包含 Lauren Tan、Cursor 与 Michael Denyer 的署名，上游声明见其
   [NOTICE.md](https://github.com/michael-denyer/pstack-claude/blob/main/NOTICE.md)；引入时需保留相应署名。
 
