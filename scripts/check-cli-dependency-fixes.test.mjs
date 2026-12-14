@@ -65,7 +65,7 @@ function resolveMobile() {
   const cliRequire = createRequire(cliEntry);
   const xcodeEntry = cliRequire.resolve("xcode");
   const xcodeRequire = createRequire(xcodeEntry);
-  mobile = { cliRequire, xcodeEntry, xcodeRequire, uuidEntry: xcodeRequire.resolve("uuid") };
+  mobile = { cliRequire, xcodeEntry, xcodeRequire };
   return mobile;
 }
 
@@ -96,14 +96,24 @@ test("the legacy loader preserves synchronous and asynchronous TypeScript transf
   }
 });
 
-test("Capacitor's real xcode consumer resolves the fixed CommonJS UUID API", () => {
+test("Capacitor uses xcode 4 without the legacy external UUID dependency", () => {
   const dependency = resolveMobile();
-  assert.equal(packageAt(dependency.xcodeEntry, "xcode").manifest.version, "3.0.1");
-  assert.equal(packageAt(dependency.uuidEntry, "uuid").manifest.version, "11.1.1");
-  const uuid = dependency.xcodeRequire("uuid");
-  const value = uuid.v4();
-  assert.equal(uuid.validate(value), true);
-  assert.equal(uuid.version(value), 4);
+  const xcode = packageAt(dependency.xcodeEntry, "xcode").manifest;
+  assert.match(xcode.version, /^4\./);
+  assert.equal(xcode.dependencies?.uuid, undefined);
+});
+
+test("the real mobile and desktop tooling callers use supported tar 8", () => {
+  const rootRequire = createRequire(path.join(root, "package.json"));
+  const builder = createRequire(rootRequire.resolve("electron-builder"));
+  const app = createRequire(builder.resolve("app-builder-lib"));
+  const rebuild = createRequire(app.resolve("@electron/rebuild"));
+  const gyp = createRequire(rebuild.resolve("node-gyp/package.json"));
+  for (const caller of [resolveMobile().cliRequire, app, gyp]) {
+    assert.match(packageAt(caller.resolve("tar"), "tar").manifest.version, /^8\./);
+    assert.equal(typeof caller("tar").x, "function");
+    assert.equal(typeof caller("tar").c, "function");
+  }
 });
 
 test("xcode retains project parsing, UUID identifiers and project writeback", t => {
