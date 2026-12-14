@@ -3,19 +3,17 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import { createRequire, SourceMap } from 'node:module';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readRootScripts, assertScriptRunsAll } from './gate-config.mjs';
 
-// Backport of https://github.com/isaacs/node-glob/commit/4682e8c9babee1b385202ede36389634e12076d7
-// glob 13's default minified entries bundle their own minimatch. Route the public
-// entries to the existing raw modules so the separately patched dependency is
-// actually used. Keep the public CJS/ESM API and BlueOak license unchanged.
+// Exercise modern Glob through the actual consumers, with both module conditions.
+// The local manifest patch selects upstream non-bundled entry points; cancellation
+// and streaming behavior come from the upstream release and are still tested.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const self = fileURLToPath(import.meta.url);
-const patchPath = 'patches/glob@13.0.6.patch';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function probe(entry, format, scenario) {
@@ -156,105 +154,75 @@ if (process.argv[2] === '--probe') {
   }
 } else {
   const consumers = [
-    { label: '@vue/test-utils > js-beautify', start: 'package.json', names: ['@vue/test-utils', 'js-beautify'] },
-    { label: '@capacitor/cli > rimraf', start: 'apps/mobile/package.json', names: ['@capacitor/cli', 'rimraf'] },
+    { label: "@vue/test-utils > js-beautify", start: "package.json", names: ["@vue/test-utils", "js-beautify"] },
+    { label: "@capacitor/cli > rimraf", start: "apps/mobile/package.json", names: ["@capacitor/cli", "rimraf"] },
+    { label: "app-builder-lib > asar", start: "package.json", names: ["electron-builder", "app-builder-lib", "@electron/asar"] },
+    { label: "app-builder-lib > universal > asar", start: "package.json", names: ["electron-builder", "app-builder-lib", "@electron/universal", "@electron/asar"] },
+    { label: "squirrel installer > asar", start: "package.json", names: ["electron-builder", "app-builder-lib", "electron-builder-squirrel-windows", "electron-winstaller", "@electron/asar"] },
+    { label: "squirrel installer > temp > rimraf", start: "package.json", names: ["electron-builder", "app-builder-lib", "electron-builder-squirrel-windows", "electron-winstaller", "temp", "rimraf"] },
   ];
-  // Resolve from each real consumer, with both Node conditions. This detects an
-  // unpatched parallel installation, rather than testing a convenient root copy.
+  const code = [
+    'import { createRequire } from "node:module";',
+    'import { pathToFileURL, fileURLToPath } from "node:url";',
+    'import path from "node:path";',
+    'const root = ' + JSON.stringify(root) + ';',
+    'const consumers = ' + JSON.stringify(consumers) + ';',
+    'console.log(JSON.stringify(consumers.map(consumer => {',
+    '  let parent = pathToFileURL(path.join(root, consumer.start)).href;',
+    '  for (const name of consumer.names) parent = import.meta.resolve(name, parent);',
+    '  const require = createRequire(parent);',
+    '  const entries = ["glob", "glob/raw"].flatMap(specifier => [',
+    '    { specifier, format: "cjs", entry: pathToFileURL(require.resolve(specifier)).href },',
+    '    { specifier, format: "esm", entry: import.meta.resolve(specifier, parent) },',
+    '  ]).map(entry => ({ ...entry, minimatch: entry.format === "cjs"',
+    '    ? createRequire(entry.entry).resolve("minimatch/package.json")',
+    '    : fileURLToPath(import.meta.resolve("minimatch/package.json", entry.entry)) }));',
+    '  return { label: consumer.label, manifest: require.resolve("glob/package.json"), entries };',
+    '})));',
+  ].join("\n");
   const resolved = JSON.parse(execFileSync(process.execPath, [
-    '--experimental-import-meta-resolve', '--input-type=module', '-e', `
-      import { createRequire } from 'node:module';
-      import { pathToFileURL } from 'node:url';
-      import path from 'node:path';
-      const consumers = ${JSON.stringify(consumers)};
-      const root = ${JSON.stringify(root)};
-      console.log(JSON.stringify(consumers.map(consumer => {
-        let parent = pathToFileURL(path.join(root, consumer.start)).href;
-        for (const name of consumer.names) parent = import.meta.resolve(name, parent);
-        const require = createRequire(parent);
-        const entries = ['glob', 'glob/raw'].flatMap(specifier => [
-          { specifier, format: 'cjs', entry: pathToFileURL(require.resolve(specifier)).href },
-          { specifier, format: 'esm', entry: import.meta.resolve(specifier, parent) },
-        ]).map(entry => ({
-          ...entry,
-          minimatch: entry.format === 'cjs'
-            ? pathToFileURL(createRequire(entry.entry).resolve('minimatch')).href
-            : import.meta.resolve('minimatch', entry.entry),
-        }));
-        return { label: consumer.label, manifest: require.resolve('glob/package.json'), entries };
-      })));
-    `,
-  ], { cwd: root, encoding: 'utf8', timeout: 10_000 }));
+    "--experimental-import-meta-resolve", "--input-type=module", "-e", code,
+  ], { cwd: root, encoding: "utf8", timeout: 10_000 }));
 
-  const patchHash = createHash('sha256').update(fs.readFileSync(path.join(root, patchPath))).digest('hex');
-  const minimatchPatch = 'patches/minimatch@10.2.6.patch';
-  const minimatchHash = createHash('sha256').update(fs.readFileSync(path.join(root, minimatchPatch))).digest('hex');
+  const globPatch = "patches/glob@14.0.9.patch";
+  const globHash = createHash("sha256").update(fs.readFileSync(path.join(root, globPatch))).digest("hex");
+  const tempPatch = "patches/temp@0.9.4.patch";
+  const tempHash = createHash("sha256").update(fs.readFileSync(path.join(root, tempPatch))).digest("hex");
 
-  test('glob abort patch and its external minimatch patch are registered before audit', () => {
-    const workspace = fs.readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
-    const lock = fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8');
-    for (const [name, version, hash] of [['glob', '13.0.6', patchHash], ['minimatch', '10.2.6', minimatchHash]]) {
-      const escapedVersion = version.replaceAll('.', '\\.');
-      assert.match(workspace, new RegExp(`^  ["']?${name}@${escapedVersion}["']?: patches/${name}@${escapedVersion}\\.patch$`, 'm'));
-      assert.match(lock, new RegExp(`^  ${name}@${escapedVersion}: ${hash}$`, 'm'));
-      assert.match(lock, new RegExp(`^  ${name}@${escapedVersion}\\(patch_hash=${hash}\\):`, 'm'));
+  test("upstream glob and temp compatibility patches are installed before audit", () => {
+    const workspace = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
+    const lock = fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8");
+    for (const [name, v, patch, hash] of [["glob", "14.0.9", globPatch, globHash], ["temp", "0.9.4", tempPatch, tempHash]]) {
+      assert.ok(workspace.includes(name + "@" + v + ": " + patch));
+      assert.ok(lock.includes(name + "@" + v + ": " + hash));
+      assert.ok(lock.includes(name + "@" + v + "(patch_hash=" + hash + ")"));
     }
-    const patch = fs.readFileSync(path.join(root, patchPath), 'utf8');
-    for (const file of ['package.json', ...['commonjs', 'esm'].flatMap(format =>
-      ['walker.js', 'walker.js.map', 'walker.d.ts.map'].map(name => `dist/${format}/${name}`))]) {
-      assert.ok(patch.includes(`+++ b/${file}`), `${file} is patched`);
-    }
+    assert.doesNotMatch(lock, /^  glob@(7\.2\.0|13\.0\.6):/m);
     const scripts = readRootScripts(root);
-    // Coverage, not command text: the glob patch test must stay in the audit gate
-    // and that gate must still finish by running the audit itself.
-    assertScriptRunsAll(assert, scripts['check:dependency-audit'], ['scripts/check-glob-patch.test.mjs'], 'check:dependency-audit');
-    assertScriptRunsAll(assert, scripts['check:dependency-audit'], ['scripts/check-dependency-audit.mjs'], 'check:dependency-audit');
+    assertScriptRunsAll(assert, scripts["check:dependency-audit"], ["scripts/check-glob-patch.test.mjs"], "check:dependency-audit");
+    assertScriptRunsAll(assert, scripts["check:dependency-audit"], ["scripts/check-dependency-audit.mjs"], "check:dependency-audit");
   });
 
   for (const consumer of resolved) {
-    test(`${consumer.label} uses public unbundled glob entries and patched external minimatch`, () => {
-      const manifest = JSON.parse(fs.readFileSync(consumer.manifest, 'utf8'));
-      assert.equal(manifest.version, '13.0.6');
-      assert.equal(manifest.license, 'BlueOak-1.0.0');
-      assert.equal(manifest.bin, undefined);
-      assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './raw']);
-      assert.equal(manifest.main, './dist/commonjs/index.js');
-      assert.equal(manifest.module, './dist/esm/index.js');
-      assert.equal(JSON.stringify(manifest.exports).includes('.min.js'), false);
-      for (const format of ['commonjs', 'esm']) {
-        const base = path.join(path.dirname(consumer.manifest), 'dist', format, 'walker');
-        const js = fs.readFileSync(`${base}.js`, 'utf8').split('\n');
-        const rawMap = JSON.parse(fs.readFileSync(`${base}.js.map`, 'utf8'));
-        const source = rawMap.sourcesContent[0].split('\n');
-        const map = new SourceMap(rawMap);
-        const returnLines = js.flatMap((line, index) => line.includes('return cb();') && js[index - 1]?.includes('this.signal?.aborted') ? [index] : []);
-        assert.equal(returnLines.length, 4);
-        for (const line of returnLines) {
-          const mapped = map.findEntry(line, js[line].indexOf('return'));
-          assert.ok(source[mapped.originalLine]?.includes('if (this.signal?.aborted) return cb()'));
-        }
-        const declaration = fs.readFileSync(`${base}.d.ts`, 'utf8').split('\n');
-        const declarationMap = new SourceMap(JSON.parse(fs.readFileSync(`${base}.d.ts.map`, 'utf8')));
-        for (const method of ['onResume', 'walkCB', 'walkCB2', 'walkCBSync', 'walkCB2Sync']) {
-          const line = declaration.findIndex(value => value.trimStart().startsWith(`${method}(`));
-          const mapped = declarationMap.findEntry(line, declaration[line].indexOf(method));
-          assert.ok(source[mapped.originalLine]?.includes(`${method}(`), `${format} declaration map for ${method}`);
-        }
-      }
+    test(consumer.label + " uses fixed glob with external minimatch in CJS and ESM", () => {
+      const manifest = JSON.parse(fs.readFileSync(consumer.manifest, "utf8"));
+      assert.equal(manifest.version, "14.0.9");
+      assert.equal(manifest.license, "BlueOak-1.0.0");
       for (const { entry, minimatch, format } of consumer.entries) {
-        const relative = path.relative(path.dirname(consumer.manifest), fileURLToPath(entry)).split(path.sep).join('/');
-        assert.equal(relative, `dist/${format === 'cjs' ? 'commonjs' : 'esm'}/index.js`);
-        // The pinned pnpm installation includes patch identities in its store
-        // paths, so stale pre-patch installs cannot pass this resolution check.
-        assert.ok(fs.realpathSync(fileURLToPath(entry)).split(path.sep).includes(`glob@13.0.6_patch_hash=${patchHash}`));
-        assert.ok(fs.realpathSync(fileURLToPath(minimatch)).split(path.sep).includes(`minimatch@10.2.6_patch_hash=${minimatchHash}`));
+        const target = fileURLToPath(entry);
+        assert.equal(path.relative(path.dirname(consumer.manifest), target).split(path.sep).join("/"),
+          "dist/" + (format === "cjs" ? "commonjs" : "esm") + "/index.js");
+        assert.ok(fs.realpathSync(target).split(path.sep).includes("glob@14.0.9_patch_hash=" + globHash));
+        const version = JSON.parse(fs.readFileSync(minimatch, "utf8")).version;
+        const [major, minor, patch] = version.split(".").map(Number);
+        assert.ok(major > 11 || (major === 11 && (minor > 0 || patch >= 8)), version);
       }
     });
     for (const { specifier, entry, format } of consumer.entries) {
-      for (const scenario of ['matching', 'async-abort', 'sync-abort', 'pause-resume', 'aborted-resume-callback']) {
-        test(`${consumer.label} ${specifier} ${format} ${scenario}`, () => {
-          const child = spawnSync(process.execPath, [self, '--probe', entry, format, scenario], {
-            cwd: root, encoding: 'utf8', timeout: 8_000, maxBuffer: 1024 * 1024,
+      for (const scenario of ["matching", "async-abort", "sync-abort", "pause-resume", "aborted-resume-callback"]) {
+        test([consumer.label, specifier,format,scenario].join(" "), () => {
+          const child = spawnSync(process.execPath, [self, "--probe", entry, format, scenario], {
+            cwd: root, encoding: "utf8", timeout: 8_000, maxBuffer: 1024 * 1024,
           });
           assert.equal(child.error, undefined, child.error?.message);
           assert.equal(child.status, 0, child.stderr || child.stdout);
@@ -262,4 +230,50 @@ if (process.argv[2] === '--probe') {
       }
     }
   }
+
+  const rootRequire = createRequire(path.join(root, "package.json"));
+  const builder = createRequire(createRequire(rootRequire.resolve("electron-builder")).resolve("app-builder-lib"));
+  const universal = createRequire(builder.resolve("@electron/universal"));
+  const squirrel = createRequire(builder.resolve("electron-builder-squirrel-windows"));
+  const winstaller = createRequire(squirrel.resolve("electron-winstaller"));
+
+  test("actual desktop callers can create and inspect a normal ASAR archive", async () => {
+    for (const caller of [builder, universal, winstaller]) {
+      const asar = caller("@electron/asar");
+      const base = fs.mkdtempSync(path.join(os.tmpdir(), "aervox-asar-normal-"));
+      try {
+        const src = path.join(base, "input");
+        const out = path.join(base, "normal.asar");
+        fs.mkdirSync(src);
+        fs.writeFileSync(path.join(src, "sample.txt"), "ordinary archive test");
+        await asar.createPackage(src, out);
+        assert.ok(asar.listPackage(out).some(p => p.endsWith("sample.txt")));
+        assert.equal(asar.extractFile(out, "sample.txt").toString(), "ordinary archive test");
+      } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test("the Windows installer temp adapter preserves callback and sync cleanup", async () => {
+    const tEntry = winstaller.resolve("temp");
+    assert.ok(fs.realpathSync(tEntry).split(path.sep).includes("temp@0.9.4_patch_hash=" + tempHash));
+    const temp = winstaller("temp");
+    temp.track();
+    const d1 = temp.mkdirSync("aervox-test-cleanup-");
+    const d2 = await new Promise((resolve, reject) =>
+      temp.mkdir("aervox-test-cleanup-", (e, folder) => e ? reject(e) : resolve(folder)));
+    try {
+      fs.writeFileSync(path.join(d1, "marker"), "one");
+      fs.writeFileSync(path.join(d2, "marker"), "two");
+      await new Promise((resolve, reject) => temp.cleanup((e) => e ? reject(e) : resolve()));
+      assert.equal(fs.existsSync(d1), false);
+      assert.equal(fs.existsSync(d2), false);
+      const d3 = temp.mkdirSync("aervox-test-cleanup-");
+      temp.cleanupSync();
+      assert.equal(fs.existsSync(d3), false);
+    } finally {
+      temp.cleanupSync();
+    }
+  });
 }

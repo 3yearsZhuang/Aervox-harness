@@ -8,6 +8,7 @@
 - 开发、写作和验证：[贡献指南](CONTRIBUTING.md)。
 - 产品范围、需求、架构及专项契约：[文档导航](docs/README.md)。
 - 重大架构、权限或数据责任决定：[ADR](docs/reference/adr/README.md)。
+- 可复用工程方法与设计技能：[Skill 体系](docs/reference/SKILLS.md)；快照与锁在 [.agents](.agents/README.md)。
 
 ## 协作底线
 

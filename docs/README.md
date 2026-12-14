@@ -66,3 +66,4 @@ id: AVX-DOC-001
 | [research/deletion-fault-testing](../research/deletion-fault-testing/README.md) | 异步删除故障注入研究的运行说明与范围 |
 | [packages/public](../packages/public/aervox-intro/README.md) | 共享静态资源与第三方许可、vendor 校验步骤 |
 | [.agents](../.agents/README.md) | 第三方 skill 快照与 `skills-lock.json` 的固定字节关系 |
+| [Skill 体系](reference/SKILLS.md) | 代理技能栈的来源、选型、用法与维护规则 |
