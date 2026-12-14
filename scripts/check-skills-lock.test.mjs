@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { computeSkillFolderHash, inspectSkillsLock } from './check-skills-lock.mjs';
+import { computeSkillFolderHash, inspectSkillsLock, readSkillMetadata } from './check-skills-lock.mjs';
 
 function fixture(lock, skills) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
@@ -180,5 +180,32 @@ test('guard fails closed when skills is not a plain object', () => {
     // 空对象是合法的空锁，不应报错。
     writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills: {} }));
     assert.deepEqual(inspectSkillsLock({ cwd }).violations, []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('metadata reader handles every legal YAML scalar form', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    const forms = {
+      quoted: '---\nname: "quoted"\ndescription: "带引号的描述"\n---\n\n# x\n',
+      folded: '---\nname: folded\ndescription: >\n  折叠描述\n  第二行\n---\n\n# x\n',
+      literal: '---\nname: literal\ndescription: |\n  第一行\n  第二行\n---\n\n# x\n',
+      plain: '---\nname: plain\ndescription: 普通\n---\n\n# x\n',
+    };
+    const skills = {};
+    for (const [name, content] of Object.entries(forms)) {
+      const dir = path.join(cwd, '.agents', 'skills', name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, 'SKILL.md'), content);
+      skills[name] = { source: 'a/b', sourceType: 'github', skillPath: 'SKILL.md', computedHash: computeSkillFolderHash(dir) };
+    }
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify({ version: 1, skills }));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, [], '四种合法写法都应通过');
+
+    // 块标量必须解析出真实内容；把 '>' 当成取值会让校验拿假值当真。
+    assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'folded')).description, '折叠描述 第二行');
+    assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'literal')).description, '第一行\n第二行');
+    assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'quoted')).description, '带引号的描述');
+    assert.equal(readSkillMetadata(path.join(cwd, '.agents', 'skills', 'quoted')).name, 'quoted');
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });

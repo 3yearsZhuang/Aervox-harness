@@ -58,11 +58,28 @@ export function readSkillMetadata(skillDir) {
   const text = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (!match) return { name: null, description: null };
-  const line = key => {
-    const found = match[1].match(new RegExp("^" + key + ":\\s*(.+)$", "m"));
-    return found ? found[1].trim().replace(/^["\']|["\']$/g, "") : null;
+  const lines = match[1].split(/\r?\n/);
+  const read = (key) => {
+    const index = lines.findIndex((line) => new RegExp("^" + key + ":").test(line));
+    if (index === -1) return null;
+    const inline = lines[index].slice(key.length + 1).trim();
+    const block = inline.match(/^([>|])[+-]?$/);
+    if (block) {
+      const continuation = [];
+      for (const line of lines.slice(index + 1)) {
+        if (!line.trim()) {
+          if (continuation.length) continuation.push("");
+          continue;
+        }
+        if (!/^\s/.test(line)) break;
+        continuation.push(line.trim());
+      }
+      const joined = block[1] === ">" ? continuation.join(" ") : continuation.join("\n");
+      return joined.trim() || null;
+    }
+    return inline.replace(/^["']|["']$/g, "") || null;
   };
-  return { name: line("name"), description: line("description") };
+  return { name: read("name"), description: read("description") };
 }
 
 /** 校验锁与快照的一致性，返回违规清单而不抛出，便于测试与 CI 复用。 */
