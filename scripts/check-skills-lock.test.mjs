@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { computeSkillFolderHash, inspectSkillsLock } from './check-skills-lock.mjs';
+
+function fixture(lock, skills) {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  const put = (file, text) => { mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true }); writeFileSync(path.join(cwd, file), text); };
+  for (const [name, text] of Object.entries(skills)) put(path.join('.agents', 'skills', name, 'SKILL.md'), text);
+  writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+  return cwd;
+}
+
+const skillMd = (name) => ['---', 'name: ' + name, 'description: ' + name + ' 的说明', '---', '', '# ' + name, ''].join('\n');
+
+test('hash is stable regardless of file creation order and covers nested files', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha') });
+  try {
+    const dir = path.join(cwd, '.agents', 'skills', 'alpha');
+    const before = computeSkillFolderHash(dir);
+    assert.match(before, /^[a-f0-9]{64}$/);
+    assert.equal(computeSkillFolderHash(dir), before);
+    mkdirSync(path.join(dir, 'references'));
+    writeFileSync(path.join(dir, 'references', 'note.md'), 'nested');
+    assert.notEqual(computeSkillFolderHash(dir), before, '嵌套文件必须改变目录哈希');
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard accepts a matching lock and reports the skill count', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha') });
+  try {
+    const dir = path.join(cwd, '.agents', 'skills', 'alpha');
+    const lock = { version: 1, skills: { alpha: { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/alpha/SKILL.md', computedHash: computeSkillFolderHash(dir) } } };
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    const result = inspectSkillsLock({ cwd });
+    assert.deepEqual(result.violations, []);
+    assert.equal(result.skills, 1);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard catches snapshot drift, missing snapshots, and unlocked snapshots', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha'), beta: skillMd('beta'), gamma: skillMd('gamma') });
+  try {
+    const skillsDir = path.join(cwd, '.agents', 'skills');
+    const lock = {
+      version: 1,
+      skills: {
+        alpha: { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/alpha/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'alpha')) },
+        beta: { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/beta/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'beta')) },
+        gamma: { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/gamma/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'gamma')) },
+      },
+    };
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    assert.deepEqual(inspectSkillsLock({ cwd }).violations, [], '初始状态必须干净');
+    lock.skills.deleted = { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/deleted/SKILL.md', computedHash: '0'.repeat(64) };
+    delete lock.skills.gamma;
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    writeFileSync(path.join(skillsDir, 'beta', 'SKILL.md'), skillMd('beta') + 'drift\n');
+    const rules = inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]);
+    assert.deepEqual(rules, [
+      ['beta', 'hash-mismatch'],
+      ['deleted', 'missing-snapshot'],
+      ['gamma', 'unlocked-snapshot'],
+    ]);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard rejects incomplete lock entries and broken frontmatter', () => {
+  const cwd = fixture({ version: 1, skills: {} }, { alpha: skillMd('alpha'), beta: 'no frontmatter at all\n' });
+  try {
+    const skillsDir = path.join(cwd, '.agents', 'skills');
+    const lock = {
+      version: 1,
+      skills: {
+        alpha: { source: '', sourceType: 'github', skillPath: 'skills/alpha/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'alpha')) },
+        beta: { source: 'owner/repo', sourceType: 'github', skillPath: 'skills/beta/SKILL.md', computedHash: computeSkillFolderHash(path.join(skillsDir, 'beta')) },
+      },
+    };
+    writeFileSync(path.join(cwd, 'skills-lock.json'), JSON.stringify(lock, null, 2));
+    const rules = inspectSkillsLock({ cwd }).violations.map(v => [v.skill, v.rule]);
+    assert.ok(rules.some(([s, r]) => s === 'alpha' && r === 'incomplete-lock-entry'));
+    assert.ok(rules.some(([s, r]) => s === 'beta' && r === 'missing-name'));
+    assert.ok(rules.some(([s, r]) => s === 'beta' && r === 'missing-description'));
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('guard fails closed on an unreadable lock', () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'aervox-skills-'));
+  try {
+    writeFileSync(path.join(cwd, 'skills-lock.json'), '{ not json');
+    assert.equal(inspectSkillsLock({ cwd }).violations[0].rule, 'unreadable-lock');
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});

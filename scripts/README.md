@@ -20,6 +20,7 @@
 | `check-dep-hoisting.mjs` | `check-dep-hoisting.test.mjs` | 开发工具集中在根目录声明，独立 Core 与明确白名单例外见[贡献指南](../CONTRIBUTING.md#development-constraints) | `node scripts/check-dep-hoisting.mjs` |
 | `check-removable-implementation.mjs` | `check-removable-implementation.test.mjs` | 可移除插件实现守卫，防止外部代码直接引用可移除私有模块 | `node scripts/check-removable-implementation.mjs` |
 | `check-tracked-files.mjs` | `check-tracked-files.test.mjs` | 追踪文件卫生守卫，防止大文件、密钥或本地临时文件被提交 | `node scripts/check-tracked-files.mjs` |
+| `check-skills-lock.mjs` | `check-skills-lock.test.mjs` | 技能锁守卫，确保 `.agents/skills/` 快照与 `skills-lock.json` 的 `computedHash` 一致 | `node scripts/check-skills-lock.mjs` |
 | `import-boundary.mjs` | `import-boundary.test.mjs` | AST 依赖边界分析器，严格保护分层单向依赖架构 | `node scripts/import-boundary.mjs` |
 | `check-dependency-audit.mjs` | `check-dependency-audit.test.mjs` | 依赖安全性审计，与 `dependency-audit-exceptions.json` 校验 | `pnpm check:dependency-audit` |
 | `ci-scope.mjs` | `ci-scope.test.mjs` | CI 与增量门禁作用域计算器，防止包外输入变更漏选 | `node --test scripts/ci-scope.test.mjs` |

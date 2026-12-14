@@ -1,0 +1,143 @@
+/**
+ * Aervox｜思隅 技能锁守卫（vendored skill 快照与锁的一致性）
+ *
+ * 机器事实源：skills-lock.json 与 .agents/skills/ 的配对关系，见 docs/reference/SKILLS.md。
+ * 锁声明每个第三方 skill 的 computedHash；快照目录必须与之逐字节对应，
+ * 否则锁指向不存在或已漂移的内容，同事和 CI 无法复现同一套 skill。
+ *
+ * 用法：
+ *   node scripts/check-skills-lock.mjs            # 全量检查，违规退出码 1
+ *   node scripts/check-skills-lock.mjs --list     # 打印锁中的 skill 清单
+ */
+
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const LOCK_FILE = "skills-lock.json";
+export const SKILLS_DIR = path.join(".agents", "skills");
+const SKIP_DIRS = new Set([".git", "node_modules"]);
+
+/** 递归收集 skill 目录内的文件，跳过 .git 与 node_modules，与安装器口径一致。 */
+function collectFiles(baseDir, currentDir, results) {
+  for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue;
+      collectFiles(baseDir, full, results);
+    } else if (entry.isFile()) {
+      results.push({
+        relativePath: path.relative(baseDir, full).split(path.sep).join("/"),
+        content: readFileSync(full),
+      });
+    }
+  }
+}
+
+/**
+ * 计算 skill 目录哈希：按相对路径排序后，依次拼接「相对路径 + 文件原始字节」，取 SHA-256。
+ * 与 skills@1.7.0 的 computeSkillFolderHash 保持同一口径，改动任一侧都会让哈希失配。
+ */
+export function computeSkillFolderHash(skillDir) {
+  const files = [];
+  collectFiles(skillDir, skillDir, files);
+  files.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+  const hash = createHash("sha256");
+  for (const file of files) {
+    hash.update(file.relativePath);
+    hash.update(file.content);
+  }
+  return hash.digest("hex");
+}
+
+/** 读取前端 YAML 里的 name/description，缺失即视为不可用的 skill。 */
+export function readSkillMetadata(skillDir) {
+  const text = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!match) return { name: null, description: null };
+  const line = key => {
+    const found = match[1].match(new RegExp("^" + key + ":\\s*(.+)$", "m"));
+    return found ? found[1].trim().replace(/^["\']|["\']$/g, "") : null;
+  };
+  return { name: line("name"), description: line("description") };
+}
+
+/** 校验锁与快照的一致性，返回违规清单而不抛出，便于测试与 CI 复用。 */
+export function inspectSkillsLock({ cwd = process.cwd() } = {}) {
+  const violations = [];
+  const lockPath = path.join(cwd, LOCK_FILE);
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  } catch (error) {
+    return { skills: 0, violations: [{ skill: "(lock)", rule: "unreadable-lock", detail: error.message }] };
+  }
+  if (!lock || typeof lock.skills !== "object" || lock.skills === null) {
+    return { skills: 0, violations: [{ skill: "(lock)", rule: "invalid-lock-shape", detail: "skills 字段缺失" }] };
+  }
+
+  const skillsRoot = path.join(cwd, SKILLS_DIR);
+  const present = new Set(
+    statSafe(skillsRoot)?.isDirectory()
+      ? readdirSync(skillsRoot, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name)
+      : [],
+  );
+
+  for (const [name, entry] of Object.entries(lock.skills)) {
+    const dir = path.join(skillsRoot, name);
+    if (!present.has(name)) {
+      violations.push({ skill: name, rule: "missing-snapshot", detail: SKILLS_DIR + "/" + name });
+      continue;
+    }
+    for (const field of ["source", "skillPath", "computedHash"]) {
+      if (typeof entry?.[field] !== "string" || !entry[field].trim()) {
+        violations.push({ skill: name, rule: "incomplete-lock-entry", detail: field });
+      }
+    }
+    const metadata = readSkillMetadata(dir);
+    if (!metadata.name) violations.push({ skill: name, rule: "missing-name", detail: "SKILL.md 缺少 name" });
+    if (!metadata.description) violations.push({ skill: name, rule: "missing-description", detail: "SKILL.md 缺少 description" });
+    if (metadata.name && metadata.name !== name) {
+      violations.push({ skill: name, rule: "name-mismatch", detail: metadata.name });
+    }
+    if (typeof entry?.computedHash === "string") {
+      const actual = computeSkillFolderHash(dir);
+      if (actual !== entry.computedHash) {
+        violations.push({ skill: name, rule: "hash-mismatch", detail: "computed=" + actual });
+      }
+    }
+  }
+
+  for (const name of present) {
+    if (!(name in lock.skills)) {
+      violations.push({ skill: name, rule: "unlocked-snapshot", detail: SKILLS_DIR + "/" + name });
+    }
+  }
+
+  return { skills: Object.keys(lock.skills).length, violations };
+}
+
+function statSafe(target) {
+  try {
+    return statSync(target);
+  } catch {
+    return null;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  if (process.argv.includes("--list")) {
+    const lock = JSON.parse(readFileSync(LOCK_FILE, "utf8"));
+    for (const [name, entry] of Object.entries(lock.skills)) {
+      console.log(name + "\t" + entry.source);
+    }
+    process.exit(0);
+  }
+  const result = inspectSkillsLock();
+  for (const violation of result.violations) {
+    console.error(violation.skill + ": " + violation.rule + (violation.detail ? " (" + violation.detail + ")" : ""));
+  }
+  console.log("Skills lock: " + result.skills + " skills, " + result.violations.length + " violation(s)");
+  if (result.violations.length) process.exitCode = 1;
+}
