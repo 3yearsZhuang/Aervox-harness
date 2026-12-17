@@ -43,6 +43,5 @@ decision_status: accepted
 ## 验证与证据
 
 - 文档验证的精确候选与门禁结果由 [PR #358](https://github.com/3yearsZhuang/Aervox-harness/pull/358) 保存，不沿用原设计分支的旧结果。现行正文把学习用户定位为首批样本，WELS 保留为域指标，历史背景仍保留原措辞。
-- 设计参考：[朝夕 demo](../../proposals/companion-vision-2026/miuix.html)手工切换四个示例时刻，呈现模拟空档规划、建议与日记；只用于交互讨论，不代表 Provider、数据存储、通知或后台调度已接入。
 - 用户效果：本轮没有受控样本或同口径指标证据，不宣称有效帮助、学习效果或留存提升。
 - 真实实现与发布状态仍以[需求追踪](../REQUIREMENTS_TRACEABILITY.md)与 PR 证据为准；本文不新增交付承诺。

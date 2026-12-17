@@ -37,6 +37,6 @@ Aervox 先持久化受理事实，再派发工作：客户端把输入按幂等 
 
 ## 演进方向
 
-- 纯本地多端点对点加密同步仍是[探索切片](p2p-local-sync-exploration.md)，局域网发现与 Changeset 尚未接入产品；
+- 纯本地多端点对点加密同步（ITER-028）处于挂起状态，实现已移除，局域网发现与 Changeset 尚未接入产品；
 - Web 工作台与移动壳复用同一数据层（[ADR-015](../reference/adr/ADR-015-vue-full-stack.md)）；
 - 插件与本地优先能力进入后，本管道增加新的投递目标（[ADR-009](../reference/adr/ADR-009-electron-plugin-sandbox.md)、[ADR-010](../reference/adr/ADR-010-dsh-pi-adapters.md)）。
