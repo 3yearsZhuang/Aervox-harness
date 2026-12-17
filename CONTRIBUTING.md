@@ -73,6 +73,8 @@ PRD 定义产品价值与范围，SRS 定义可观察行为和验收，架构/AD
 
 移动或删除文档时同步入站链接，保留被引用的稳定编号和必要锚点。导航只在读者入口变化时更新。列表中的代码块前后留空行；专有名词按[术语表](docs/reference/standards/terminology.md)书写，代码标识符使用反引号。
 
+**变更记录与证据。** 版本变更与验证证据通过 [Pull Requests](https://github.com/3yearsZhuang/Aervox-harness/pulls) 和 Git 历史追溯，不维护独立变更日志。常用入口：[文档导航](docs/README.md)、[能力状态、已交付切片和剩余发布门槛](docs/reference/REQUIREMENTS_TRACEABILITY.md)、[当前迭代与依赖](plan.md)、[架构决定](docs/reference/adr/README.md)、[贡献与变更流程](CONTRIBUTING.md)。代码合并、验收通过和正式发布分别取证，不复制交付流水。
+
 <a id="validation"></a>
 
 ## 验证与交付

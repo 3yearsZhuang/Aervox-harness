@@ -118,7 +118,7 @@ export function isDocumentationOnlyChange(changedFiles, scope) {
   const declaredInputs = collectRequiredCodePaths(scope);
   return changedFiles.every((file) =>
     (file.startsWith("docs/") ||
-      ["README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "plan.md"].includes(file) ||
+      ["README.md", "AGENTS.md", "CONTRIBUTING.md", "plan.md"].includes(file) ||
       file === ".markdownlint-cli2.jsonc" || file === ".vale.ini" ||
       file === ".lycheeignore" || file.startsWith(".vale/")) &&
     !declaredInputs.some((glob) => matchesGlob(file, glob)),

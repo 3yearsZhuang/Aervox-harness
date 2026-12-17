@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { DOC_TOTALS_FILE, inspectSkillsLock } from "./check-skills-lock.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ROOT_DOCUMENTS = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "plan.md"];
+const ROOT_DOCUMENTS = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "plan.md"];
 const ADR_STATUSES = new Set(["proposed", "accepted", "rejected", "superseded"]);
 
 /**
@@ -108,6 +108,10 @@ function checkLocalTarget(file, rawTarget, errors, root) {
   const [rawPath, rawFragment] = target.split("#", 2);
   const targetFile = rawPath ? path.resolve(path.dirname(file), decode(rawPath)) : file;
   const relative = path.relative(root, file);
+  if (rawPath && !/\.md$/i.test(rawPath) && !fs.existsSync(targetFile) && fs.existsSync(`${targetFile}.md`)) {
+    errors.push(`${relative}: 文档链接必须带 .md 后缀：${target}`);
+    return;
+  }
   if (!fs.existsSync(targetFile)) {
     errors.push(`${relative}: 本地链接目标不存在：${target}`);
   } else if (rawFragment && path.extname(targetFile).toLowerCase() === ".md" && fs.statSync(targetFile).isFile()) {

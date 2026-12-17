@@ -59,10 +59,30 @@ id: AVX-DOC-001
 | [apps/worker/README](../apps/worker/README.md) | 后台任务进程的调度模型、数据边界与启动 |
 | [apps/mobile/README](../apps/mobile/README.md) | Android 工程构建指引 |
 | [packages/core/README](../packages/core/README.md) | Agent 内核独立开发 |
+| [packages/contracts/README](../packages/contracts/README.md) | 机器契约事实源：Turn/SSE Schema、DTO 与 OpenAPI |
+| [packages/api-client/README](../packages/api-client/README.md) | API 传输层（含 SSE 帧解析）与 Vue composable |
+| [packages/config/README](../packages/config/README.md) | 类型化环境变量解析、默认值与启动校验 |
+| [packages/diary/README](../packages/diary/README.md) | 日记素材收集、提示词与模板纯函数 |
+| [packages/host-agent/README](../packages/host-agent/README.md) | 进程内 Agent Loop 宿主与 SQLite 执行存储 |
+| [packages/host-plugin-api/README](../packages/host-plugin-api/README.md) | 第一方插件与宿主之间的装配契约窄口 |
+| [packages/host-runtime/README](../packages/host-runtime/README.md) | API 与 Worker 共用的产品宿主组合与执行编排 |
+| [packages/live2d/README](../packages/live2d/README.md) | 共享 Live2D 模型资产与构建期拷贝 |
+| [packages/live2d/mizuki/README](../packages/live2d/mizuki/README.md) | 默认人格形象 Mizuki 的模型说明 |
+| [packages/native-runtime/README](../packages/native-runtime/README.md) | 原生运行时客户端：向量缓存、音频预处理、Activity 租约与进程主管 |
+| [packages/observability/README](../packages/observability/README.md) | 结构化日志、指标与审计导出接口 |
+| [packages/practice-review/README](../packages/practice-review/README.md) | 判分、间隔重复排期、错题归因与计划生成纯函数 |
+| [packages/process-coordination/README](../packages/process-coordination/README.md) | API 与 Worker 跨进程 IPC、唤醒合并与写入压力信号 |
+| [packages/repositories/README](../packages/repositories/README.md) | 仓储接口、SQLite/PostgreSQL 实现与数据库基础设施 |
+| [packages/schema/README](../packages/schema/README.md) | 表结构真源（Drizzle 表定义） |
+| [packages/ui/README](../packages/ui/README.md) | 平台中立的 Vue 组件、工作台 composable 与主题令牌 |
+| [packages/ui-host/README](../packages/ui-host/README.md) | 受信根界面表面的加载器与恢复壳 |
 | [plugins/README](../plugins/README.md) | 插件生态入口 |
 | [plugins/SPECIFICATION](../plugins/SPECIFICATION.md) | 插件构成规范与文件标准 |
 | [scripts/README](../scripts/README.md) | 仓库脚本工具集索引 |
 | [research/deletion-fault-testing](../research/deletion-fault-testing/README.md) | 异步删除故障注入研究的运行说明与范围 |
-| [packages/public](../packages/public/aervox-intro/README.md) | 共享静态资源与第三方许可、vendor 校验步骤 |
+| [packages/public](../packages/public/README.md) | 共享静态资源真源（品牌标识与介绍页） |
+| [packages/public/aervox-intro](../packages/public/aervox-intro/README.md) | 介绍页静态资源与第三方许可、vendor 校验步骤 |
+| [docs/_meta/README](_meta/README.md) | 受控基准 JSON 与引用规则 |
+| [artifacts/README](../artifacts/README.md) | 本地证据区的当前清单、处置条件与规则 |
 | [.agents](../.agents/README.md) | 第三方 skill 快照与 `skills-lock.json` 的固定字节关系 |
 | [Skill 体系](reference/SKILLS.md) | 代理技能栈的来源、选型、用法与维护规则 |
