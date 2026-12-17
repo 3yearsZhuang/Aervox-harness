@@ -129,7 +129,7 @@ export function registerConversationRoutes(
 }
 ```
 
-### 公开 Port 与原子性（CR-056）
+### 公开 Port 与原子性
 
 每个模块仍以 `index.ts` 为唯一公开入口；入口导出实际消费者需要的 Query/Command Port。组合根显式构造实现并注入；普通消费者不得导入私有文件。禁止 import 时注册全局实例、启动定时器或进程。临时兼容边必须精确到源文件和目标文件，并登记 Owner 与删除条件。
 

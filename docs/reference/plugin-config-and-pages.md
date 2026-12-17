@@ -10,6 +10,8 @@ id: AVX-PLUG-001
 
 生态标识、分类目录、Registry 和发布规则见 [ADR-032](adr/ADR-032-plugin-ecosystem-standard.md) 与[集合规范](../../plugins/SPECIFICATION.md)。新源码使用 `ap-<category>-<slug>`，旧声明格式保留读取能力；已有九个身份通过显式停写迁移工具切换，不以别名或自动覆盖恢复权限。Manifest 新增 category、tags、breaking，静态版本差异比较只覆盖共享声明中可识别的破坏变化。可信根界面仍随宿主编译。
 
+**章节导航：** [0. 适用范围与分类](#0-适用范围事实源与插件分类) · [1. Config Schema v1](#1-config-schema-v1) · [2. 配置存储与 API](#2-配置存储与-api) · [3. Page 与 Bridge](#3-page-与-bridge) · [4. Server Turn 插件体系](#4-服务端会话回合插件体系server-turn-plugin-pipeline) · [5. UI 插槽扩展](#5-前端-ui-插槽扩展规范ui-extension-slots) · [6. 组件替换](#6-核心组件替换契约component-overrides) · [7. 上下文注入与隔离](#7-宿主上下文注入与容灾隔离workbench-context--error-boundaries) · [8. 打包、分发与集市](#8-插件打包分发与出厂集市规范packaging-distribution--market) · [9. 验证与发布](#9-验证与发布清单) · [代码缺席与数据责任](#代码缺席与数据责任) · [归档资源与 Skill 所有权](#归档资源与-skill-所有权)
+
 ## 0. 适用范围、事实源与插件分类
 
 运行时字段以 [Zod 契约](../../packages/contracts/src/plugin-config-schemas.ts) 为准；本文补充接入与发布规则；操作步骤只在[开发指南](../how-to/develop-plugin-ui-extension.md)维护。全文使用三个状态标签：**机器强制**表示现有调用路径执行检查；**作者规则**表示开发者和评审必须遵守、机器未全面保证；**未实现**表示不得向用户承诺的能力。
@@ -37,7 +39,7 @@ id: AVX-PLUG-001
 
 模型工具/guidance、Hook 与插件 HTTP 入口按启用记录和可用性统一准入；缺记录、停用、不可用或缺失仓储均拒绝。缺包不等于卸载，保留配置、Secret、授权历史及数据管理入口。具体执行时机、前置快照及协作取消的边界见 §4，数据责任见末节。
 
-### 0.4 根界面插件（CR-065）
+### 0.4 根界面插件
 
 根界面使用 [`UISurfacePlugin`](../../packages/ui-host/src/surface-context.ts)：`id`、`apiVersion: 1`、`surface`（`main` 或 `companion`）、`platforms` 与异步 `load(signal)`。这是受信源码装配接口，不是可安装的 `PluginManifest`；`plugins/surfaces/workbench-ui` 与 `plugins/surfaces/companion-ui` 不生成声明式分发包，也不使用市场开关关闭标准产品能力。
 
@@ -457,11 +459,11 @@ MCP 使用独立[服务适配器](../../packages/host-runtime/src/modules/ecosys
 
 本规范定档后，机器强制项变化须同步契约、实现、测试与本文；作者约束升级为执行机制须补负向验证。扩大不受信执行范围、引入第三方 Host、改变核心数据权利或治理架构必须记录重大边界 ADR，文档编辑本身不构成该批准。
 
-## 代码缺席与数据责任（CR-056）
+## 代码缺席与数据责任
 
 停用、撤权、代码缺席、显式卸载和显式数据清理是不同操作。启动扫描遇到缺包、不可读根目录或非法清单时，必须阻断相应执行并保留安装记录、配置、Secret、授权历史和恢复诊断，不能调用卸载清理推断用户意图。恢复有效包只恢复实现的可用性，不能恢复已撤销权限或改变用户开关。数据导出/删除入口必须在实现退出后继续可用。
 
-内存注册与持久数据分开管理，注册释放绑定实例代际且幂等；双 App 不共享隐式全局注册表。显式卸载继续遵循本文既有流程；Config/Secret 的同库原子保存与重置已由 PR #258 落实，外部 SecretStore 补偿仍须独立定义。本节为已接受契约，来源为 CR-056（已归档至 Aervox-docs-archive）；后续实施证据直接关联 PR，能力状态变化时更新追踪基线。
+内存注册与持久数据分开管理，注册释放绑定实例代际且幂等；双 App 不共享隐式全局注册表。显式卸载继续遵循本文既有流程；Config/Secret 的同库原子保存与重置须遵守配置合同，外部 SecretStore 补偿仍须独立定义。本节为已接受契约，来源为 CR-056（已归档至 Aervox-docs-archive）；状态变化以[追踪基线](REQUIREMENTS_TRACEABILITY.md)为准。
 
 ## 归档资源与 Skill 所有权
 

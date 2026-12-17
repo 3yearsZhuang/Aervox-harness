@@ -33,7 +33,7 @@ decision_status: accepted
 
 当前确切扫描范围与规则名通过 `mise exec -- node scripts/import-boundary.mjs --list` 查询，本文不复制不断变化的禁词与路径清单。动态表达式、CommonJS 或无法静态求值的行为不能仅凭静态扫描证明安全，仍需运行验证与审查。
 
-## CR-056 模块边界门禁（2026-09-28）
+## 模块边界门禁（2026-09-28）
 
 API `src/modules/<domain>/<module>` 的跨模块引用仅允许公开 `index.ts`。组合根不获目录级豁免；历史私有引用精确登记源/目标、Owner 与删除条件于 [module-boundary-exceptions.json](../../../scripts/module-boundary-exceptions.json)，迁移后移除。门禁通过不代表全部历史 Port 迁移完成。
 

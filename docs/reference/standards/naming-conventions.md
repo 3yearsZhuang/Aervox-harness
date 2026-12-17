@@ -10,7 +10,7 @@ id: AVX-STD-002
 
 ## 1. 上下文与状态对象命名
 
-CR-030 已去租户化，上层统一使用本地上下文 `LocalContext`，**禁止**再引入 `tenant`/`TenantContext`/`tenantId` 等名义（含变量名、参数名、字段名）：
+项目已去租户化，上层统一使用本地上下文 `LocalContext`，**禁止**再引入 `tenant`/`TenantContext`/`tenantId` 等名义（含变量名、参数名、字段名）：
 
 | 约定 | 说明 | 允许 |
 |---|---|---|

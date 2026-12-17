@@ -18,7 +18,7 @@ id: AVX-GUIDE-006
 
 ## 现行结构指纹升级
 
-启动出现 `SCHEMA_STAGING_MIGRATION_REQUIRED` 时，先按下节完成停写、checkpoint、全部连接关闭及主库/Vault/账本/密钥回滚包核对，再使用显式 staging 入口。该入口保留所有身份，不选择数据胜者；脏数据或未声明表列导致失败时，保留报告及备份并停止。跨旧租户数据范围转换仍先按下文 CR-030 规则选择，不能直接把多范围快照当成单用户库恢复。
+启动出现 `SCHEMA_STAGING_MIGRATION_REQUIRED` 时，先按下节完成停写、checkpoint、全部连接关闭及主库/Vault/账本/密钥回滚包核对，再使用显式 staging 入口。该入口保留所有身份，不选择数据胜者；脏数据或未声明表列导致失败时，保留报告及备份并停止。跨旧租户数据范围转换仍先按下文破坏性迁移规则选择，不能直接把多范围快照当成单用户库恢复。
 
 ```bash
 mise exec -- pnpm exec turbo run build --filter=@aervox/repositories...
@@ -27,7 +27,7 @@ mise exec -- node scripts/schema-staging.mjs --source /absolute/selected-data/ae
 
 所有路径必须明确给出；staging、rollback 与备份输出必须未占用。`--stopped` 表示操作者已经完成全部消费者停写和连接关闭，不会自动停止进程；维护锁只防止本入口重复运行，不能替代停写证明。主库与 Vault 使用 `main` 结构，恢复控制账本使用 `ledger`，按各自来源分别编排，不能只升级主库后声称完整恢复。成功输出备份清单、回滚文件和逐表行数；失败保留材料，源库不被原地恢复覆盖。
 
-以下步骤保留完整迁移与 CR-030 范围转换的人工核对责任。
+以下步骤保留完整迁移与破坏性迁移范围转换的人工核对责任。
 
 ## 步骤
 
@@ -72,7 +72,7 @@ sqlite3 "$BACKUP_DIR/aervox_source.db" "PRAGMA quick_check;"
 
 先调用 `scanLegacyScopes` 检查备份中的数据范围，再按 `selectLegacyScope` 的规则决定选择。零或单范围可按现行合同处理；多范围必须由用户显式选择并确认未选数据只保留在备份/导出包中，严禁使用 `MAX(rowid)` 等随机策略。记录选择与源库快照身份后，才能开始构建新库。
 
-迁移器入口见 [`packages/repositories/src/migration/`](../../packages/repositories/src/migration/index.ts)。CR-030 的多范围选择仍须编排一次性脚本，把已验证源快照、选定范围及新 staging 路径按服务签名传入；空库初始化不等于完成迁移。
+迁移器入口见 [`packages/repositories/src/migration/`](../../packages/repositories/src/migration/index.ts)。破坏性迁移的多范围选择仍须编排一次性脚本，把已验证源快照、选定范围及新 staging 路径按服务签名传入；空库初始化不等于完成迁移。
 
 ### 第三步：在独立隔离目录构建 Staging 新库
 
@@ -121,7 +121,7 @@ JS
 
 #### 1. 核心实体行数核对
 
-行数核对以迁移服务输出的逐表清单为准：manifest 记录源库选中范围行数与 staging 库行数，两者必须严格相等；核对会话、日记、记忆等关键表族。CR-030 后业务表无 `owner_id` 等租户列，不要在 SQL 中按用户列过滤。
+行数核对以迁移服务输出的逐表清单为准：manifest 记录源库选中范围行数与 staging 库行数，两者必须严格相等；核对会话、日记、记忆等关键表族。去租户化后业务表无 `owner_id` 等租户列，不要在 SQL 中按用户列过滤。
 
 #### 2. 外键与一致性检查
 

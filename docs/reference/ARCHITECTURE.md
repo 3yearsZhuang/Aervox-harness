@@ -20,13 +20,15 @@ id: AVX-SAD-001
 | 评审记忆/陪伴/性能的演进 | §14.3、§16、§17；采纳后再更新相应现行合同 |
 | 查当前排期、能力状态或发布证据 | [plan.md](../../plan.md)、[追踪基线](REQUIREMENTS_TRACEABILITY.md)；本文不维护第二张队列或完成表 |
 
+**章节导航：** [1. 架构结论](#1-架构结论) · [2. 技术栈基线](#2-技术栈基线) · [3. 仓库与领域边界](#3-仓库与领域边界) · [4. C4 部署视图](#4-c4-级别部署视图) · [5. 数据与一致性](#5-关键数据与一致性) · [6. 四段记忆流水线](#6-四段记忆流水线) · [7. AI 编排与安全](#7-ai-编排与安全) · [8. 日记调度与时区](#8-日记调度与时区) · [9. 非功能与灾备](#9-非功能容量与灾备) · [10. 参考项目适配](#10-参考项目适配边界) · [11. 首批 ADR](#11-首批-adr) · [12. 发布门禁](#12-架构发布门禁) · [13. 参考项目证据](#13-参考项目学习与固定源码证据) · [14. 设计来源与记忆研究](#14-设计来源与记忆研究) · [15. 演进设计与历史证据](#15-架构演进设计与历史问题证据) · [16. 体验设计候选](#16-陪伴产品体验的设计候选) · [17. 设计验证与性能](#17-设计验证与性能判定)
+
 ## 1. 架构结论
 
 采用 **TypeScript-first 模块化单体 + 独立 Worker/Scheduler**。Web、API、后台任务和桌面壳共享契约、领域类型和 UI；业务主库默认 SQLite（WAL 模式），可选 PostgreSQL 按 [ADR-034](adr/ADR-034-postgresql-database-plugin.md)由用户安装 Provider 并离线迁移激活，同实例只使用一个主库。`@aervox/schema` 与 `@aervox/repositories` 分别承载结构和访问边界；AI、记忆、日记和插件通过稳定内部 Port 解耦。API 默认仅监听 loopback，非 loopback 必须显式启用并强制认证。CAP-033 要求由受信本地 Privacy Host/Helper 承担全量观察、画像、后台生命周期和主动动作；当前仍有平台/生产验收缺口，状态见[追踪基线](REQUIREMENTS_TRACEABILITY.md#42-证据与适用限制)，主动数据不得进入远端主库或普通远程数据面；CAP-034/035 通过同机本地连接网关接入家庭环境和规范化健康信号。
 
-MVP 不采用微服务，也不让 DSH、pi、BaiShou-Next 或任何模型供应商成为核心运行时依赖。CR-030 取消的共享数据库多租户和组织权限保持；可选单用户 PostgreSQL 由 ADR-034 接续，不能恢复旧租户字段作为多人协作或远程服务的捷径。
+MVP 不采用微服务，也不让 DSH、pi、BaiShou-Next 或任何模型供应商成为核心运行时依赖。共享数据库多租户和组织权限继续保持取消；可选单用户 PostgreSQL 由 ADR-034 接续，不能恢复旧租户字段作为多人协作或远程服务的捷径。
 
-## 1.1 插件配置与页面边界（CR-006）
+## 1.1 插件配置与页面边界
 
 插件配置使用 Aervox Config Schema v1：Schema 随 Bundle 注册并存储在 `plugins` 表，配置值按 `pluginId` 存入实例 `plugin_configs`，secret 走 `plugin_config_secrets`；普通 SecretStore 不提供静态加密，加密 Port 是生产目标；不能据字段脱敏或数据库启动凭据加密声称插件 secret 或整个主库已加密。插件 Page 只加载本地 Bundle 静态资源，运行在受限 iframe 中并通过 Host Bridge 读写本插件配置；不开放插件自有后端路由、文件上传、SSE 或直接数据库访问，这是已实现的 Page 静态隔离范围；第三方代码执行、独立进程沙箱及跨端 Page Token 通道仍按 `ADR-009`、插件契约和 ITER-006/019 验收。
 
@@ -58,7 +60,7 @@ API 组合根显式装配第一方 Bot 传输贡献，共用会话受理与完�
 | Database | 默认 SQLite（WAL）；可选 PostgreSQL 16+ UTF8；共享 Drizzle AST、Schema 与 Repository Port | 单用户单主库、原生事务与物理结构验证；首次选用检查声明资格，激活后宿主持有主库，连接/凭据/身份失败拒绝；不回读旧源，禁止跨模块直接写表 |
 | Retrieval | SQLite FTS5 或 PostgreSQL 文本投影 + VectorSearchPort；JSON 向量评分，`sqlite-vec`/原生计算为 SQLite 可替换候选 | 记录模型/维度/版本与来源资格；投影可重建，相关性分数不承诺一致；不引入独立向量库 |
 | Queue | 生效业务主库中的 Outbox + Worker 轮询 | 至少一次投递、幂等键、重试、指数退避；领域事实和 Outbox 同事务 |
-| Object | 本地文件系统目录（attachments/exports） | 本地安全存储、上传前后做大小/格式/解压比扫描；删除遵循数据 SLA（CR-030） |
+| Object | 本地文件系统目录（attachments/exports） | 本地安全存储、上传前后做大小/格式/解压比扫描；删除遵循数据 SLA（见[隐私合同](DATA_PRIVACY.md)） |
 | AI | 内部 `ProviderPort`：`@aervox/core` 自研 OpenAI 兼容流式 Provider（运行时零外部依赖，ADR-021） | 业务通过内部接口调用模型；本地 llama.cpp 侧车以 OpenAI 兼容端点接入（model-runtime）；模型不能直写业务表 |
 | Desktop/mobile | Electron（P1）、Capacitor（后续，打包 web UI） | `contextIsolation`、关闭 `nodeIntegration`、受限 IPC、签名更新包、逐项设备授权；CAP-033 使用独立签名 Privacy Host/OS Permission Broker 管理后台和设备能力；移动端以 Capacitor 打包 Web UI（WebView 壳 + 受限桥接，不引入 RN，见 ADR-015/022） |
 | Test/observability | Vitest、`@vue/test-utils`、happy-dom、Playwright；运行观测通过 `@aervox/observability` 与受认证 Metrics；OpenTelemetry/Pino/Grafana/Sentry 为目标选型 | 正常 CI 不依赖实时供应商；目标选型不表示全部后端已接入，日志默认不含完整用户内容 |
@@ -127,7 +129,7 @@ packages/host-runtime/src/
 │   ├── knowledge/                  #   知识与内容域
 │   │   ├── knowledge/              #     知识库
 │   │   ├── content/               #     内容与附件元数据
-│   │   └── project/               #     项目上下文（CR-048）
+│   │   └── project/               #     项目上下文
 │   ├── ecosystem/                  #   扩展生态域
 │   │   ├── plugins/               #     插件系统与内置插件同步
 │   │   ├── tools/                 #     工具运行时
@@ -146,7 +148,7 @@ packages/host-runtime/src/
 │       ├── feedback/              #     用户反馈
 │       └── analytics/             #     埋点
 ├── shared/                          # 跨模块共享（严格限制：只放通用工具）
-│   ├── auth.ts                      #   本机认证与 actor 解析；CR-030 后不再创建 TenantContext
+│   ├── auth.ts                      #   本机认证与 actor 解析；去租户化后不再创建 TenantContext
 │   └── errors.ts                    #   共享错误类型（NotFoundError、ValidationError 等）
 ├── runtime.ts                       #   Fastify 应用工厂：组装模块、注册路由（按域分组注释）
 └── index.ts                         #   公开导出；监听入口在 apps/api/src/index.ts
@@ -159,7 +161,7 @@ apps/api/test/                       # 集成测试
 
 | 规则 | 说明 |
 |---|---|
-| 领域分组 | `modules/<domain>/<module>/` 两层组织；域目录不承载代码，只承载子模块；归属以 CR-052 §3.1 表为准 |
+| 领域分组 | `modules/<domain>/<module>/` 两层组织；域目录不承载代码，只承载子模块；归属以 ADR-014 的域归属表为准 |
 | 模块自管仓储 | 每个 `modules/<domain>/<module>/index.ts` 内部实例化该模块的仓储，不引用全局容器 |
 | 路由函数签名 | `routes.ts` 导出函数接收**该模块专属的仓储实例**，而非 `RepoContainer` |
 | shared 严格受限 | `shared/` 只放跨 2 个以上模块的通用工具，禁止放业务逻辑 |
@@ -180,7 +182,7 @@ apps/api/test/                       # 集成测试
 | content | `SqliteContentRepository` | `/v1/attachments/*` |
 | notification | `SqlitePlatformRepository` | `/v1/notifications` |
 
-**与 ADR-001 的关系**：本结构是 ADR-001（模块化单体）在 API 层的细化设计，由 ADR-014 记录完整决策。实现通过公开 Port 和组合根替换；跨进程拆分须重新验证事务、幂等和失败模式，不承诺零业务改动。CR-056 首轮保持现有部署形态。
+**与 ADR-001 的关系**：本结构是 ADR-001（模块化单体）在 API 层的细化设计，由 ADR-014 记录完整决策。实现通过公开 Port 和组合根替换；跨进程拆分须重新验证事务、幂等和失败模式，不承诺零业务改动。模块边界门禁首轮未改变现有部署形态。
 
 <a id="avx-web-001"></a>
 
@@ -260,7 +262,7 @@ Worker ──> 生效主库 Outbox 轮询消费（至少一次投递 + 幂等 + 
 各进程 ──> 结构化日志（stdout）+ GET /v1/metrics（Prometheus 文本/JSON）；OpenTelemetry 为目标基线
 ```
 
-CR-030 后的默认部署形态为单机本地实例；ADR-034 允许用户显式选择自管远端主库，客户端与本机 API 的 loopback 加 Token 边界保持。共享数据库多租户、CDN/WAF 与无状态水平扩展不成为本架构组件。
+去租户化后的默认部署形态为单机本地实例；ADR-034 允许用户显式选择自管远端主库，客户端与本机 API 的 loopback 加 Token 边界保持。共享数据库多租户、CDN/WAF 与无状态水平扩展不成为本架构组件。
 
 CAP-033 的主动智能路径与普通本地数据路径分离：
 
@@ -424,7 +426,7 @@ UTC/IANA 时区、首次窗口、迟到素材、补写、CAS/fencing 与跨时�
 ## 12. 架构发布门禁
 
 - C4、数据所有权、威胁模型、容量/成本、备份恢复和删除传播评审通过；
-- OpenAPI/事件契约无未批准的破坏性差异；数据库迁移可回滚，或像 CR-030 一样具备已批准的停写、备份、显式范围选择、staging 校验和原子换库协议；
+- OpenAPI/事件契约无未批准的破坏性差异；数据库迁移可回滚，或像破坏性迁移一样具备已批准的停写、备份、显式范围选择、staging 校验和原子换库协议；
 - 记忆、日记、附件、插件和外部同步均有幂等、撤销、权限和 DLQ 测试；
 - 依赖、许可证、SBOM、Secret scan、漏洞扫描和参考项目许可边界通过；
 - Playwright 覆盖学习闭环、日记、删除、导出和弱网恢复；AI 回归集覆盖教学、安全、来源、过度压缩和删除后零召回；
@@ -637,9 +639,9 @@ T、AST、PET、Skill、DSH、PI、GPH 编号用于追溯设计来源，不是�
 | T-06 | 数据库迁移服务（journal + 旧库补齐） | B | 存储层演进 | DATABASE.md 迁移三阶段 |
 | T-07 | 桌面 preload 按域划分 IPC API | B | `apps/desktop` | 桌面端功能扩展 |
 | T-08 | 桌宠角色设定文档化 | B | 文档组织 | 桌宠 IP、CAP-019 |
-| T-09 | Git 作为数据版本/同步层 | B | 本地优先与导出 | CR-030 本地数据边界 |
+| T-09 | Git 作为数据版本/同步层 | B | 本地优先与导出 | 本地数据边界 |
 | T-10 | Token 用量分账（缓存/非缓存） | B | `ModelRun` 用量链路 | AI 质量与安全规范 |
-| T-11 | 多工作区 vault 双库模型 | C | — | 与 CR-030 本地单用户边界冲突 |
+| T-11 | 多工作区 vault 双库模型 | C | — | 与本地单用户边界冲突 |
 | T-12 | Expo 移动端与 WebView 日记编辑器 | C | — | 与 ADR-015（Capacitor）冲突 |
 | T-13 | 云同步/局域网快传/定价/更新器 | C | — | 商业化能力不在当前路线 |
 | AST-01 | 会话级写锁（引用计数回收、按事件循环隔离） | A | 会话写路径进程内锁 | 与 T-01 互补 |
@@ -934,13 +936,13 @@ SSE Hub 仅唤醒，须提供 SQLite 有界分页、write/drain 背压及同一�
 
 2026-10-12 CR-063 的[文件 SQLite 与运行时基准](../_meta/native-runtime-baseline.json)比较实际 LibSQL 仓储、稳定 top-K、连续数组 Worker、Rust 冷/热连接和 `sqlite-vec`。缓存、数据表示与预计算范数贡献主要收益；Rust 仍需计入启动、IPC、读入及 JSON 解码。缓存使用独立只读连接，LibSQL 池化调用的连接水位不能当全局修订；普通业务提交也会触发保守重建，因此热查询不等于真实对话延迟。生产默认不切换索引，两个缓存 Port 均有跨连接删除、仓储直写、模型和资格回归。
 
-音频对照包含传输成本，保持 TypeScript 默认；原生预处理仅作为显式可选路径。插件 Worker 增加总处理时间，但缩短主事件循环阻塞，沿用成熟压缩实现与原有预检配额。三平台活动 Helper 和声明主管补齐进程与平台边界，权限缺口、签名和 OS 发布验收见 CR-063 与操作指南，不把编译或合同测试当作真实桌面权限验证。
+音频对照包含传输成本，保持 TypeScript 默认；原生预处理仅作为显式可选路径。插件 Worker 增加总处理时间，但缩短主事件循环阻塞，沿用成熟压缩实现与原有预检配额。三平台活动 Helper 和声明主管补齐进程与平台边界，权限缺口、签名和 OS 发布验收见[原生运行时边界](adr/ADR-024-native-runtime-boundaries.md#cr-063)与操作指南，不把编译或合同测试当作真实桌面权限验证。
 
 2026-10-12 [CR-062](adr/ADR-024-native-runtime-boundaries.md#cr-062) 增补[机器可读原生搜索基准](../_meta/native-search-baseline.json)：同设备、固定种子、三档 256 维向量，比较 JSON 全排序、JSON 有界 top-K、连续数组与 Rust；每档校验候选 ID 和分数一致性。查询计时与进程启动/加载分账，内存为间隔采样，短命进程可能没有有效样本。JSON 解析成本明显高于排序差量，不能把预加载的 Rust 计算时间当作端到端召回提速。
 
 代码搜索对照覆盖无匹配、末尾匹配和结果上限：原生搜索让 API 的定时器保持可调度，但进程启动使很快命中的查询可能更慢。采纳依据是有界运行与主事件循环响应；不承诺所有搜索更快。基准为探索性样本，没有覆盖 SQLite 读入、真实语义召回质量、生产索引生命周期或跨平台发布。
 
-复跑入口为 `mise tasks run native-search-benchmark`，默认报告写入忽略目录 `artifacts/native-search/`。Rust 合同、格式与静态检查入口为 `mise tasks run native-search-check`，已进入代码门禁。后续受信原生 Helper 与进程主管由 [CR-063](adr/ADR-024-native-runtime-boundaries.md#cr-063) 接续实施，签名与发布证据独立取证。
+复跑入口为 `mise tasks run native-search-benchmark`，默认报告写入忽略目录 `artifacts/native-search/`。Rust 合同、格式与静态检查入口为 `mise tasks run native-search-check`，已进入代码门禁。后续受信原生 Helper 与进程主管见[原生运行时边界](adr/ADR-024-native-runtime-boundaries.md#cr-063)，签名与发布证据独立取证。
 
 2026-09-18 评估的执行过程由 Git 基线与后续 PR 保留，当前测试入口以[测试策略](TEST_STRATEGY.md)、[工具任务](../../mise.toml)及关联测试为准。本文不复制测试耗时和终端日志，也不把历史绿色结果当作当前版本的发布证据。
 

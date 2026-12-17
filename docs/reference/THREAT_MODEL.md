@@ -54,7 +54,7 @@ id: AVX-SEC-001
 | TM-018 | Spoofing/Disclosure | 非本机进程伪造 CAP-033 控制请求，或 token 经日志/代理/重定向泄露 | owner-only token、`0600` 文件权限、字面 loopback 校验、禁止 redirect、请求不写入日志/导出 | `TC-SEC-PRO-AUTH-001`、`TC-SEC-PRO-LOCAL-001` |
 | TM-019 | Spoofing/Elevation | 恶意 HA 地址通过 DNS/redirect 访问公网或本机敏感服务，未授权实体/服务被模型控制 | 仅私网/回环/`.local`、DNS 全地址校验、redirect 拒绝、实体默认禁用、service 白名单、`action.external` 动作授权 | `TC-SEC-HA-SSRF-001`、`TC-SEC-HA-ACTION-001`；HA 侧 LLAT 仍需用户撤销 |
 | TM-020 | Disclosure/Supply chain | 小米 Token、Client Secret、睡眠/心率或完整供应商响应进入日志、模型、导出，或使用未获准的私有接口 | Vault 加密、凭据零回显、只存规范化每日指标、HTTPS、官方开放平台配置声明、连接级删除 | `TC-PRIV-EXT-CREDENTIAL-001`、`TC-PRIV-HEALTH-001`；厂商政策与账号资格仍是外部风险 |
-| TM-021 | Tampering/Disclosure | CR-030 迁移中断、选错数据范围、静默去重或原地删列导致数据不可恢复 | 停写锁、一致性备份、显式范围选择、staging 新库、冲突 fail closed、完整性/行数校验、原子换库和 rollback 包 | `TC-MIG-CR030-*`；新库产生写入后回滚需用户确认且可能丢失新数据 |
+| TM-021 | Tampering/Disclosure | 破坏性迁移中断、选错数据范围、静默去重或原地删列导致数据不可恢复 | 停写锁、一致性备份、显式范围选择、staging 新库、冲突 fail closed、完整性/行数校验、原子换库和 rollback 包 | `TC-MIG-CR030-*`；新库产生写入后回滚需用户确认且可能丢失新数据 |
 
 ## 4. 数据流安全规则
 
