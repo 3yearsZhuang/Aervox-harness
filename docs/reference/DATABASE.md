@@ -9,10 +9,8 @@ id: AVX-DB-001
 
 SQLite 保持默认；用户自主安装并启用 `ap-tool-postgresql` 后，可通过离线准备和激活将整个业务主库切换到自管本机或远端 PostgreSQL 16+ UTF8。[ADR-034](adr/ADR-034-postgresql-database-plugin.md)定义后端、首次选用资格、激活后宿主所有权与隐私边界，[ITER-078](../../plan.md#iter-078)记录接线和验证状态。本次未迁移用户业务库，也不代表远端部署或正式发布已验收。
 
-> [!IMPORTANT]
-> `CR-030`（已归档） 的决策为 Accepted、交付状态为
-> Implemented。最终 Schema/DDL 和数据库消费者已完成去租户化；`LocalContext` 仅作为不参与持久化的
-> 兼容调用参数保留，生产发布仍受迁移编排、回滚演练和完整 DSH 环境门禁约束。
+> [!NOTE]
+> 现行数据模型沿用已归档 `CR-030` 确立的去租户化决定；`LocalContext` 仅作为不参与持久化的兼容调用参数保留。交付状态与剩余门槛以[追踪基线](REQUIREMENTS_TRACEABILITY.md)和 [plan.md](../../plan.md#iter-078) 为准。
 
 ## 1. 适用范围与不变量
 
@@ -376,8 +374,7 @@ planned -> quiesced -> backup_verified -> scope_selected
 | `TC-RES-LEDGER-001` | 账本失败/重复/乱序/缺口/PITR 水位均 fail closed |
 
 D1～D3 每阶段都必须运行 `mise tasks run ci-code` 与 `mise tasks run ci-docs`，并把实现位置、夹具和执行证据
-登记到 `REQUIREMENTS_TRACEABILITY.md`。CR-030 当前已达到 `implemented`；完整运行编排和发布演练通过后才能改为
-`released`。
+登记；状态与发布门槛以[追踪基线](REQUIREMENTS_TRACEABILITY.md)为准，不在本契约维护进度。
 
 ## 12. 兼容、回滚与未来变更
 
@@ -387,13 +384,11 @@ D1～D3 每阶段都必须运行 `mise tasks run ci-code` 与 `mise tasks run ci
 - 可选 PostgreSQL 按 ADR-034 的单用户与离线切换合同实施；若未来引入多人协作或新的远程同步用途，必须从身份、冲突、加密、审计和迁移重新设计，
   不得恢复 `workspace_id`/`subject_user_id` 即宣称满足安全要求。
 
-## 13. 当前交付状态
+## 13. 状态与证据入口
 
-CR-030 的迁移器、无租户 Schema/Repository 和消费者适配已实现，阶段证据统一见[追踪基线](REQUIREMENTS_TRACEABILITY.md)。完整运行编排、停写证明、故障注入及回滚保留仍按发布门禁独立验收；实现完成不等于已迁移真实用户库或正式发布。
+本文件只定义数据库契约与操作边界，不维护实现进度或发布状态。能力状态、证据与未关闭门槛见[追踪基线](REQUIREMENTS_TRACEABILITY.md)；可选 PostgreSQL 的接线与剩余验收见 [ITER-078](../../plan.md#iter-078)，完整版本迁移演练见 [ITER-011](../../plan.md#iter-011)。实现完成不等于已迁移真实用户库或正式发布。
 
-可选 PostgreSQL 的原生适配、物理结构与隔离迁移已有真 PostgreSQL 18.6 测试；宿主选择、CLI、首次安装/启用资格、声明移除后主库保持、远端主动拒绝和全量验证继续由 ITER-078 汇总。默认 SQLite 与现行删除/恢复门禁保持，未对用户业务库执行迁移。
-
-## CR-056 插件实现可用性
+## 插件实现可用性
 
 `plugins.availability` 为非空文本，默认 `available`，允许写入 `available/missing/invalid/unreadable`。由启动清单扫描写入，独立于用户的 `enabled`、配置/Secret、授权及页面数据。旧库通过幂等新增列兼容，保留原记录，不换库、不清理历史表。未知可用性值按不可执行处理。实现缺席时工具执行/导出、Skill 运行时导出、会话插件切面与 Worker 主动规则均须检查该状态；管理读取和显式数据清理继续可用。
 

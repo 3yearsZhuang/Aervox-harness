@@ -73,6 +73,28 @@ PRD 定义产品价值与范围，SRS 定义可观察行为和验收，架构/AD
 
 移动或删除文档时同步入站链接，保留被引用的稳定编号和必要锚点。导航只在读者入口变化时更新。列表中的代码块前后留空行；专有名词按[术语表](docs/reference/standards/terminology.md)书写，代码标识符使用反引号。
 
+### 文档归属与生命周期
+
+同一事实只在一个主文档维护，其他文档只链接：
+
+| 事实 | 唯一维护处 | 不在其他文档复制 |
+|---|---|---|
+| 产品范围、价值与阶段 | [PRD](docs/reference/PRD.md) | 功能状态副本 |
+| 可观察行为与验收判据 | [SRS](docs/reference/SRS.md) | 实现进度与测试计数 |
+| 技术边界与结构决定 | [架构](docs/reference/ARCHITECTURE.md)、[ADR](docs/reference/adr/README.md) | 决定的二次改写 |
+| 机器契约 | `packages/contracts`、`packages/schema`、OpenAPI | 手写 Schema/枚举副本 |
+| 能力状态、证据与未决项 | [追踪基线](docs/reference/REQUIREMENTS_TRACEABILITY.md) | 发布就绪声明 |
+| 排期、依赖与剩余验收 | [当前计划](plan.md) | 第二份待办或路线图 |
+| 操作步骤 | `docs/how-to/`、[从哪开始](docs/getting-started.md) | 契约条款 |
+| 机制解释与专项证据 | `docs/explanation/`、PR/CI、外部归档 | 当前合同与待办 |
+
+- **不写进度副本**：契约文档只写约束与边界，不写「已交付/已实现/剩余 N 项」等会过期的状态；状态链接追踪基线，排期链接 `plan.md`，实现与验证流水留在 PR/CI。
+- **生命周期**：新增文档必须在 [文档导航](docs/README.md) 或对应子索引可达（不允许零入站）；移动/退役时保留被引用的稳定 `id` 与锚点。被替代的 ADR 用 `superseded_by`，其他退役文档移出导航并标注归档去向。
+- **链接**：仓库内指向 Markdown 文档的相对链接必须带 `.md` 后缀（例如 `../reference/SRS.md`）；源码、配置、许可、目录等非文档目标按实际路径书写。
+- **体量**：单篇超过 50 KB 须先补章节导航；超过 100 KB 须评审是否分册，不为了整齐而拆；`plan.md` 遵守门禁体量预算。
+- **旧编号**：`CR-###` 已退役，只在历史说明、迁移索引与归档语境出现，不能作为现行合同依据；现行决定回链 ADR，协调工作回链 `ITER-###`。
+- **包与应用 README**：只保留职责、边界、运行入口与契约链接，不复制 `docs/reference/` 规则或测试统计；新增包按此结构并接入文档导航。
+
 **变更记录与证据。** 版本变更与验证证据通过 [Pull Requests](https://github.com/3yearsZhuang/Aervox-harness/pulls) 和 Git 历史追溯，不维护独立变更日志。常用入口：[文档导航](docs/README.md)、[能力状态、已交付切片和剩余发布门槛](docs/reference/REQUIREMENTS_TRACEABILITY.md)、[当前迭代与依赖](plan.md)、[架构决定](docs/reference/adr/README.md)、[贡献与变更流程](CONTRIBUTING.md)。代码合并、验收通过和正式发布分别取证，不复制交付流水。
 
 <a id="validation"></a>
