@@ -164,6 +164,18 @@ test("指向 Markdown 文档的本地链接必须带 .md 后缀，非文档资�
   assert.doesNotMatch(errors, /docs\/tool\.toml/);
 });
 
+test("存在 docs/README.md 时，受治文档必须有入站链接", (t) => {
+  const root = fixture(t);
+  write(root, "docs/README.md", "# 文档导航\n\n[已链接](linked.md)\n");
+  write(root, "docs/linked.md", "# Linked\n");
+  write(root, "docs/orphan.md", "# Orphan\n");
+  const errors = checkDocumentation(root).errors.join("\n");
+  assert.match(errors, /docs\/orphan\.md: 文档未出现在任何入站链接中/);
+  assert.doesNotMatch(errors, /^(?:docs\/linked\.md|docs\/README\.md|README\.md):/m);
+  fs.appendFileSync(path.join(root, "docs/README.md"), "\n[补齐](orphan.md)\n");
+  assert.deepEqual(checkDocumentation(root).errors, []);
+});
+
 test("HTML href/src 检查本地文档、锚点与图片，忽略代码围栏和注释", (t) => {
   const root = fixture(t);
   write(root, "docs/page.md", "# Page\n");

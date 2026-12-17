@@ -38,3 +38,5 @@ mise exec -- node packages/public/scripts/vendor-assets.mjs --restore /tmp/aervo
 Motion 的动态 CDN 构建现已返回不同字节，不能把重新下载称为历史包的等字节重建。本仓保留原资源，通过冻结 Git 对象恢复并验证；历史构建的完整依赖闭包尚未恢复，因此不声称可从源代码重新生成相同 bundle。未来更新需独立更新固定输入、许可、哈希和界面验证，不能仅替换 CDN 地址。日常构建先离线校验，再同步原资源到消费端。
 
 `images/*.webp` 为自研物料（源 PNG 在宣讲包内），由 `cwebp` 转码生成。
+
+仓库约定见[贡献指南](../../../CONTRIBUTING.md)，静态资源真源与消费端校验见 [@aervox/public](../README.md)。

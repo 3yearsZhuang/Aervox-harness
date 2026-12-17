@@ -37,8 +37,9 @@
 | `export-plugins.mjs` | 遍历 `plugins/`，生成字节可重现的 `.aervox-plugin` 分发包 | `pnpm package:plugins` |
 | `plugin-cli.mjs` | 声明式插件开发与本地预检 CLI | `pnpm plugin` |
 | `openapi-compat.mjs` | OpenAPI 模式向后兼容性守卫与基线校验 | `pnpm check:standards` / `pnpm update:api-baseline` |
-| `docs-governance.mjs` | 文档规范性校验器（稳定 ID、ADR 状态、本地链接与锚点） | `node scripts/docs-governance.mjs` |
+| `docs-governance.mjs` | 文档规范性校验器（稳定 ID、ADR 状态、本地链接/锚点与入站可达性） | `node scripts/docs-governance.mjs` |
 | `docs-lint-affected.mjs` | 增量文档格式、术语与一致性检查调度器 | `node scripts/docs-lint-affected.mjs` |
+| `doc-inventory.mjs` | 只读文档清单与健康度快照（规模、零入站、大文档、遗留编号） | `node scripts/doc-inventory.mjs [--cr]` |
 
 ---
 

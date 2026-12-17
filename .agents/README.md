@@ -29,3 +29,5 @@ apple-design 的 [许可](licenses/apple-design/LICENSE) 与 [原始声明](lice
 ## 更新方式
 
 新增或升级 skill 时同时更新锁文件与本目录快照，保持 `computedHash` 一致；只改一侧会让两者失配。
+
+本目录是第三方上游快照，不纳入文档门禁、Markdownlint/Vale 或本地排版整理；内容只随上游固定版本与 `skills-lock.json` 更新，许可与来源声明保持随快照保留。

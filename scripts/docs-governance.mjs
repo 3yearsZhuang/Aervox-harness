@@ -102,7 +102,7 @@ function parseLinkTarget(raw) {
   return target.replace(/\s+["'].*$/, "");
 }
 
-function checkLocalTarget(file, rawTarget, errors, root) {
+function checkLocalTarget(file, rawTarget, errors, root, inbound) {
   const target = parseLinkTarget(rawTarget);
   if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//")) return;
   const [rawPath, rawFragment] = target.split("#", 2);
@@ -114,7 +114,13 @@ function checkLocalTarget(file, rawTarget, errors, root) {
   }
   if (!fs.existsSync(targetFile)) {
     errors.push(`${relative}: 本地链接目标不存在：${target}`);
-  } else if (rawFragment && path.extname(targetFile).toLowerCase() === ".md" && fs.statSync(targetFile).isFile()) {
+    return;
+  }
+  if (inbound && path.extname(targetFile).toLowerCase() === ".md" && fs.statSync(targetFile).isFile()) {
+    const targetRelative = path.relative(root, targetFile).split(path.sep).join("/");
+    if (targetRelative !== relative) inbound.add(targetRelative);
+  }
+  if (rawFragment && path.extname(targetFile).toLowerCase() === ".md" && fs.statSync(targetFile).isFile()) {
     if (!anchorsFor(fs.readFileSync(targetFile, "utf8")).has(decode(rawFragment))) {
       errors.push(`${relative}: 锚点不存在：${target}`);
     }
@@ -153,6 +159,7 @@ export function checkDocumentation(root = rootDir) {
     }
   }
   const ids = new Map();
+  const inbound = new Set();
   const documents = files.map((file) => {
     const relative = path.relative(root, file).split(path.sep).join("/");
     const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -199,17 +206,26 @@ export function checkDocumentation(root = rootDir) {
     }
     const linkText = removeFencedCode(doc.text);
     for (const match of linkText.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
-      checkLocalTarget(doc.file, match[1], errors, root);
+      checkLocalTarget(doc.file, match[1], errors, root, inbound);
     }
     // 引用式链接的定义也指向真实资源，不只检查行内链接。
     for (const match of linkText.matchAll(/^\s{0,3}\[(?!\^)[^\]]+\]:\s*(.+)$/gm)) {
-      checkLocalTarget(doc.file, match[1], errors, root);
+      checkLocalTarget(doc.file, match[1], errors, root, inbound);
     }
     // Markdown 可直接嵌入 HTML；href/src 与 Markdown 链接共用本地目标检查。
     const htmlText = linkText.replace(/<!--[\s\S]*?-->/g, "");
     for (const tag of htmlText.matchAll(/<[a-z][a-z0-9:-]*\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
       for (const attribute of tag[0].matchAll(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi)) {
-        checkLocalTarget(doc.file, attribute[1] ?? attribute[2] ?? attribute[3], errors, root);
+        checkLocalTarget(doc.file, attribute[1] ?? attribute[2] ?? attribute[3], errors, root, inbound);
+      }
+    }
+  }
+  // 只有在完整仓库（存在 docs/README.md）时检查入站可达性；零散 fixture 不适用。
+  if (fs.existsSync(path.join(root, "docs/README.md"))) {
+    for (const doc of documents) {
+      if (ROOT_DOCUMENTS.includes(doc.relative) || doc.relative === "docs/README.md" || doc.isArchive || doc.relative.startsWith("docs/templates/")) continue;
+      if (!inbound.has(doc.relative)) {
+        errors.push(`${doc.relative}: 文档未出现在任何入站链接中（请加入 docs/README.md 或对应索引）`);
       }
     }
   }
