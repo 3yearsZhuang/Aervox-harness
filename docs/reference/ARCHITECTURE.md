@@ -28,7 +28,7 @@ MVP 不采用微服务，也不让 DSH、pi、BaiShou-Next 或任何模型供应
 
 ## 1.1 插件配置与页面边界（CR-006）
 
-插件配置使用 Aervox Config Schema v1：Schema 随 Bundle 注册并存储在 `plugins` 表，配置值按 `pluginId` 存入实例 `plugin_configs`，secret 走 `plugin_config_secrets`；当前普通 SecretStore 未实现静态加密，加密 Port 是生产目标，不能据字段脱敏或数据库启动凭据加密声称插件 secret 或整个主库已加密。插件 Page 只加载本地 Bundle 静态资源，运行在受限 iframe 中并通过 Host Bridge 读写本插件配置；不开放插件自有后端路由、文件上传、SSE 或直接数据库访问，这是已实现的 Page 静态隔离范围；第三方代码执行、独立进程沙箱及跨端 Page Token 通道仍按 `ADR-009`、插件契约和 ITER-006/019 验收。
+插件配置使用 Aervox Config Schema v1：Schema 随 Bundle 注册并存储在 `plugins` 表，配置值按 `pluginId` 存入实例 `plugin_configs`，secret 走 `plugin_config_secrets`；普通 SecretStore 不提供静态加密，加密 Port 是生产目标；不能据字段脱敏或数据库启动凭据加密声称插件 secret 或整个主库已加密。插件 Page 只加载本地 Bundle 静态资源，运行在受限 iframe 中并通过 Host Bridge 读写本插件配置；不开放插件自有后端路由、文件上传、SSE 或直接数据库访问，这是已实现的 Page 静态隔离范围；第三方代码执行、独立进程沙箱及跨端 Page Token 通道仍按 `ADR-009`、插件契约和 ITER-006/019 验收。
 
 ## 1.2 Bot 平台入口与群会话边界（ADR-029）
 
@@ -104,7 +104,7 @@ native/
 
 连接版终端入口 `apps/cli` 只消费 `@aervox/api-client/transport` 的纯传输构建出口，该子路径不加载 Vue composables；CLI 使用根目录统一管理的 esbuild 生成独立 ESM 制品，业务数据与执行权威仍在已有 API/Worker。配置与请求标识回执是宿主私有文件，CLI 不导入 API 私有模块、不直接访问业务库，也不因此新增服务端路由或授权口径；独立 Core 组合另立条目认领。命令边界、受限本机地址、审批与取消语义及兼容范围见 CR-058（已归档至 Aervox-docs-archive），实施状态与剩余差量见 [§4.2](REQUIREMENTS_TRACEABILITY.md#42-落地实现登记)。
 
-共享行为所有权由 [ADR-030](adr/ADR-030-behavior-ownership.md) 收敛：平台桥复用同一 Turn 客户端，根界面复用无视觉会话控制器；领域命令掌握事务，执行生命周期和工具授权分别具有单一所有者。插件 API 与结果投影属于宿主实例，配置由组合根解析后注入。`@aervox/process-coordination` 提供进程 IPC；默认仓储入口只暴露数据能力。（`@aervox/sync-runtime` 的同步网络适配已在 2026-11-27 审计中删除——它从未被生产路径触达，见 [ITER-028](../../plan.md#iter-028)。）
+共享行为所有权由 [ADR-030](adr/ADR-030-behavior-ownership.md) 收敛：平台桥复用同一 Turn 客户端，根界面复用无视觉会话控制器；领域命令掌握事务，执行生命周期和工具授权分别具有单一所有者。插件 API 与结果投影属于宿主实例，配置由组合根解析后注入。`@aervox/process-coordination` 提供进程 IPC；默认仓储入口只暴露数据能力。
 
 ### 3.1 共享产品宿主结构（演进式模块化单体）
 
@@ -290,7 +290,7 @@ Electron Shell
 | Recovery Control Ledger | 删除、Consent/Plugin/External Grant 撤销的最小控制事件、单调序列、防篡改证据 | 独立账号/凭据/保留策略的追加写存储；不含用户正文 | 与生效主库和其备份分离故障域 |
 | Observability | trace/metrics/脱敏日志 | 运行元数据，不得成为用户内容副本 | 监控/错误平台供应商 |
 
-当前分支的 CAP-033 实现覆盖本地 Vault、授权/lease、动作授权器、已接入来源、Worker 提炼、十二项主动智能派生、日/周回顾、导出和后台 heartbeat；CAP-034 已接入 HA 私网 REST/WS、实体/service 白名单和受控工具，CAP-035 已接入可配置的小米官方开放平台每日指标与只读工具。其它平台来源、生产签名 Host/OS Broker、HA OAuth/重连矩阵和小米真实厂商沙箱仍是发布门禁，不能据此宣称全部平台能力已发布。
+CAP-033/034/035 的架构边界：本地 Vault、授权/lease、动作授权器、来源采集、Worker 提炼、主动派生、日/周回顾、导出与后台 heartbeat 均须在受信 Host 与本机边界内；HA 仅经私网 REST/WS、实体/service 白名单与受控工具，小米健康仅经官方开放平台每日指标与只读工具。其它平台来源、生产签名 Host/OS Broker、HA OAuth/重连矩阵与小米真实厂商沙箱仍是发布门禁。
 
 主要威胁与架构控制：
 
@@ -375,7 +375,7 @@ Captured
   -> 记忆候选/评估事件
 ```
 
-统一 Provider 能力面是架构目标：`ProviderPort` 至少支持 `streamText`、`generateObject`、`embed`、`classify`，并声明上下文长度、成本、数据地区和能力。当前 Core 对话执行接口是 `ModelProviderPort.stream`，embedding/分类等仍由独立 Port/服务承载，不能据目标接口推定两栈已统一；剩余见 [ITER-033](../../plan.md#iter-033)。流式协议采用 POST 创建 Turn + GET SSE，事件使用 Turn 内单调 `eventId/sequence` 和 `Last-Event-ID` 重连；供应商输出先进有界分段缓冲，逐段通过安全/结构检查并持久化后才展示。TTFT 从 Turn 持久化接受时刻起计到首个已安全检查且持久化的可见分段，另记端到端首段渲染延迟。当前每次实际模型调用记录 ModelRun 与 ContextManifest，包括失败调用、请求快照、可选 usage 和耗时；诊断 best effort 不等于授权/恢复账本。目标要求关联模型、供应商、Prompt 版本、token、成本、失败和安全决策，并默认不复制完整敏感 Prompt；当前快照仍包含完整 messages/tools 正文，最小化与来源删除传播的实现差距见[追踪基线](REQUIREMENTS_TRACEABILITY.md#privacy-gates)，不视为已满足隐私发布门槛。
+统一 Provider 能力面是架构目标：`ProviderPort` 至少支持 `streamText`、`generateObject`、`embed`、`classify`，并声明上下文长度、成本、数据地区和能力。Core 对话执行接口为 `ModelProviderPort.stream`，embedding/分类等由独立 Port/服务承载；目标接口不表示两栈已统一。流式协议采用 POST 创建 Turn + GET SSE，事件使用 Turn 内单调 `eventId/sequence` 和 `Last-Event-ID` 重连；供应商输出先进有界分段缓冲，逐段通过安全/结构检查并持久化后才展示。TTFT 从 Turn 持久化接受时刻起计到首个已安全检查且持久化的可见分段，另记端到端首段渲染延迟。每次实际模型调用须记录 ModelRun 与 ContextManifest，包括失败调用、请求快照、可选 usage 和耗时；诊断 best effort 不等于授权/恢复账本。目标要求关联模型、供应商、Prompt 版本、token、成本、失败和安全决策，并默认不复制完整敏感 Prompt；快照最小化与来源删除传播须按[追踪基线](REQUIREMENTS_TRACEABILITY.md#privacy-gates)收敛，未满足前不视为通过隐私发布门槛。
 
 附件、网页、插件输出和外部题库都是不可信数据，不能覆盖系统提示或直接触发工具。模型只能请求工具，权限代理根据用户授权和工具策略作最终决定。CAP-033 主动动作还需校验 `FullProfileActionGrant`、目标 scope、设备 lease 和本地处理证明；用户确认后可覆盖声明的本地、外部、特权和不可逆动作，但模型/插件不能自授。第三方插件的安全目标是默认无数据库、文件、网络、记忆和日记权限，远程能力隔离、桌面执行使用受限子进程；Node `vm` 不作为安全沙箱。当前第一方受信贡献在宿主内装配，Page 静态隔离已实现，第三方代码执行开放与进程沙箱仍待 ITER-019，不能用 Page iframe 推定代码隔离已交付。
 
@@ -395,7 +395,7 @@ UTC/IANA 时区、首次窗口、迟到素材、补写、CAS/fencing 与跨时�
 
 ### 9.1 成本与供应商降级
 
-以下阈值与动作是待批准预算下的目标策略；现有 usage 采集和降级路由不证明全部百分比熔断已接入。实际发布状态仍以追踪基线证据为准。
+以下阈值与动作是待批准预算下的目标策略；usage 采集和降级路由本身不构成百分比熔断的验收证据。实际发布状态以追踪基线证据为准。
 
 - 会话/月度成本预算的待批准数值见[未决事项](REQUIREMENTS_TRACEABILITY.md#operational-decisions)，预算未确定前不以估算冒充已通过成本门槛。
 - 预算达到 70% 触发预测告警，85% 停止非核心高成本任务（自动扩展阅读、批量重写等），100% 只保留已批准的核心模型/固定降级；不得通过降低安全分类或删除能力省钱。
@@ -490,7 +490,7 @@ UTC/IANA 时区、首次窗口、迟到素材、补写、CAS/fencing 与跨时�
 
 提交数为 `git rev-list --count old..new`，包含合并历史，不能当作功能数量。完整固定 SHA 与许可证统一见[固定清单](#reference-manifest)。DSH、pi、OpenMAIC 和 archify 的变更量较大，本次审查聚焦与思隅相关的控制流、存储、模型请求和交互故障路径，不声称逐行审完全部变更。
 
-思隅代码对照基线为 `151c36bf`（抓取时 `origin/main`）；另外只读检查了插件生命周期提交 `511f9d1e`（现由 PR #277 承接），该分支已有的插件生命周期改进也计入判断。本次在独立 `docs/reference-upstream-audit-2026-10-14` 分支交付，没有将该并行改动带入提交。
+思隅代码对照基线为 `151c36bf`（抓取时 `origin/main`）；另外只读检查了插件生命周期提交 `511f9d1e`（后续由 PR #277 承接），该分支的插件生命周期改进也计入判断。本次评估在独立 `docs/reference-upstream-audit-2026-10-14` 分支完成，未将该并行改动带入提交。
 
 ### 13.3 思隅现状复核与剩余差量
 
@@ -499,9 +499,9 @@ UTC/IANA 时区、首次窗口、迟到素材、补写、CAS/fencing 与跨时�
 | 历史评估中的判断 | 本次实际检查 | 真正剩余的问题 |
 |---|---|---|
 | ContextManifest 只保存首个 Step | [recording-provider](../../packages/core/src/provider/recording-provider.ts) 已对每次实际请求复制消息、工具和生成参数；[多 Step/重试测试](../../packages/core/test/context-manifest.test.ts)已覆盖 | 诊断写入仍为 best effort，不能当作恢复或授权账本；新建议应聚焦实际使用的策略版本及消费链路 |
-| 规则压缩只留首尾并伪称生成摘要 | [context-builder](../../packages/core/src/context-builder.ts) 已保留 system 和完整工具组，并明确提示被省略的消息没有生成摘要；[测试](../../packages/core/test/audit-provider.test.ts)验证配对 | 仍未实现保真摘要；应验证学习目标、错因、承诺和来源的保留，以及摘要失败后的明确降级 |
+| 规则压缩只留首尾并伪称生成摘要 | [context-builder](../../packages/core/src/context-builder.ts) 保留 system 和完整工具组，并明确提示被省略的消息没有生成摘要；[测试](../../packages/core/test/audit-provider.test.ts)验证配对 | 保真摘要尚未覆盖；须验证学习目标、错因、承诺和来源的保留，以及摘要失败后的明确降级 |
 | 需要新增缓存 Token 分账字段 | [Provider](../../packages/core/src/provider/openai-compat-provider.ts) 已解析缓存读写用量，[存储工具](../../packages/repositories/src/token-usage.ts)也已有分账 | [ModelRunRecord](../../packages/core/src/types.ts)及 recording-provider 已传递可选 usage，[API 装配](../../packages/host-runtime/src/modules/companion/conversation/agent-executor.ts)写入 tokenUsage；缺失上游用量不伪造为零，实际策略版本、成本估算与诊断消费仍需分别核验 |
-| 插件注册失败没有 owned lifecycle | PR #277 已合入 owned activation、暂存注册、失败回滚和 scope 失效；声明包 generation 的原子激活切片另由 ADR-028 和 PR #281 交付 | 注册生命周期和分发包升级是不同问题；仍应独立审查安装目录、持久状态、恢复日志和进程崩溃，不能重复建设已有注册层 |
+| 插件注册失败没有 owned lifecycle | 注册生命周期须具备 owned activation、暂存注册、失败回滚和 scope 失效；声明包 generation 的原子激活另按 ADR-028 约束 | 注册生命周期和分发包升级是不同问题；须独立审查安装目录、持久状态、恢复日志和进程崩溃，不重复建设已有注册层 |
 
 ### 13.4 八个项目的实际增量与迁移取舍
 
@@ -747,91 +747,91 @@ AST-08/09 的 Config Schema、Page 和 Host Bridge 只按[插件契约](plugin-c
 
 ### 15.3 ARC-01～14：反例、取舍与验收
 
-各项保留旧编号与锚点，详细触发条件见[原始评估](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/docs/reference/ARCHITECTURE.md#arc-01)。已交付与待验收分开陈述，不以历史故障降低现行合同。
+各项保留旧编号与锚点，详细触发条件见[原始评估](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/docs/reference/ARCHITECTURE.md#arc-01)。以下只写现行约束；实现与剩余验收状态以[追踪基线](REQUIREMENTS_TRACEABILITY.md)和[当前计划](../../plan.md)为准，不以历史故障降低现行合同。
 
 <a id="arc-01"></a>
 
 #### 15.3.1 ARC-01：从接单成功到可恢复执行（历史评估）
 
-原子受理、Outbox 消费归属与无租约 Attempt 收敛已由 [ITER-002](../../plan.md#iter-002) / PR #228、#258 交付。已受理任务仍须可追踪且重复消费不产生副作用；容量准入与完整互动恢复分别留 [ITER-013](../../plan.md#iter-013)/010，不能由接单切片推定自动续跑完成。
+原子受理、Outbox 消费归属与无租约 Attempt 收敛须满足：已受理任务可追踪、重复消费不产生副作用，且保留领取与终态回执。容量准入与完整互动恢复独立于接单语义，不能由接单成功推定自动续跑完成。
 
 <a id="arc-02"></a>
 
 #### 15.3.2 ARC-02：执行控制必须沿父子任务与 Driver 传递（历史评估）
 
-父子任务、Workflow、Driver 的取消/截止/local-only 和授权修订由 ControlContext 传递并在副作用前复验，已交付切片见 [ITER-007](../../plan.md#iter-007)/034/044/045。未知外部结果不自动重放，取消不回滚既有副作用；累计预算、Driver 能力等价与真实外部执行仍按 [ITER-013](../../plan.md#iter-013) 及 [ITER-033](../../plan.md#iter-033) 验收。
+父子任务、Workflow、Driver 的取消、截止、local-only 与授权修订须由 ControlContext 传递并在副作用前复验。未知外部结果不自动重放，取消不回滚既有副作用；累计预算、Driver 能力等价与真实外部执行须独立验收。
 
 <a id="arc-03"></a>
 
 #### 15.3.3 ARC-03：动态工具的可执行性与可发现性（历史评估）
 
-动态工具的模型可见 Schema 快照、执行时授权重验与参数验证已由 [ITER-007](../../plan.md#iter-007)/068 交付。注册缓存不成为授权真源；新增工具继续捕获真实模型请求、覆盖启停与旧快照拒绝，并与最终上下文预算一起核验。
+动态工具的模型可见 Schema 快照须来自执行时授权重验与参数验证。注册缓存不成为授权真源；新增工具须捕获真实模型请求、覆盖启停与旧快照拒绝，并与最终上下文预算一起核验。
 
 <a id="arc-04"></a>
 
 #### 15.3.4 ARC-04：自动恢复与互动等待的连续性（历史评估）
 
-Resume 库的请求/账本覆盖和高水位已有修复；运行中审批续跑不等于跨进程恢复。默认启动未因此启用完整自动 Resume；缺账本、多工具、审批/答案重启、重复接管、一次性授权/有效期与未知结果人工处置继续见 [ITER-010](../../plan.md#iter-010) 和 [Loop 合同](agent-harness-loop.md)。
+Resume 请求、账本覆盖与高水位须满足 [Loop 合同](agent-harness-loop.md)；运行中审批续跑不等于跨进程恢复，默认启动不自动启用 Resume。缺账本、多工具、审批/答案重启、重复接管、一次性授权/有效期与未知结果人工处置须按合同阻断或人工处理。
 
 <a id="arc-05"></a>
 
 #### 15.3.5 ARC-05：流式输出需要贯通整个链路（历史评估）
 
-安全正文已按时间/字节窗口提交，SSE 已有 SQLite 分页、背压及持久终态核对，见 [ITER-057](../../plan.md#iter-057)/013。持久提交先于可见输出；慢源、慢客户端、跨进程终态、断连续传分别验证，DSH/其它 Driver 的整次响应能力不能冒充真实增量流。
+安全正文须按时间/字节窗口提交，SSE 须满足 SQLite 分页、背压及持久终态核对（见[流式协议](STREAMING_PROTOCOL.md)）。持久提交先于可见输出；慢源、慢客户端、跨进程终态与断连续传须分别验证，DSH/其它 Driver 的整次响应能力不能冒充真实增量流。
 
 <a id="arc-06"></a>
 
 #### 15.3.6 ARC-06：删除完成证明和恢复后的撤权保留（历史评估）
 
-Memory owner 的清理、独立验证、迟到写入拒绝与失败不解闸已交付；未知 owner/目标不能伪造 completed。完整来源传播、独立 deny 账本、恢复水位和旧备份撤权保留仍见 [ITER-003](../../plan.md#iter-003)/010 及 [隐私合同](DATA_PRIVACY.md)。删除成功须可重做验证，恢复包保留不能代替零召回证明。
+Memory owner 清理须独立验证、拒绝迟到写入且失败不解闸；未知 owner/目标不能伪造 completed。删除须保证完整来源传播、独立 deny 账本、恢复水位与旧备份撤权保留（见[隐私合同](DATA_PRIVACY.md)）；删除成功可重做验证，恢复包保留不能代替零召回证明。
 
 <a id="arc-07"></a>
 
 #### 15.3.7 ARC-07：消息版本变更需要一个业务工作单元（历史评估）
 
-消息版本在写者短事务中完成 CAS、旧版推进与当前指针切换，失败回滚/同版本竞争回归见 [ITER-004](../../plan.md#iter-004) / PR #258、#259。新写点须继续保持唯一当前版本，编辑/删除竞争不得复活内容；历史不一致不能按最大行号静默修补。
+消息版本须在写者短事务中完成 CAS、旧版推进与当前指针切换，失败回滚且同版本竞争不得覆盖或复活旧内容。新写点须保持唯一当前版本，编辑/删除竞争不得复活内容；历史不一致不能按最大行号静默修补。
 
 <a id="arc-08"></a>
 
 #### 15.3.8 ARC-08：检索资格与派生索引生命周期（历史评估）
 
-召回资格和迟到索引写入已加闸，向量仍以当前模型 JSON 数据做本地评分；有界 top-K 不证明生产瓶颈消失。投影失败追平、来源/模型版本、可选回填、中文 Recall@K 和 A→B→A 切换留 [ITER-012](../../plan.md#iter-012) 及 [ITER-017](../../plan.md#iter-017)；Restricted 与过期数据的权威资格在返回上下文前复验。
+召回资格与迟到索引写入须加闸；向量评分使用当前模型数据，有界 top-K 不证明生产瓶颈消失。投影失败追平、来源/模型版本、可选回填、中文 Recall@K 与 A→B→A 切换须独立评审；Restricted 与过期数据的权威资格在返回上下文前复验。
 
 <a id="arc-09"></a>
 
 #### 15.3.9 ARC-09：启动建表、Schema 迁移和索引重建分工（历史评估）
 
-启动 Schema 初始化不等于旧版本升级协议。FTS/shadow 排除、版本 journal/校验和、完整旧库升级及失败恢复留 [ITER-011](../../plan.md#iter-011)；任何业务换库遵循[停写、备份、显式范围、staging、校验、原子切换与回滚保留](../how-to/run-database-migration-drill.md)，不能恢复租户列或以简单 rename 代替恢复演练。
+启动 Schema 初始化不等于旧版本升级协议；FTS/shadow 排除、版本 journal/校验和、完整旧库升级与失败恢复须按迁移协议验证。任何业务换库遵循[停写、备份、显式范围、staging、校验、原子切换与回滚保留](../how-to/run-database-migration-drill.md)，不能恢复租户列或以简单 rename 代替恢复演练。
 
 <a id="arc-10"></a>
 
 #### 15.3.10 ARC-10：领域目录需要可执行的所有权边界（历史评估）
 
-公开 Port、插件实例生命周期、平台注入与导入守卫已有切片，见 [ITER-014](../../plan.md#iter-014)/052 及 ADR-014/021。目录分域不自动证明所有写入所有权；新增跨模块私有导入须拒绝、公开 Port 可独立 Fake 测试，产品域深层依赖继续按 [ITER-026](../../plan.md#iter-026) 收敛，其它跨模块路径由 ADR-014 的公开边界约束，不机械改为异步调用。
+公开 Port、插件实例生命周期、平台注入与导入守卫须遵守 ADR-014/021。目录分域不自动证明所有写入所有权；新增跨模块私有导入须拒绝、公开 Port 可独立 Fake 测试；跨模块路径由 ADR-014 的公开边界约束，不机械改为异步调用。
 
 <a id="arc-11"></a>
 
 #### 15.3.11 ARC-11：模型制品接收需要受限且可验证（历史评估）
 
-模型文件名/根路径/symlink、续传范围/响应及实体校验已由 [ITER-008](../../plan.md#iter-008) / PR #266 加固。可信来源摘要与仅计算摘要有区别；私有 staging 后提升、磁盘/总时限、重启一致性及下载成功/启动失败分别保持可见，不能因已认证就跳过内容验证。
+模型文件名、根路径、symlink、续传范围/响应与实体校验须按制品合同执行。可信来源摘要与仅计算摘要有区别；私有 staging 后提升、磁盘/总时限、重启一致性及下载成功/启动失败分别保持可见，不能因已认证跳过内容验证。
 
 <a id="arc-12"></a>
 
 #### 15.3.12 ARC-12：进程代际、资源准入与真实就绪（历史评估）
 
-模型进程 epoch、有界探针/日志/指标已由 [ITER-008](../../plan.md#iter-008) 交付。Provider 队列/等待/取消、真实推理就绪及全机资源竞争仍见 [ITER-013](../../plan.md#iter-013) 及 [ITER-033](../../plan.md#iter-033)；旧 child/初始化迟到不得覆盖新实例，原生阻塞是否需要隔离须用固定设备测量，不能由 HTTP 200 推定模型可用。
+模型进程须具备 epoch、有界探针、日志与指标；旧 child 或初始化迟到不得覆盖新实例。Provider 队列/等待/取消、真实推理就绪及全机资源竞争须独立验收；原生阻塞是否需要隔离须用固定设备测量，不能由 HTTP 200 推定模型可用。
 
 <a id="arc-13"></a>
 
 #### 15.3.13 ARC-13：部署主管与客户端访问边界（历史评估）
 
-open Host/Origin、Token 预检、桌面 IPC/导航与统一传输已加固，见 [ITER-069](../../plan.md#iter-069)；Page Token 仍留 [ITER-006](../../plan.md#iter-006)。完整桌面/服务主管需管理目录、凭据、版本、就绪与退出，沿 [ITER-015](../../plan.md#iter-015)；干净安装、升级、端口占用、磁盘满、异常退出及数据保留逐项验收，签名/公证和真实设备恢复单列。
+open Host/Origin、Token 预检、桌面 IPC/导航与统一传输须遵守现行认证与传输契约；Page Token 通道按 Page 资源合同执行。桌面/服务主管须管理目录、凭据、版本、就绪与退出；干净安装、升级、端口占用、磁盘满、异常退出及数据保留须逐项验收，签名/公证和真实设备恢复单列。
 
 <a id="arc-14"></a>
 
 #### 15.3.14 ARC-14：CI 必须证明冷启动和真实输入（历史评估）
 
-冻结安装、包外输入触发、插件导出恢复与原生构建依赖已由 [ITER-001](../../plan.md#iter-001)/067 及 PR #310 交付。冷检出和缓存命中均须恢复完整消费产物；真实分发端点可重现性仍属 [ITER-005](../../plan.md#iter-005)，正式安装/签名验收不由构建通过替代。
+冻结安装、包外输入触发、插件导出恢复与原生构建依赖须进入门禁。冷检出和缓存命中均须恢复完整消费产物；真实分发端点须可重现，正式安装与签名验收不由构建通过替代。
 
 <a id="foundation-review"></a>
 
@@ -841,49 +841,49 @@ open Host/Origin、Token 预检、桌面 IPC/导航与统一传输已加固，�
 
 #### 15.4.1 FND-01：Outbox 消费归属与失败恢复（历史评估）
 
-Outbox 业务消费者完成前不能被审计消费者提前确认，重复处理须幂等；已交付范围见 ARC-01/[ITER-002](../../plan.md#iter-002)。新增多订阅协议仍需明确消费归属、水位与失败重放。
+Outbox 业务消费者完成前不能被审计消费者提前确认，重复处理须幂等；新增多订阅协议须明确消费归属、水位与失败重放。
 
 #### 15.4.2 FND-02：插件升级与失败恢复（历史评估）
 
-Config/Secret 同库 CAS、owned activation 与声明包 generation 原子激活已有交付。真实分发端点的每个预检/写入/注册/切换失败与崩溃恢复、旧凭据保留、幂等重试及可重现导出继续见 [ITER-005](../../plan.md#iter-005) / ADR-028；单个数据库事务不提供文件系统跨介质原子保证。
+Config/Secret 同库 CAS、owned activation 与声明包 generation 原子激活须遵守 ADR-028。每个分发端点的预检、写入、注册、切换失败与崩溃恢复须保留旧凭据、幂等重试并可重现导出；单个数据库事务不提供文件系统跨介质原子保证。
 
 #### 15.4.3 FND-03：Page Bridge 的身份、权限与撤权（历史评估）
 
-Page Bridge 已校验 Window/source、请求身份、配置修订与生命周期，Page 文件上传/清理拒绝预存 symlink。跨端认证资源通道仍留 [ITER-006](../../plan.md#iter-006)，长期 Token 不放 URL 或插件页；主动同 OS 祖先交换不是当前静态资源边界保证。
+Page Bridge 须校验 Window/source、请求身份、配置修订与生命周期，Page 文件上传/清理须拒绝预存 symlink。跨端认证资源通道按 Page 资源合同执行，长期 Token 不放 URL 或插件页；主动同 OS 祖先交换不是静态资源边界保证。
 
 #### 15.4.4 FND-04：归档预检的资源配额（历史评估）
 
-归档统一预算、ZIP/重复路径预检及大小写文件/目录冲突拒绝已加固，见 [ITER-060](../../plan.md#iter-060)/064。所有安装入口仍须在写入前检查路径、条目数、声明与实际展开尺寸/总量、压缩比和取消，失败不能丢失旧技能或留下部分注册。
+归档安装须统一预算，并在写入前预检 ZIP/重复路径及大小写文件/目录冲突，检查路径、条目数、声明与实际展开尺寸/总量、压缩比和取消，失败不能丢失旧技能或留下部分注册。
 
 #### 15.4.5 FND-05：宿主轮询故障与停机（历史评估）
 
-Worker 已从首信号共享关闭总预算，重复信号不重置；超时/释放异常退出非零，数据库只在前序释放成功后显式关闭，见 [ITER-013](../../plan.md#iter-013) / PR #317。Agent 轮询、其它 Provider 与所有宿主写者的排空仍分别验收；同步阻塞无法由异步定时器打断，未知副作用不盲重放。
+Worker 须从首信号共享关闭总预算，重复信号不重置；超时或释放异常退出非零，数据库只在前序释放成功后显式关闭。Agent 轮询、其它 Provider 与所有宿主写者的排空须分别验收；同步阻塞无法由异步定时器打断，未知副作用不盲重放。
 
 #### 15.4.6 FND-06：SSE 的有界缓冲与持久恢复（历史评估）
 
-SSE Hub 仅唤醒，SQLite 有界分页、write/drain 背压及同一快照终态/高水位核对见 [ITER-013](../../plan.md#iter-013) / PR #316。单超大历史事件、元数据及 JSON 临时内存仍可超过页预算；全局并发与逐帧撤权未完成。断连只释放连接，客户端依持久 ID 重连去重，不取消已受理任务。
+SSE Hub 仅唤醒，须提供 SQLite 有界分页、write/drain 背压及同一快照终态/高水位核对。单超大历史事件、元数据与 JSON 临时内存须纳入资源边界；全局并发与逐帧撤权须逐项覆盖。断连只释放连接，客户端依持久 ID 重连去重，不取消已受理任务。
 
 #### 15.4.7 FND-07：会话锁回收与 SQLite 写竞争（历史评估）
 
-会话锁尾链按真实存入 Promise 回收，万 key/异常排队回归已交付。跨进程 SQLite 写竞争仍用 WAL、短事务和受控忙等待；BEGIN 不盲重试，事务不得包含外部副作用。真实 P50/P95/P99 竞争测量及调度选择留 [ITER-017](../../plan.md#iter-017)，不能据内存锁推定跨进程无竞争。
+会话锁尾链须按真实存入 Promise 回收；跨进程 SQLite 写竞争使用 WAL、短事务和受控忙等待，BEGIN 不盲重试，事务不得包含外部副作用。P50/P95/P99 竞争测量及调度选择须单独验收，不能据内存锁推定跨进程无竞争。
 
 #### 15.4.8 FND-08：完整上下文预算与保真压缩（历史评估）
 
-最终请求预算、完整工具组与“未生成摘要”的规则裁剪已具备；真实保真摘要、权威事实输入和任务完成率验收留 [ITER-032](../../plan.md#iter-032)。压缩投影不等于用户删除，原文/摘要/索引仍受删除及撤权水位约束。
+最终请求须受预算约束，完整工具组保持配对；规则裁剪须明确提示未生成摘要，不得伪称已有摘要。保真摘要、权威事实输入与任务完成率须独立验收；压缩投影不等于用户删除，原文/摘要/索引仍受删除及撤权水位约束。
 
 #### 15.4.9 FND-09：让已有观测能支持决策（历史评估）
 
-受认证 API 指标及宿主诊断已经提供有界可观测路径；应复用现有 Port，继续覆盖积压、跳过、忙等待、裁剪、审计失败及慢连接，见 [ITER-013](../../plan.md#iter-013)。指标可丢样不代表关键授权/副作用审计可吞错；诊断不输出用户正文或 Secret。
+受认证 API 指标与宿主诊断须提供有界可观测路径，复用现有 Port 覆盖积压、跳过、忙等待、裁剪、审计失败及慢连接。指标可丢样不代表关键授权/副作用审计可吞错；诊断不输出用户正文或 Secret。
 
 #### 15.4.10 FND-10：静态资产与构建缓存的产物归属（历史评估）
 
-公共/Live2D 资源保持单一源码与消费端恢复检查；关闭缓存是正确性保护。仅在冷/热/单资源基线显示值得时调整产物所有权，并证明清空消费目录后缓存可恢复、源修改能失效，见 [ITER-017](../../plan.md#iter-017)；不为表面速度扩大 SQLite 测试并发。
+公共/Live2D 资源保持单一源码与消费端恢复检查；关闭缓存是正确性保护。产物所有权调整须由基线证据支持，并证明清空消费目录后缓存可恢复、源修改能失效；不为表面速度扩大 SQLite 测试并发。
 
 <a id="audit-findings"></a>
 
-### 15.5 2026-10-08 审计的交付范围
+### 15.5 2026-10-08 审计结论与边界
 
-[PR #258](https://github.com/3yearsZhuang/Aervox-harness/pull/258) 交付 Memory owner 清理/独立验证、原子接单、动态工具取消、消息/配置 CAS、取消终态恢复、锁回收与公共资产单源。八项触发条件、局部回归和原始严重性见[审计快照](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/docs/reference/ARCHITECTURE.md#audit-findings)。完整来源传播、独立恢复账本、自动 Resume 与签名分发仍按对应现行合同及 ITER 条目验收，局部修复不能关闭全部发布门槛。
+早先审计的发现、局部修复与复验记录见[审计快照](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/docs/reference/ARCHITECTURE.md#audit-findings)；历史记录不构成当前发布声明。完整来源传播、独立恢复账本、自动 Resume 与签名分发仍按对应现行合同及[追踪基线](REQUIREMENTS_TRACEABILITY.md)验收，局部修复不能关闭全部发布门槛。
 
 <a id="AVX-EXPL-015"></a>
 <a id="product-experience"></a>
