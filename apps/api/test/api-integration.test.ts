@@ -300,6 +300,16 @@ describe("API 集成测试：用户侧域路由", () => {
     expect(unverifiable.json().judgement).toBe("unverifiable");
     expect(unverifiable.json().nextStep).toBe("await_review");
 
+    const blank = await app.inject({
+      method: "POST", url: "/v1/questions", headers,
+      payload: { prompt: "缺少参考答案", answerSpec: { answer: "  " }, knowledgeId: "ki_judge" },
+    });
+    const pending = await app.inject({
+      method: "POST", url: `/v1/questions/${blank.json().id}/attempts`, headers,
+      payload: { sessionId: "ses_judge", answer: "1" },
+    });
+    expect(pending.json()).toMatchObject({ judgement: "unverifiable", nextStep: "await_review" });
+
     const knowledge = await app.inject({ method: "GET", url: "/v1/knowledge-items/ki_judge", headers });
     expect(knowledge.json()).toMatchObject({ correctCount: 1, wrongCount: 0, correctStreak: 1, mastery: 0.1 });
   });
@@ -599,6 +609,25 @@ describe("API 集成测试：用户侧域路由", () => {
       payload: { isCorrect: true, timeZone: "America/New_York" } });
     expect(sameInput.statusCode).toBe(200);
     expect(sameInput.json().nextReview.timezoneSnapshot).toBe("America/New_York");
+  });
+
+  it("午夜跳过一小时的复习日从第一个有效瞬间开始", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-06T15:00:00Z"));
+    const learning = new SqliteLearningRepository(db);
+    const tenant = { workspaceId: "ws_it", subjectUserId: "usr_it" };
+    for (const [id, dueAt] of [
+      ["before", "2026-09-06T03:59:59.999Z"],
+      ["start", "2026-09-06T04:00:00.000Z"],
+    ] as const) {
+      await learning.createKnowledgeItem(tenant, { id, concept: id });
+      await learning.createReviewItem(tenant, { id: "ri_" + id, knowledgeId: id, dueAt });
+    }
+    const response = await app.inject({
+      method: "GET", url: "/v1/review-items/summary?timeZone=America%2FSantiago", headers,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ dueCount: 2, overdueCount: 1, dueTodayCount: 1 });
   });
 
   it("汇总接口按时区区分今日到期与逾期", async () => {

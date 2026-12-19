@@ -22,6 +22,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@3yearsz/stream": "file:../../vendor/3yearsz-stream-0.1.0.tgz",
     "@aervox/contracts": "workspace:*"
   },
   "peerDependencies": {

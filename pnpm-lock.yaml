@@ -430,6 +430,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -446,6 +449,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@3yearsz/time':
+        specifier: file:../../vendor/3yearsz-time-0.1.0.tgz
+        version: file:vendor/3yearsz-time-0.1.0.tgz
       '@asteasolutions/zod-to-openapi':
         specifier: 9.1.0
         version: 9.1.0(zod@4.6.7)
@@ -483,6 +489,12 @@ importers:
 
   packages/host-agent:
     dependencies:
+      '@3yearsz/ai':
+        specifier: file:../../vendor/3yearsz-ai-0.1.0.tgz
+        version: file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/core':
         specifier: workspace:*
         version: link:../core
@@ -514,6 +526,15 @@ importers:
 
   packages/host-runtime:
     dependencies:
+      '@3yearsz/ai':
+        specifier: file:../../vendor/3yearsz-ai-0.1.0.tgz
+        version: file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)
+      '@3yearsz/content':
+        specifier: file:../../vendor/3yearsz-content-0.1.0.tgz
+        version: file:vendor/3yearsz-content-0.1.0.tgz
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/config':
         specifier: workspace:*
         version: link:../config
@@ -604,7 +625,14 @@ importers:
 
   packages/observability: {}
 
-  packages/practice-review: {}
+  packages/practice-review:
+    dependencies:
+      '@3yearsz/answer':
+        specifier: file:../../vendor/3yearsz-answer-0.1.0.tgz
+        version: file:vendor/3yearsz-answer-0.1.0.tgz
+      '@3yearsz/time':
+        specifier: file:../../vendor/3yearsz-time-0.1.0.tgz
+        version: file:vendor/3yearsz-time-0.1.0.tgz
 
   packages/process-coordination:
     devDependencies:
@@ -958,6 +986,28 @@ importers:
         version: 0.12.1(tree-sitter@0.22.4)(web-tree-sitter@0.24.7)(zod@4.6.7)
 
 packages:
+
+  '@3yearsz/ai@file:vendor/3yearsz-ai-0.1.0.tgz':
+    resolution: {integrity: sha512-RlnQDG3g1x894+c8HlQETgkEHLLoW4EmQtaOs6hn6o1Bsz5fMbyjG4l3f6AiB2KWvLMY9ec+BfB1WhykkqUQcg==, tarball: file:vendor/3yearsz-ai-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      '@3yearsz/stream': 0.1.0
+
+  '@3yearsz/answer@file:vendor/3yearsz-answer-0.1.0.tgz':
+    resolution: {integrity: sha512-Oa+LwErvMZBh7NHRJZnjZmCcCnt7UcgFbqu07qJZToDtHCrVwEKTAXfjfEmqPz+PS7M5etPVMYPS//cp/AWlCg==, tarball: file:vendor/3yearsz-answer-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/content@file:vendor/3yearsz-content-0.1.0.tgz':
+    resolution: {integrity: sha512-cC1O5V0X9CebHiaM9XM8eNevBM6AZCMSW5tKjWquIJDDBvTL33VwAuWK/N71V1GwNIxuhvW8ryS2o3bj6fuKgg==, tarball: file:vendor/3yearsz-content-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz':
+    resolution: {integrity: sha512-ypKo1gSkhlnBNes94q1brZ59gUTASkJsLQ0oSkK2r7PQTiu9bAk3YQPGjxTJ7IPnyISsk7Pe5XAxMVXc6SGjEA==, tarball: file:vendor/3yearsz-stream-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/time@file:vendor/3yearsz-time-0.1.0.tgz':
+    resolution: {integrity: sha512-0wFuMEZcshCWgSsoBs6+LBsf+Oc5CjrqIXs5OgCSK+KSNYR48eQxNERD2Crm8kH0Ta+bjjnSPT1fD0T9M9pGug==, tarball: file:vendor/3yearsz-time-0.1.0.tgz}
+    version: 0.1.0
 
   '@anthropic-ai/sdk@0.27.3':
     resolution: {integrity: sha512-IjLt0gd3L4jlOfilxVXTifn42FnVffMgDC04RJK1KDZpmkBWLv0XC92MVVmkxrFZNS/7l3xWgP/I3nqtX1sQHw==}
@@ -1749,6 +1799,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@js-temporal/polyfill@0.5.1':
+    resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
+    engines: {node: '>=12'}
 
   '@langchain/classic@1.0.53':
     resolution: {integrity: sha512-KPk1Liu5GqmfgDnslvlGxSg6uRTJWjjUAHeP13vzTjgBgr+37/XTkhWFUCquM4JEs2+tyAkSepASML+7lUiJTw==}
@@ -4173,6 +4227,9 @@ packages:
     resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
     hasBin: true
 
+  jsbi@4.3.2:
+    resolution: {integrity: sha512-9fqMSQbhJykSeii05nxKl4m6Eqn2P6rOlYiS+C5Dr/HPIU/7yZxu5qzbs40tgaFORiw2Amd0mirjxatXYMkIew==}
+
   jsesc@3.1.0:
     resolution: {integrity: sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==}
     engines: {node: '>=6'}
@@ -5564,6 +5621,22 @@ packages:
 
 snapshots:
 
+  '@3yearsz/ai@file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)':
+    dependencies:
+      '@3yearsz/stream': file:vendor/3yearsz-stream-0.1.0.tgz
+
+  '@3yearsz/answer@file:vendor/3yearsz-answer-0.1.0.tgz': {}
+
+  '@3yearsz/content@file:vendor/3yearsz-content-0.1.0.tgz':
+    dependencies:
+      yaml: 2.9.1
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz': {}
+
+  '@3yearsz/time@file:vendor/3yearsz-time-0.1.0.tgz':
+    dependencies:
+      '@js-temporal/polyfill': 0.5.1
+
   '@anthropic-ai/sdk@0.27.3':
     dependencies:
       '@types/node': 18.19.130
@@ -6321,6 +6394,10 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@js-temporal/polyfill@0.5.1':
+    dependencies:
+      jsbi: 4.3.2
 
   '@langchain/classic@1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(undici@6.29.1)(ws@8.23.1)':
     dependencies:
@@ -8446,6 +8523,8 @@ snapshots:
   js-yaml@5.5.0:
     dependencies:
       argparse: 3.0.3
+
+  jsbi@4.3.2: {}
 
   jsesc@3.1.0: {}
 

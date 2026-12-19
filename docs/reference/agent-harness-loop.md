@@ -295,6 +295,8 @@ interface LoopDriverPort {
 
 Loop 必须在调用前固化 Provider、model、PromptVersion、ContextManifest、Tool schema、reasoning 配置和预算。一次重试创建新的 ModelRun，但仍属于同一 AgentStep；只有尚未持久化用户可见片段且没有工具副作用时才允许自动重试。
 
+OpenAI 兼容的流由 [配置入口](../../packages/host-runtime/src/modules/ecosystem/llm/provider-config.ts) 和 [原生配置](../../packages/host-agent/src/profile.ts) 注入 `@3yearsz/ai` 的 `createChatDecoder`。每次请求独立解码多行 SSE。Core 控制空闲超时、总字节数、工具参数和结束原因。单独使用 Core 时可省略注入，沿用内置单行解析。回归见[宿主测试](../../packages/host-runtime/test/openai-provider.test.ts)。
+
 同一执行循环的 assistant 历史保留完整 `toolCalls`（ID、名称、参数）及该步骤的 `reasoning`，兼容 Provider 映射为 `tool_calls` / `reasoning_content`，与后续 tool 结果逐项配对。推理内容由历史持有，不在 Provider 实例跨请求共享；旧历史缺少参数时不虚构参数。跨进程恢复仍须独立验证历史保真，研究执行器暂不支持断点续跑；协议回归见 [Provider 测试](../../packages/core/test/openai-compat-provider.test.ts)。
 
 Provider chunk 先进入有界 assembler，不得直接写 HTTP、日志或 Message。文本、结构化输出、tool-call、usage 和 finish reason 必须被规范化为 Aervox 类型。

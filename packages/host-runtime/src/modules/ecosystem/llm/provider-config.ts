@@ -1,3 +1,4 @@
+import { createChatDecoder } from "@3yearsz/ai";
 import { isLiteralLoopbackUrl, type LLMConfigResponse } from "@aervox/contracts";
 import { defaultModelProviderRegistry, type ModelProviderPort, type ModelProviderRegistryPort } from "@aervox/core";
 
@@ -40,6 +41,7 @@ export function createConfiguredModelProvider(
   const temperature = config.temperature ?? 0.7;
   if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error("llm_invalid_config: temperature");
   return registry.createProvider(config.providerType, {
+    createChatDecoder,
     baseUrl: config.baseUrl, apiKey: config.apiKey, modelId: config.modelId,
     temperature, maxTokens: effectiveMaxTokens,
     ...(contextWindow === undefined ? {} : { contextWindowTokens: contextWindow }),

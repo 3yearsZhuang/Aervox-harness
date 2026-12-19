@@ -18,7 +18,7 @@ import type {
 import type { ProactiveDesktopBridge } from '@aervox/contracts/proactive';
 import { TurnStreamProjector } from './projector.js';
 import { AervoxHttpError } from './http-error.js';
-import { parseSseData } from './sse.js';
+import { createSseDecoder } from '@3yearsz/stream';
 
 export interface TurnCallbacks {
   /** Identity from an accepted, ordered stream event; shared by HTTP and IPC. */
@@ -334,21 +334,14 @@ export function createFetchTransport(apiBase: string, config: FetchTransportOpti
       if (!response.body) throw new AervoxHttpError(response.status, 'SSE');
       reader = response.body.getReader();
       combined.throwIfAborted();
-      const decoder = new TextDecoder();
-      let buffer = '';
+      const decoder = createSseDecoder();
       for (;;) {
         const chunk = await reader.read();
         combined.throwIfAborted();
         if (chunk.done) return;
         arm();
-        buffer = (buffer + decoder.decode(chunk.value, { stream: true })).replace(/\r\n/g, '\n');
-        const frames = buffer.split('\n\n');
-        buffer = frames.pop() ?? '';
-        if (new TextEncoder().encode(buffer).byteLength > 1_048_576) throw new Error('sse_event_too_large');
-        for (const frame of frames) {
+        for (const { data } of decoder.push(chunk.value)) {
           combined.throwIfAborted();
-          if (new TextEncoder().encode(frame).byteLength > 1_048_576) throw new Error('sse_event_too_large');
-          const data = parseSseData(frame);
           if (!data) { callbacks.onHeartbeat?.(); continue; }
           let value: unknown;
           try { value = JSON.parse(data); } catch { continue; }
@@ -459,8 +452,7 @@ export function createFetchTransport(apiBase: string, config: FetchTransportOpti
       const reader = res.body.getReader();
       const cancelReader = () => { void reader.cancel().catch(() => undefined); };
       signal?.addEventListener('abort', cancelReader, { once: true });
-      const decoder = new TextDecoder();
-      let buffer = '';
+      const decoder = createSseDecoder();
       try {
         signal?.throwIfAborted();
         for (;;) {
@@ -469,13 +461,8 @@ export function createFetchTransport(apiBase: string, config: FetchTransportOpti
           signal?.throwIfAborted();
           if (chunk.done) break;
           armIdleTimer?.();
-          buffer = (buffer + decoder.decode(chunk.value, { stream: true })).replace(/\r\n/g, '\n');
-          const blocks = buffer.split('\n\n');
-          buffer = blocks.pop() ?? '';
-          if (new TextEncoder().encode(buffer).byteLength > 1_048_576) throw new Error('sse_event_too_large');
-          for (const block of blocks) {
-            if (new TextEncoder().encode(block).byteLength > 1_048_576) throw new Error('sse_event_too_large');
-            const data = parseSseData(block);
+          for (const { data } of decoder.push(chunk.value)) {
+            signal?.throwIfAborted();
             if (!data) { callbacks.onHeartbeat?.(); continue; }
             let event: TurnStreamEvent;
             try { event = JSON.parse(data) as TurnStreamEvent; } catch { continue; }

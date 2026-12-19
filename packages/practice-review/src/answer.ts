@@ -1,3 +1,5 @@
+import { judgeText } from "@3yearsz/answer";
+import { dayBounds } from "@3yearsz/time/bounds";
 import type { KnowledgeItem, ReviewItem } from "./types.js";
 
 export function updateAfterAnswer(item: KnowledgeItem, isCorrect: boolean): void {
@@ -91,21 +93,7 @@ function zonedDateTimeToUtc(target: DateTimeParts, timeZone: string): Date {
 }
 
 export function getLocalDayBounds(now: Date, timeZone: string): { start: Date; end: Date } {
-  const local = zonedParts(now, timeZone);
-  const startParts: DateTimeParts = { ...local, hour: 0, minute: 0, second: 0 };
-  const nextCalendar = new Date(Date.UTC(local.year, local.month - 1, local.day + 1));
-  const endParts: DateTimeParts = {
-    year: nextCalendar.getUTCFullYear(),
-    month: nextCalendar.getUTCMonth() + 1,
-    day: nextCalendar.getUTCDate(),
-    hour: 0,
-    minute: 0,
-    second: 0,
-  };
-  return {
-    start: zonedDateTimeToUtc(startParts, timeZone),
-    end: zonedDateTimeToUtc(endParts, timeZone),
-  };
+  return dayBounds(now, timeZone);
 }
 
 function addCalendarDays(now: Date, intervalDays: number, timeZone: string): Date {
@@ -201,8 +189,7 @@ export type AnswerJudgement = "correct" | "incorrect" | "partial" | "unverifiabl
 /** Shared answer judgement: trim/case-insensitive equality against the stored
  * spec answer; anything shape-incompatible is honestly unverifiable. */
 export function judgeAnswer(answerSpec: unknown, answer: string): AnswerJudgement {
-  if (!answerSpec || typeof answerSpec !== "object" || !("answer" in answerSpec)
-    || typeof (answerSpec as { answer?: unknown }).answer !== "string") return "unverifiable";
-  return answer.trim().toLocaleLowerCase() === (answerSpec as { answer: string }).answer.trim().toLocaleLowerCase()
-    ? "correct" : "incorrect";
+  const expected = answerSpec && typeof answerSpec === "object" && "answer" in answerSpec
+    ? answerSpec.answer : undefined;
+  return judgeText(expected, answer, { mode: "strict" });
 }

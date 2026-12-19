@@ -13,79 +13,22 @@
  * 的边界会随时区参数与进程时区不一致而漂移；这一点由 CI 的 UTC runner 暴露过。
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { dateLabel } from "@3yearsz/time";
+import { dayBounds } from "@3yearsz/time/bounds";
 
-/** 日历日标签 `YYYY-MM-DD`。en-CA 的日期格式恰好是 ISO 顺序，避免手工拼装。 */
-export function calendarDateLabel(now: Date = new Date(), timeZone?: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    ...(timeZone === undefined ? {} : { timeZone }),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+function localZone(): string {
+  return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/**
- * 某个瞬间在目标时区的 UTC 偏移（毫秒，东正西负）。
- *
- * 用 `Intl` 的 parts 反算，避免依赖 `Date.prototype.getTimezoneOffset()`（那只有
- * 进程本地时区）。对截断到整分钟的时刻做一次迭代即可收敛，DST 亦然。
- */
-function zoneOffsetMs(instant: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(instant);
-  const value = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(parts.find((part) => part.type === type)?.value);
-  const asUtc = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
-  // 整秒对齐，消除毫秒误差；结果即该时刻相对 UTC 的偏移。
-  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+export function calendarDateLabel(now: Date = new Date(), timeZone = localZone()): string {
+  return dateLabel(now, timeZone);
 }
 
-/** 把“目标时区的墙钟时间”换算为 UTC 瞬间。 */
-function zonedWallClockToUtc(
-  year: number, month: number, day: number, timeZone: string,
-): Date {
-  // 以 UTC 解释同一组墙钟数字作为初值，再用实际偏移修正；两次迭代足以覆盖 DST 跳变。
-  let instant = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const offset = zoneOffsetMs(new Date(instant), timeZone);
-    const corrected = Date.UTC(year, month - 1, day, 0, 0, 0, 0) - offset;
-    if (corrected === instant) break;
-    instant = corrected;
-  }
-  return new Date(instant);
-}
-
-/**
- * 指定日历日的边界：目标时区的零点到次日零点，按 UTC ISO 返回。
- *
- * 返回值用于与 `toISOString()` 存储的时间戳做字符串/时间比较。不得用
- * 「`${label}T00:00:00.000Z`」近似：那是 UTC 零点，在东半球等于本地 08:00。
- */
+/** Local day as a half-open UTC interval compatible with stored ISO timestamps. */
 export function calendarDayRange(
   now: Date = new Date(),
-  timeZone?: string,
+  timeZone = localZone(),
 ): { label: string; startIso: string; endIso: string } {
-  const label = calendarDateLabel(now, timeZone);
-  const [year, month, day] = label.split("-").map(Number) as [number, number, number];
-  if (timeZone === undefined) {
-    // 进程本地时区：`new Date(y, m, d)` 正是本地零点，直接换算最省事。
-    const start = new Date(year, month - 1, day, 0, 0, 0, 0);
-    const end = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
-    return { label, startIso: start.toISOString(), endIso: end.toISOString() };
-  }
-  const start = zonedWallClockToUtc(year, month, day, timeZone);
-  const next = new Date(Date.UTC(year, month - 1, day) + DAY_MS);
-  const end = zonedWallClockToUtc(
-    next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), timeZone,
-  );
-  return { label, startIso: start.toISOString(), endIso: end.toISOString() };
+  const { start, end } = dayBounds(now, timeZone);
+  return { label: dateLabel(now, timeZone), startIso: start.toISOString(), endIso: end.toISOString() };
 }

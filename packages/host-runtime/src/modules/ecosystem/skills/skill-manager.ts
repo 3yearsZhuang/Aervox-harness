@@ -1,3 +1,4 @@
+import { readFrontmatter } from "@3yearsz/content";
 import { pluginSkillDirectoryName, pluginSkillNameFromDirectoryName } from "@aervox/contracts";
 /**
  * Aervox｜思隅 @aervox/api — Skill 管理服务（CAP-020）
@@ -56,33 +57,11 @@ function isValidSkillName(name: string): boolean {
 }
 export { isValidSkillName };
 
-/** 解析 SKILL.md YAML frontmatter 的 name/description（扁平 key: value，避免引入 YAML 依赖） */
+/** Only the host's registration fields can cross this boundary. */
 export function parseFrontmatter(text: string): { name?: string; description: string } {
-  if (!text.startsWith("---")) return { description: "" };
-  const lines = text.split(/\r?\n/);
-  if ((lines[0] ?? "").trim() !== "---") return { description: "" };
-
-  let end = -1;
-  for (let i = 1; i < lines.length; i += 1) {
-    if ((lines[i] ?? "").trim() === "---") {
-      end = i;
-      break;
-    }
-  }
-  if (end < 0) return { description: "" };
-
-  const result: { name?: string; description: string } = { description: "" };
-  for (const line of lines.slice(1, end)) {
-    const idx = line.indexOf(":");
-    if (idx < 0) continue;
-    const key = line.slice(0, idx).trim().toLowerCase();
-    if (key !== "name" && key !== "description") continue;
-    const value = line.slice(idx + 1).trim().replace(/^["']|["']$/g, "").trim();
-    if (!value) continue;
-    if (key === "name") result.name = value;
-    else result.description = value;
-  }
-  return result;
+  const { scalar } = readFrontmatter(text);
+  const name = scalar("name")?.trim();
+  return { ...(name ? { name } : {}), description: scalar("description")?.trim() ?? "" };
 }
 
 export class SkillManager {

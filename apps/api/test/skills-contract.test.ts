@@ -34,6 +34,18 @@ describe('ITER-064 basic skill HTTP contracts', () => {
     await rm(skillsRoot, { recursive: true, force: true });
   });
 
+  it('imports folded metadata without letting nested fields replace the skill description', async () => {
+    const payload = { name: 'notes', zipBase64: archive('>-\n  local\n  notes\nextra:\n  description: nested') };
+    const result = await built.app.inject({ method: 'POST', url: '/v1/skills', headers, payload });
+    expect(result.json().installed[0]).toMatchObject({ name: 'notes', description: 'local notes' });
+    await built.app.close();
+    built = await buildApp({ db: database.db, client: database.client, skillsRoot,
+      builtinPluginsSourceRoot: path.join(skillsRoot, 'builtin'), auth: { mode: 'token', token } });
+    const list = await built.app.inject({ method: 'GET', url: '/v1/skills', headers });
+    expect(list.statusCode).toBe(200);
+    expect(list.body).toContain('local notes');
+  });
+
   it('requires the host token on every basic endpoint before any request or filesystem work', async () => {
     const install = vi.spyOn(SkillManager.prototype, 'installFromZip');
     for (const endpoint of Object.values(skillsApi)) {
