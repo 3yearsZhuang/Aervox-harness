@@ -10,6 +10,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@3yearsz/ai": "file:../../vendor/3yearsz-ai-0.1.0.tgz",
+    "@3yearsz/stream": "file:../../vendor/3yearsz-stream-0.1.0.tgz",
+    "@3yearsz/content": "file:../../vendor/3yearsz-content-0.1.0.tgz",
     "@aervox/native-runtime": "workspace:*",
     "@aervox/core": "workspace:*",
     "@aervox/config": "workspace:*",

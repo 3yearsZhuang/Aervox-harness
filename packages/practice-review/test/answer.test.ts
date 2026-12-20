@@ -228,3 +228,15 @@ describe("judgeAnswer", () => {
     expect(judgeAnswer({ answer: 42 }, "42")).toBe("unverifiable");
   });
 });
+
+it("午夜跳变时以当地最早存在的时刻划分复习日", () => {
+  const { start, end } = getLocalDayBounds(new Date("2026-09-06T15:00:00Z"), "America/Santiago");
+  expect(start.toISOString()).toBe("2026-09-06T04:00:00.000Z");
+  expect(end.toISOString()).toBe("2026-09-07T03:00:00.000Z");
+});
+
+it("空白参考答案无法判定，不把空答案视为答对", () => {
+  expect(judgeAnswer({ answer: " " }, "")).toBe("unverifiable");
+  expect(judgeAnswer({ answer: " " }, "x")).toBe("unverifiable");
+  expect(judgeAnswer({ answer: "B" }, "我选B")).toBe("incorrect");
+});

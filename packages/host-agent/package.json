@@ -21,6 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@3yearsz/ai": "file:../../vendor/3yearsz-ai-0.1.0.tgz",
+    "@3yearsz/stream": "file:../../vendor/3yearsz-stream-0.1.0.tgz",
     "@aervox/core": "workspace:*",
     "@aervox/observability": "workspace:*",
     "@aervox/repositories": "workspace:*",

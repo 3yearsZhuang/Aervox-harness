@@ -5,5 +5,5 @@
     "outDir": "dist",
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["src/transport.ts", "src/projector.ts"]
+  "include": ["src/transport.ts", "src/projector.ts", "src/sse.ts"]
 }

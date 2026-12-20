@@ -5,7 +5,12 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  vite@7.3.6: 7.3.7
+  vite@7.3.6: 7.3.8
+  vite@7.3.7: 7.3.8
+  semver@5.7.2: 5.7.3
+  semver@6.3.1: 6.3.2
+  semver@7.7.4: 7.8.6
+  semver@7.8.5: 7.8.6
   fast-uri@3.1.5: 3.1.9
   fast-uri@3.1.8: 3.1.9
   fast-uri@4.2.2: 4.2.3
@@ -91,7 +96,7 @@ importers:
         version: 8.18.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
-        version: 6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))
+        version: 6.0.8(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))
       '@vue/test-utils':
         specifier: ^2.5.0
         version: 2.5.0(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@7.0.2))
@@ -124,7 +129,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
+        version: 4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
 
   apps/api:
     dependencies:
@@ -240,13 +245,13 @@ importers:
         version: 22.20.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
-        version: 6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
+        version: 6.0.8(vite@6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
       electron:
         specifier: ^43.8.1
         version: 43.8.3(supports-color@7.2.0)
       electron-vite:
         specifier: ^3.1.0
-        version: 3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
+        version: 3.1.0(supports-color@7.2.0)(vite@6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       element-plus:
         specifier: ^2.11.5
         version: 2.14.5(vue@3.5.43(typescript@5.9.3))
@@ -260,8 +265,8 @@ importers:
         specifier: ^5.8.3
         version: 5.9.3
       vite:
-        specifier: 6.4.5
-        version: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+        specifier: 6.4.6
+        version: 6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue:
         specifier: ^3.5.43
         version: 3.5.43(typescript@5.9.3)
@@ -371,13 +376,13 @@ importers:
         version: 22.20.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
-        version: 6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
+        version: 6.0.8(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
       vite:
-        specifier: 7.3.7
-        version: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+        specifier: 7.3.8
+        version: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue-tsc:
         specifier: ^2.2.12
         version: 2.2.12(typescript@5.9.3)
@@ -430,6 +435,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -446,6 +454,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@3yearsz/time':
+        specifier: file:../../vendor/3yearsz-time-0.1.0.tgz
+        version: file:vendor/3yearsz-time-0.1.0.tgz
       '@asteasolutions/zod-to-openapi':
         specifier: 9.1.0
         version: 9.1.0(zod@4.6.7)
@@ -469,7 +480,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
+        version: 4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
 
   packages/diary:
     dependencies:
@@ -483,6 +494,12 @@ importers:
 
   packages/host-agent:
     dependencies:
+      '@3yearsz/ai':
+        specifier: file:../../vendor/3yearsz-ai-0.1.0.tgz
+        version: file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/core':
         specifier: workspace:*
         version: link:../core
@@ -514,6 +531,15 @@ importers:
 
   packages/host-runtime:
     dependencies:
+      '@3yearsz/ai':
+        specifier: file:../../vendor/3yearsz-ai-0.1.0.tgz
+        version: file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)
+      '@3yearsz/content':
+        specifier: file:../../vendor/3yearsz-content-0.1.0.tgz
+        version: file:vendor/3yearsz-content-0.1.0.tgz
+      '@3yearsz/stream':
+        specifier: file:../../vendor/3yearsz-stream-0.1.0.tgz
+        version: file:vendor/3yearsz-stream-0.1.0.tgz
       '@aervox/config':
         specifier: workspace:*
         version: link:../config
@@ -604,7 +630,14 @@ importers:
 
   packages/observability: {}
 
-  packages/practice-review: {}
+  packages/practice-review:
+    dependencies:
+      '@3yearsz/answer':
+        specifier: file:../../vendor/3yearsz-answer-0.1.0.tgz
+        version: file:vendor/3yearsz-answer-0.1.0.tgz
+      '@3yearsz/time':
+        specifier: file:../../vendor/3yearsz-time-0.1.0.tgz
+        version: file:vendor/3yearsz-time-0.1.0.tgz
 
   packages/process-coordination:
     devDependencies:
@@ -958,6 +991,28 @@ importers:
         version: 0.12.1(tree-sitter@0.22.4)(web-tree-sitter@0.24.7)(zod@4.6.7)
 
 packages:
+
+  '@3yearsz/ai@file:vendor/3yearsz-ai-0.1.0.tgz':
+    resolution: {integrity: sha512-RlnQDG3g1x894+c8HlQETgkEHLLoW4EmQtaOs6hn6o1Bsz5fMbyjG4l3f6AiB2KWvLMY9ec+BfB1WhykkqUQcg==, tarball: file:vendor/3yearsz-ai-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      '@3yearsz/stream': 0.1.0
+
+  '@3yearsz/answer@file:vendor/3yearsz-answer-0.1.0.tgz':
+    resolution: {integrity: sha512-Oa+LwErvMZBh7NHRJZnjZmCcCnt7UcgFbqu07qJZToDtHCrVwEKTAXfjfEmqPz+PS7M5etPVMYPS//cp/AWlCg==, tarball: file:vendor/3yearsz-answer-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/content@file:vendor/3yearsz-content-0.1.0.tgz':
+    resolution: {integrity: sha512-cC1O5V0X9CebHiaM9XM8eNevBM6AZCMSW5tKjWquIJDDBvTL33VwAuWK/N71V1GwNIxuhvW8ryS2o3bj6fuKgg==, tarball: file:vendor/3yearsz-content-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz':
+    resolution: {integrity: sha512-ypKo1gSkhlnBNes94q1brZ59gUTASkJsLQ0oSkK2r7PQTiu9bAk3YQPGjxTJ7IPnyISsk7Pe5XAxMVXc6SGjEA==, tarball: file:vendor/3yearsz-stream-0.1.0.tgz}
+    version: 0.1.0
+
+  '@3yearsz/time@file:vendor/3yearsz-time-0.1.0.tgz':
+    resolution: {integrity: sha512-0wFuMEZcshCWgSsoBs6+LBsf+Oc5CjrqIXs5OgCSK+KSNYR48eQxNERD2Crm8kH0Ta+bjjnSPT1fD0T9M9pGug==, tarball: file:vendor/3yearsz-time-0.1.0.tgz}
+    version: 0.1.0
 
   '@anthropic-ai/sdk@0.27.3':
     resolution: {integrity: sha512-IjLt0gd3L4jlOfilxVXTifn42FnVffMgDC04RJK1KDZpmkBWLv0XC92MVVmkxrFZNS/7l3xWgP/I3nqtX1sQHw==}
@@ -1749,6 +1804,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@js-temporal/polyfill@0.5.1':
+    resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
+    engines: {node: '>=12'}
 
   '@langchain/classic@1.0.53':
     resolution: {integrity: sha512-KPk1Liu5GqmfgDnslvlGxSg6uRTJWjjUAHeP13vzTjgBgr+37/XTkhWFUCquM4JEs2+tyAkSepASML+7lUiJTw==}
@@ -2995,7 +3054,7 @@ packages:
     resolution: {integrity: sha512-0ZjgOg7oO6farnNGup7yvoM/YXZV84OZxHAwtflItNa/6zzQyVb5LNxyea3FEKEX2XlagIKzrlH7wwxkKgtiew==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      vite: 7.3.7
+      vite: 7.3.8
       vue: ^3.2.25
 
   '@vitest/expect@4.1.12':
@@ -3005,7 +3064,7 @@ packages:
     resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
     peerDependencies:
       msw: ^2.4.9
-      vite: 7.3.7
+      vite: 7.3.8
     peerDependenciesMeta:
       msw:
         optional: true
@@ -4173,6 +4232,9 @@ packages:
     resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
     hasBin: true
 
+  jsbi@4.3.2:
+    resolution: {integrity: sha512-9fqMSQbhJykSeii05nxKl4m6Eqn2P6rOlYiS+C5Dr/HPIU/7yZxu5qzbs40tgaFORiw2Amd0mirjxatXYMkIew==}
+
   jsesc@3.1.0:
     resolution: {integrity: sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==}
     engines: {node: '>=6'}
@@ -4904,21 +4966,16 @@ packages:
   semver-compare@1.0.0:
     resolution: {integrity: sha512-YM3/ITh2MJ5MtzaM429anh+x2jiLVjqILF4m4oyQB18W7Ggea7BfqdH/wGMK7dDiMghv/6WG7znWMwUDzJiXow==}
 
-  semver@5.7.2:
-    resolution: {integrity: sha512-cBznnQ9KjJqU67B52RMC65CMarK2600WFnbkcaiwWq3xy/5haFJlshgnpjovMVJ+Hff49d8GEn0b87C5pDQ10g==}
+  semver@5.7.3:
+    resolution: {integrity: sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==}
     hasBin: true
 
-  semver@6.3.1:
-    resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
+  semver@6.3.2:
+    resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
-  semver@7.7.4:
-    resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
-    engines: {node: '>=10'}
-    hasBin: true
-
-  semver@7.8.5:
-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -5274,8 +5331,8 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -5314,8 +5371,8 @@ packages:
       yaml:
         optional: true
 
-  vite@7.3.7:
-    resolution: {integrity: sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==}
+  vite@7.3.8:
+    resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -5370,7 +5427,7 @@ packages:
       '@vitest/ui': 4.1.12
       happy-dom: '*'
       jsdom: '*'
-      vite: 7.3.7
+      vite: 7.3.8
     peerDependenciesMeta:
       '@edge-runtime/vm':
         optional: true
@@ -5564,6 +5621,22 @@ packages:
 
 snapshots:
 
+  '@3yearsz/ai@file:vendor/3yearsz-ai-0.1.0.tgz(@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz)':
+    dependencies:
+      '@3yearsz/stream': file:vendor/3yearsz-stream-0.1.0.tgz
+
+  '@3yearsz/answer@file:vendor/3yearsz-answer-0.1.0.tgz': {}
+
+  '@3yearsz/content@file:vendor/3yearsz-content-0.1.0.tgz':
+    dependencies:
+      yaml: 2.9.1
+
+  '@3yearsz/stream@file:vendor/3yearsz-stream-0.1.0.tgz': {}
+
+  '@3yearsz/time@file:vendor/3yearsz-time-0.1.0.tgz':
+    dependencies:
+      '@js-temporal/polyfill': 0.5.1
+
   '@anthropic-ai/sdk@0.27.3':
     dependencies:
       '@types/node': 18.19.130
@@ -5622,7 +5695,7 @@ snapshots:
       debug: 4.4.3(supports-color@7.2.0)
       gensync: 1.0.0-beta.2
       json5: 2.2.3
-      semver: 6.3.1
+      semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
 
@@ -5640,7 +5713,7 @@ snapshots:
       '@babel/helper-validator-option': 7.29.7
       browserslist: 4.28.8
       lru-cache: 5.1.1
-      semver: 6.3.1
+      semver: 6.3.2
 
   '@babel/helper-globals@7.29.7': {}
 
@@ -5767,7 +5840,7 @@ snapshots:
       plist: 3.1.1
       prompts: 2.4.2
       rimraf: 6.1.3
-      semver: 7.8.5
+      semver: 7.8.6
       tar: 8.1.8
       tslib: 2.8.1
       xcode: 4.0.0
@@ -5805,7 +5878,7 @@ snapshots:
       fs-extra: 8.1.0
       got: 11.8.6
       progress: 2.0.3
-      semver: 6.3.1
+      semver: 6.3.2
       sumchecker: 3.0.1(supports-color@7.2.0)
     optionalDependencies:
       global-agent: 3.0.0
@@ -5818,7 +5891,7 @@ snapshots:
       env-paths: 3.0.0
       graceful-fs: 4.2.11
       progress: 2.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       sumchecker: 3.0.1(supports-color@7.2.0)
     optionalDependencies:
       undici: 7.30.1
@@ -6321,6 +6394,10 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@js-temporal/polyfill@0.5.1':
+    dependencies:
+      jsbi: 4.3.2
 
   '@langchain/classic@1.0.53(@langchain/core@1.2.18(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(openai@7.35.0(undici@6.29.1)(ws@8.23.1)(zod@4.6.7))(undici@6.29.1)(ws@8.23.1)':
     dependencies:
@@ -7123,22 +7200,22 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-vue@6.0.8(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@5.9.3)
 
-  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@5.9.3)
 
-  '@vitejs/plugin-vue@6.0.8(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))':
+  '@vitejs/plugin-vue@6.0.8(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       vue: 3.5.43(typescript@7.0.2)
 
   '@vitest/expect@4.1.12':
@@ -7150,21 +7227,21 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -7451,7 +7528,7 @@ snapshots:
       plist: 3.1.0
       proper-lockfile: 4.1.2
       resedit: 1.7.2
-      semver: 7.7.4
+      semver: 7.8.6
       tar: 8.1.8
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
@@ -7826,7 +7903,7 @@ snapshots:
       '@one-ini/wasm': 0.2.1
       commander: 14.0.3
       minimatch: 10.2.6(patch_hash=7fa89bc8ddebb8acd57f1c22416ca512e3c24e70ced4feb2fcd8042c1aa33218)
-      semver: 7.8.5
+      semver: 7.8.6
 
   ejs@3.1.10:
     dependencies:
@@ -7873,7 +7950,7 @@ snapshots:
 
   electron-to-chromium@1.5.412: {}
 
-  electron-vite@3.1.0(supports-color@7.2.0)(vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
+  electron-vite@3.1.0(supports-color@7.2.0)(vite@6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@7.2.0)
       '@babel/plugin-transform-arrow-functions': 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))
@@ -7881,7 +7958,7 @@ snapshots:
       esbuild: 0.25.12
       magic-string: 0.30.17
       picocolors: 1.1.1
-      vite: 6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -8081,7 +8158,7 @@ snapshots:
       process-warning: 5.1.0
       rfdc: 1.4.1
       secure-json-parse: 4.1.0
-      semver: 7.8.5
+      semver: 7.8.6
       toad-cache: 3.7.4
 
   fastq@1.20.1:
@@ -8239,7 +8316,7 @@ snapshots:
       es6-error: 4.1.1
       matcher: 3.0.0
       roarr: 2.15.4
-      semver: 7.8.5
+      semver: 7.8.6
       serialize-error: 7.0.1
     optional: true
 
@@ -8447,6 +8524,8 @@ snapshots:
     dependencies:
       argparse: 3.0.3
 
+  jsbi@4.3.2: {}
+
   jsesc@3.1.0: {}
 
   json-buffer@3.0.1: {}
@@ -8485,7 +8564,7 @@ snapshots:
       lodash.isstring: 4.0.1
       lodash.once: 4.1.1
       ms: 2.1.3
-      semver: 7.8.5
+      semver: 7.8.6
 
   jwa@2.0.1:
     dependencies:
@@ -8729,13 +8808,13 @@ snapshots:
 
   node-abi@4.35.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-addon-api@8.9.2: {}
 
   node-api-version@0.2.1:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-domexception@1.0.0: {}
 
@@ -8758,7 +8837,7 @@ snapshots:
       graceful-fs: 4.2.11
       nopt: 9.0.0
       proc-log: 6.1.0
-      semver: 7.8.5
+      semver: 7.8.6
       tar: 8.1.8
       tinyglobby: 0.2.17
       undici: 6.29.1
@@ -9200,13 +9279,11 @@ snapshots:
   semver-compare@1.0.0:
     optional: true
 
-  semver@5.7.2: {}
+  semver@5.7.3: {}
 
-  semver@6.3.1: {}
+  semver@6.3.2: {}
 
-  semver@7.7.4: {}
-
-  semver@7.8.5: {}
+  semver@7.8.6: {}
 
   serialize-error@7.0.1:
     dependencies:
@@ -9221,7 +9298,7 @@ snapshots:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.35.5
       '@img/sharp-darwin-x64': 0.35.5
@@ -9323,7 +9400,7 @@ snapshots:
 
   simple-update-notifier@2.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   sisteransi@1.0.5: {}
 
@@ -9444,7 +9521,7 @@ snapshots:
 
   tiny-async-pool@1.3.0:
     dependencies:
-      semver: 5.7.2
+      semver: 5.7.3
 
   tinybench@2.9.0: {}
 
@@ -9586,7 +9663,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  vite@6.4.5(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
+  vite@6.4.6(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9602,7 +9679,7 @@ snapshots:
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
+  vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9618,7 +9695,7 @@ snapshots:
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
+  vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.5)
@@ -9634,10 +9711,10 @@ snapshots:
       tsx: 4.23.12
       yaml: 2.9.1
 
-  vitest@4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
+  vitest@4.1.12(@types/node@22.20.1)(happy-dom@21.0.4)(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -9654,7 +9731,7 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.7(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.1
@@ -9662,10 +9739,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
+  vitest@4.1.12(@types/node@24.13.3)(happy-dom@21.0.4)(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -9682,7 +9759,7 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.7(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.13.3)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.12)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.13.3

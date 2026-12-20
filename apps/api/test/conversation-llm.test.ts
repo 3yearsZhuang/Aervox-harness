@@ -53,7 +53,7 @@ describe("Agent Loop 阶段 2e：AERVOX_LOOP_PROVIDER=llm 真实模型接线", (
   it("llm 模式：OpenAI 兼容流 → SSE 收到 delta 正文 + done(Completed)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(new Response(llmSse("你好，我是思隅。"), { status: 200 })),
+      vi.fn().mockResolvedValue(new Response(llmSse("你好，我是思隅。").replace('"choices":', '"choices":\r\ndata: '), { status: 200 })),
     );
     const created = await app.inject({
       method: "POST",

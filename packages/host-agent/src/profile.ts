@@ -10,6 +10,7 @@
  * 仅当持有者进程已退出（陈旧锁）时允许下一个 Host 接管；运行中进程持有期间拒绝重复激活。
  */
 
+import { createChatDecoder } from "@3yearsz/ai";
 import { createOpenAICompatProvider, createReplayProvider } from "@aervox/core";
 import type { ModelProviderPort, AdapterDriverPort } from "@aervox/core";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -90,6 +91,7 @@ export function createAgentProfile(input: {
         profileId,
         driver,
         provider: createOpenAICompatProvider({
+          createChatDecoder,
           baseUrl: config.baseUrl,
           apiKey: config.apiKey,
           modelId: config.modelId,

@@ -15,5 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "devDependencies": {}
+  "dependencies": {
+    "@3yearsz/answer": "file:../../vendor/3yearsz-answer-0.1.0.tgz",
+    "@3yearsz/time": "file:../../vendor/3yearsz-time-0.1.0.tgz"
+  }
 }
