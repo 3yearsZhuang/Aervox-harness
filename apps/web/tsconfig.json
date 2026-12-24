@@ -17,5 +17,5 @@
     "paths": { "@/*": ["src/*"] },
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "demos/**/*.vue", "demos/**/*.ts", "vite.config.ts"]
 }
