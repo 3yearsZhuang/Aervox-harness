@@ -42,6 +42,7 @@
     "update:api-baseline": "node scripts/openapi-compat.mjs --update",
     "check:deletion-fault-testing": "node scripts/core-submodule.mjs && turbo run build --filter=@aervox/worker... && node --test scripts/deletion-fault-testing/*.test.mjs",
     "check:deletion-fault-integration": "node scripts/core-submodule.mjs && turbo run build --filter=@aervox/worker... && pnpm --filter @aervox/research-deletion-fault-testing test:integration",
+    "demo:flowcampus": "node scripts/core-submodule.mjs && turbo run build --filter=@aervox/plugin-flowcampus... && node apps/web/demos/flowcampus/build.mjs",
     "mobile:schema": "node scripts/core-submodule.mjs && turbo run build --filter=@aervox/repositories && node scripts/generate-mobile-schema.mjs"
   },
   "devDependencies": {

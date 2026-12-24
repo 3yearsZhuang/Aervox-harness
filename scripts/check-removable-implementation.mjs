@@ -155,6 +155,7 @@ export const REMOVABLE_TARGETS = [
       "packages/host-runtime/src/plugin-assembly.ts",
       "apps/web/src/App.vue",
       "apps/desktop/src/renderer/src/App.vue",
+      "apps/web/demos/flowcampus/scenario.ts",
       "plugins/plugins/tool/flowcampus/test/calendar-host.test.ts",
       "plugins/plugins/tool/flowcampus/test/domain-fixtures.ts",
       "plugins/plugins/tool/flowcampus/test/domain-planner.test.ts",
@@ -167,11 +168,12 @@ export const REMOVABLE_TARGETS = [
       "e2e/ui/flowcampus.spec.ts",
     ],
     removalPlan: {
-      removeDirectories: ["plugins/plugins/tool/flowcampus"],
+      removeDirectories: ["plugins/plugins/tool/flowcampus", "apps/web/demos/flowcampus"],
       strips: [
         { file: "packages/host-runtime/src/plugin-assembly.ts", pattern: "^.*@aervox/plugin-flowcampus[^\\n]*\\n", flags: "gm" },
         { file: "apps/web/src/App.vue", pattern: "^.*(@aervox/plugin-flowcampus|campusPlugin)[^\\n]*\\n", flags: "gm" },
         { file: "apps/desktop/src/renderer/src/App.vue", pattern: "^.*(@aervox/plugin-flowcampus|campusPlugin)[^\\n]*\\n", flags: "gm" },
+        { file: "package.json", pattern: "^[ \\t]*\"demo:flowcampus\": [^\\n]+\\n", flags: "m" },
         // A dependency may be the final property: remove its preceding comma as well.
         { file: "packages/host-runtime/package.json", pattern: ",\\n[ \\t]*\"@aervox/plugin-flowcampus\": \"[^\"]*\"(?=\\n[ \\t]*})|^[ \\t]*\"@aervox/plugin-flowcampus\": \"[^\"]*\",?\\n", flags: "gm" },
         { file: "apps/web/package.json", pattern: ",\\n[ \\t]*\"@aervox/plugin-flowcampus\": \"[^\"]*\"(?=\\n[ \\t]*})|^[ \\t]*\"@aervox/plugin-flowcampus\": \"[^\"]*\",?\\n", flags: "gm" },

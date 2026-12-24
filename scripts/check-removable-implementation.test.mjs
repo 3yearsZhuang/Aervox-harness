@@ -135,13 +135,14 @@ test("check-removable-implementation: 校园插件源码、内聚测试与唯一
   assert.deepEqual([...target.implementationFiles].sort(), directoryFiles("plugins/plugins/tool/flowcampus/src"));
   assert.deepEqual([...target.allowedAssemblyFiles].sort(), [
     ...COMPOSITION_ROOTS,
+    "apps/web/demos/flowcampus/scenario.ts",
     ...directoryFiles("plugins/plugins/tool/flowcampus/test"),
     "e2e/ui/flowcampus-schedule.spec.ts",
     "e2e/ui/flowcampus.spec.ts",
   ].sort());
-  assert.deepEqual(target.removalPlan.removeDirectories, ["plugins/plugins/tool/flowcampus"]);
+  assert.deepEqual(target.removalPlan.removeDirectories, ["plugins/plugins/tool/flowcampus", "apps/web/demos/flowcampus"]);
   assert.deepEqual(target.removalPlan.strips.map((strip) => strip.file).sort(), [
-    ...COMPOSITION_ROOTS, ...CAMPUS_PACKAGE_MANIFESTS,
+    ...COMPOSITION_ROOTS, ...CAMPUS_PACKAGE_MANIFESTS, "package.json",
   ].sort());
 });
 
