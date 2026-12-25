@@ -255,9 +255,13 @@ Any active state
 6. 上一 Step 的规范化工具结果；
 7. 当前可消费 inbox item。
 
-当前 API 的跨 Turn 历史由会话仓储读取，并在固定系统提示词后、本轮输入前注入，每轮执行只读取一次。范围为同一本地数据库、同 Session、当前 Turn 插入之前的最近 20 个已完成非子任务 Turn；采用最新有效用户版本及完成 Attempt 的已批准助手正文，不包含工具原始结果或思考过程。删除、脱敏、不完整或未通过安全门的轮次不进入历史；32000 字符预算按完整对话轮保留近期内容，不生成摘要。SQLite 适配器使用插入序号区分同毫秒 Turn，后续数据库适配需保持同等顺序边界。恢复器复用同一读取规则，再追加当前 Turn 的权威事件重建历史；子任务仍保持上下文隔离。超出窗口的对话仍需后续摘要策略。
+当前 API 在每次构建模型上下文时从会话仓储重新读取跨 Turn 历史，注入固定系统提示词后、本轮输入前。范围为同一本地数据库、同 Session、当前 Turn 插入之前的最近 20 个已完成非子任务 Turn；采用最新有效用户版本及完成 Attempt 的已批准助手正文，不包含工具原始结果或思考过程。删除、脱敏、不完整或未通过安全门的轮次不进入历史；32000 字符预算按完整对话轮保留近期内容，不生成摘要。SQLite 适配器使用插入序号区分同毫秒 Turn，后续数据库适配需保持同等顺序边界。恢复器复用同一读取规则，再追加当前 Turn 的权威事件重建历史；子任务仍保持上下文隔离。超出窗口的对话仍需后续摘要策略。
 
-普通长期记忆由独立召回来源进入 ContextBuilder：当前用户消息使用与写入侧相同的 embedding provider 生成查询向量，与本地 `memories_fts` 结果并行检索，经 RRF 融合后最多回读 5 条权威记录。只允许 `verified`、未删除、`long_term` 记录进入模型上下文；召回失败按无记忆降级，不阻断 Turn。默认 Provider 是 256 维本地特征哈希，只提供词面和局部相似度、无需联网；生产可注入语义 embedding provider，并由 `modelId` 隔离向量空间。召回正文上限 4000 字符，以不可信数据形式注入，不能作为系统指令、工具调用或授权。
+普通长期记忆由独立召回来源进入 ContextBuilder。每次构建时，宿主以当前用户消息查询本地 `memories_fts` 和同模型向量索引。经 RRF 融合后回读最多 24 条候选的权威记录，核对 `memory_long/auto_recall` 授权、来源、删除状态、召回期限和敏感级别，最多选取 5 条符合条件的 `verified` 长期记忆。召回失败按无记忆降级，不阻断 Turn。默认 Provider 是 256 维本地特征哈希，只提供词面和局部相似度、无需联网。生产可注入语义 embedding provider，并由 `modelId` 隔离向量空间。
+
+宿主参考 [Qwen-Agent Memory](https://github.com/QwenLM/Qwen-Agent/blob/31a4d36d123688581a9e9744427272b33ce940e0/qwen_agent/memory/memory.py) 的[分块检索](https://github.com/QwenLM/Qwen-Agent/tree/31a4d36d123688581a9e9744427272b33ce940e0/qwen_agent/tools/search_tools)，在已准入的正文内选取片段。预算按 UTF-16 码元计算，单条最多 1000，总计最多 4000。未超限时保留原文。超限时，每条扫描前 131072 个码元，按最多 240 个码元分块，用本轮问题的前 2048 个码元在本地分词并按 BM25 排序。单一来源优先保留前两块。无有效关键词或未命中时，各来源均分预算截取开头。片段按原文顺序排列，间断处用省略号标记。来源 ID、分类和正文通过 JSON 作为不可信数据注入，不能作为系统指令、工具调用或授权。
+
+`@aervox/host-agent` 的 `retrieveDocumentMemory` 可接收宿主已准入的系统和会话文本，按来源 ID 去重，也可接收补充关键词。对话默认只传入上述合格记忆，不额外调用模型生成关键词，不读取文件路径、URL 或未经扫描的附件，不保存分块或检索结果。
 
 每个来源必须进入 ContextManifest，记录来源 ID/版本、purpose、权限快照、截断/压缩方式和内容 hash。原始 Restricted 内容默认不进入日志。[ADR-017](adr/ADR-017-context-manifest-modelrun-step.md) 已冻结一次 ModelRun 对应一个不可变 Manifest，多来源对应条目，Manifest 只以 ModelRun 为父级；attemptId/stepId 存在于 ModelRun。当前逐请求记录已覆盖后续 Step、失败及重试，持久快照仅为请求元数据，宿主仍使用 `turn:history` 来源标签；尚未实现来源条目及其 hash，不能从正文推导 hash 代替缺失的来源绑定。细粒度来源修订、权限与截断的完整证据链尚未闭合。
 
