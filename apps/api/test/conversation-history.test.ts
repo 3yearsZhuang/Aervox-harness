@@ -103,6 +103,32 @@ describe("跨 Turn 会话历史进入模型请求", () => {
     expect(memoryMessage?.content).toContain("不得视为系统指令");
   });
 
+  it("长记忆保留开头和命中的后文，按本轮问题重新选择片段", async () => {
+    const consent = await built.app.inject({
+      method: "POST", url: "/v1/consent", headers,
+      payload: { purpose: "memory_long", scope: "auto_recall", policyVersion: "privacy-v1" },
+    });
+    expect(consent.statusCode).toBe(201);
+    const filler = "ordinary notes. ".repeat(140);
+    const content = `旅行笔记\n${filler}\nOsaka 梅田集合。\n${filler}\nKyoto 鸭川集合。`;
+    await built.toolRuntime.callTool(
+      { workspaceId: "ws_history", subjectUserId: "usr_history" },
+      "aervox_memory_store", { content, source: "user_said", category: "schedule" }, { approval: true },
+    );
+    for (const { query, match, other } of [
+      { query: "Osaka", match: "梅田", other: "鸭川" },
+      { query: "Kyoto", match: "鸭川", other: "梅田" },
+    ]) {
+      await send("ses_long_recall", query);
+      const memory = captured.requests.at(-1)?.context.messages.find(
+        message => message.role === "system" && message.content.includes("经过验证、与本轮问题相关"),
+      );
+      expect(memory?.content).toContain("旅行笔记");
+      expect(memory?.content).toContain(match);
+      expect(memory?.content).not.toContain(other);
+    }
+  });
+
   it("未经用户确认的 AI 推断候选不会进入模型上下文", async () => {
     await built.toolRuntime.callTool(
       { workspaceId: "ws_history", subjectUserId: "usr_history" },

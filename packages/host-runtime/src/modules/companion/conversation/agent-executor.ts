@@ -647,7 +647,7 @@ export async function runLoopTurnOnce(
         });
         const memoryContext = deps.memoryRecall
           ? deps.memoryRecall.recall(tenant, input.userMessage)
-              .then(buildMemoryContext)
+              .then(memories => buildMemoryContext(memories, input.userMessage))
               .catch(() => null)
           : Promise.resolve(null);
         const [previous, recalled] = await Promise.all([history, memoryContext]);
