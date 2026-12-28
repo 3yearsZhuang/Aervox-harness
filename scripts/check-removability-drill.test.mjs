@@ -46,6 +46,10 @@ function assertRemovedPlugins(removed) {
       }
       for (const plugin of removed) if (expected[section]) delete expected[section][plugin.package];
     }
+    if (file === "package.json" && removed.some(({ target }) => target.id === "flowcampus-plugin")) {
+      assert.ok(expected.scripts["demo:flowcampus"]);
+      delete expected.scripts["demo:flowcampus"];
+    }
     assert.deepEqual(manifest, expected, file);
   }
   assert.deepEqual(originals, before, "备份字节不得被剥离操作改写");
@@ -78,7 +82,7 @@ test("removability drill: 引用变更或缺失备份必须报错，不能空跑
 });
 
 test("removability drill: 依赖在清单首项、中间或末项均可移除", () => {
-  const strip = plugins[1].target.removalPlan.strips.find((entry) => entry.file.endsWith("package.json"));
+  const strip = plugins[1].target.removalPlan.strips.find((entry) => entry.file === "apps/web/package.json");
   const campus = [plugins[1].package, "workspace:*"];
   for (const entries of [
     [campus],
