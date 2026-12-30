@@ -1,3 +1,7 @@
+:root {
+  --win-scene: url("../assets/window-room.webp");
+}
+
 /* Dialogs and drawers are teleported outside the workbench. Keep the recipe
    on their common ancestor and the UI palette on the actual surfaces. */
 body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]),
@@ -5,7 +9,6 @@ body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standar
   --win-cream: #fffbf1;
   --win-ink: #253644;
   --win-gold: #ffd9a0;
-  --win-scene: url("../../../public/aervox-intro/images/09-context-home.webp");
   --win-song: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
   --win-glass: linear-gradient(120deg, #d7eeff24, #fbf6ed21), #1d29353d;
   --win-blur: blur(22px) saturate(115%);

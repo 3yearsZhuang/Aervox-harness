@@ -519,10 +519,29 @@ for (const mode of ['co-writing', 'companion']) {
 
 test.describe('phone browser', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148', isMobile: true, hasTouch: true });
+  test('the lamp stays reachable after rotating a short or tall phone', async ({ page, servers }) => {
+    await page.setViewportSize({ width: 376, height: 505 });
+    await page.goto(servers.webUrl);
+    const lamp = button(page, '调暗窗景');
+    for (const [width, height] of [[376, 505], [844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await lamp.tap();
+      await expect(lamp).toHaveAttribute('aria-pressed', 'true');
+      await lamp.tap();
+      await expect(lamp).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
   test('keeps room navigation, the standard composer and onboarding usable on a phone', async ({ page, servers }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(servers.webUrl);
     const glass = await material(page, '.composer-dock');
+    const roomImage = await page.locator('.window-room').evaluate(async el => {
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1] ?? '';
+      await image.decode();
+      return image.src;
+    });
     await openMenu(page);
     await button(page, '设置与外观').tap();
     const nav = page.getByRole('navigation', { name: '设置分类' });
@@ -540,6 +559,9 @@ test.describe('phone browser', () => {
     await button(page, '通用').tap();
     const modes = page.getByRole('group', { name: '交互模式' });
     await expect(modes.locator('.mode-preview')).toHaveCount(2);
+    for (const preview of await modes.locator('.mode-preview').all()) {
+      expect(await preview.evaluate(el => getComputedStyle(el).backgroundImage)).toContain(roomImage);
+    }
     await modes.getByRole('button', { name: '标准工作台' }).tap();
     await button(page, '关闭').tap();
     await button(page, '展开侧边栏').tap();

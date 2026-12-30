@@ -50,7 +50,7 @@ defineProps<{ mode: string }>();
   width: 100%;
   height: auto;
   border-radius: 10px;
-  background: linear-gradient(#14293e38,#0b1b2d70), url("../../../../public/aervox-intro/images/09-context-home.webp") center / cover;
+  background: linear-gradient(#14293e38,#0b1b2d70), var(--win-scene) center / cover;
 }
 .preview-standard, .preview-companion { background-color: #10253b70; background-blend-mode: multiply; }
 </style>

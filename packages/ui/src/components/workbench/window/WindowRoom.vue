@@ -8,20 +8,25 @@ const room = ref<HTMLElement>();
 let observer: ResizeObserver | undefined;
 useRoomViewport(room, isMobile.value);
 
-// Keep the lamp in the photograph under the hit target, also on portrait screens.
+// Match the pleated shade in window-room.webp after background-size: cover.
+const photo = { width: 1586, height: 992, lampX: 1348, lampY: 470, shadeWidth: 258, shadeHeight: 170 };
 function positionLamp() {
   const el = room.value;
   if (!el) return;
   const w = el.clientWidth;
   const h = el.clientHeight;
-  const scale = Math.max(w / 1586, h / 992);
-  const overflow = 1586 * scale - w;
-  const crop = overflow > 1 ? Math.max(.5, Math.min(.83, (1351 * scale - .95 * w) / overflow)) : .5;
+  const scale = Math.max(w / photo.width, h / photo.height);
+  const overflow = photo.width * scale - w;
+  // Keep the full shade on short screens. On tall phones crop the right
+  // edge instead of putting the light behind the text.
+  const halfShade = photo.shadeWidth * scale / 2;
+  const targetX = Math.min(.92 * w, Math.max(.82 * w, .64 * w + halfShade));
+  const crop = overflow > 1 ? Math.min(1, (photo.lampX * scale - targetX) / overflow) : .5;
   el.style.setProperty('--room-crop', crop * 100 + '%');
-  el.style.setProperty('--lamp-x', (1351 * scale - overflow * crop) + 'px');
-  el.style.setProperty('--lamp-y', (541 * scale - (992 * scale - h) / 2) + 'px');
-  el.style.setProperty('--lamp-w', 234 * scale + 'px');
-  el.style.setProperty('--lamp-h', 336 * scale + 'px');
+  el.style.setProperty('--lamp-x', (photo.lampX * scale - overflow * crop) + 'px');
+  el.style.setProperty('--lamp-y', (photo.lampY * scale - (photo.height * scale - h) / 2) + 'px');
+  el.style.setProperty('--lamp-w', photo.shadeWidth * scale + 'px');
+  el.style.setProperty('--lamp-h', photo.shadeHeight * scale + 'px');
 }
 onMounted(() => {
   positionLamp();

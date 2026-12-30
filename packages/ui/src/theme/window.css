@@ -18,7 +18,7 @@
   inset: 0;
   overflow: clip;
   background:
-    linear-gradient(90deg, #0d1d2ea6, #11233760 41%, #0b1a240b 74%, transparent),
+    linear-gradient(90deg, #0d1d2eb0, #1123378f 41%, #0b1a240b 74%, transparent),
     linear-gradient(180deg, #0a151f54, transparent 23%, transparent 55%, #0d18205c 90%, #0b121874),
     var(--win-scene) var(--room-crop, 50%) center / cover no-repeat;
 }
@@ -311,7 +311,8 @@
   .mode-window .window-header .win-settings { display: none; }
   .mode-window .window-header .win-clock { font-size: 16px; gap: 5px; }
   .window-nav, .window-header { gap: 0; }
-  .window-hero { max-width: 84vw; }
+  /* Keep the transparent edge of the text scroller off the lamp switch. */
+  .window-hero { max-width: 74vw; }
   .window-date { font-size: 13px; gap: 12px; }
   .window-hero h1, .window-quote { font-size: clamp(26px,5vw,36px); line-height: 1.54; }
   .window-caption { font-size: 13px; gap: 10px; }
@@ -324,7 +325,7 @@
   .window-light { background: radial-gradient(ellipse calc(var(--lamp-w)*1.18) calc(var(--lamp-h)*1.2) at var(--lamp-x) var(--lamp-y), #ffad5112, #362f335c 33%, #101b2890 59%, #091320c9); }
   .room-writing::after { background: #09142380; }
   .room-chat::after, .room-recall::after { background: linear-gradient(180deg, #0c182712 4%, #0c182779 46%, #0c18278f 68%, #0c1827cc); }
-  .room-home::after { background: linear-gradient(90deg, transparent 32%, #0b1d3140 81%, #0b1d3114); }
+  .room-home::after { background: linear-gradient(90deg, transparent 28%, #0b1d3157 60%, #0b1d3114 85%); }
 }
 @media (max-width: 570px) {
   .window-mark { width: 25px; height: 25px; }
@@ -341,10 +342,10 @@
   .window-header:has(.focus-control:not(:first-child)) .window-cat-asleep { display: none; }
   .mode-window .window-back { font-size: 0; gap: 5px; }
   .mode-window .window-back span { font-size: 16px; }
-  .window-hero { max-width: 89vw; }
 }
 @media (max-width: 340px) {
   .window-header .win-clock .window-cat-asleep { display: none; }
+  .mode-window .window-hero .win-btn { padding-inline: 10px; gap: 6px; }
 }
 @media (max-height: 680px) {
   .aervox-workbench.mode-window { --win-top: 60px; --win-bottom: max(4vh, env(safe-area-inset-bottom)); }
