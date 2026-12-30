@@ -26,7 +26,7 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       );
 
       // 默认初始模式
-      expect(layout.workbenchMode.value).toBe('companion');
+      expect(layout.workbenchMode.value).toBe('window');
       expect(layout.standardSidebarCollapsed.value).toBe(false);
       expect(layout.taskCenterOpen.value).toBe(false);
 
@@ -54,6 +54,10 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       expect(layout.taskCenterOpen.value).toBe(true);
 
       // toggleWorkbenchMode
+      layout.toggleWorkbenchMode();
+      expect(layout.workbenchMode.value).toBe('window');
+      layout.switchWorkbenchMode('companion');
+      layout.toggleWorkbenchMode();
       layout.toggleWorkbenchMode();
       expect(layout.workbenchMode.value).toBe('companion');
     } finally {
@@ -247,8 +251,10 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       } as any,
       timer: {
         timerRunning: ref(false),
-        timerMinutes: ref(25),
-        formattedTime: ref('25:00'),
+        timerStatus: ref('idle'),
+        timerSummary: ref('25 分钟'),
+        focusSessionAction: ref('开始专注'),
+        startTimer: vi.fn(),
       } as any,
       proactive: {} as any,
       sessions: {} as any,
@@ -274,11 +280,18 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
     });
 
     // 默认未注册插件时，任务中心只展示核心卡片，不包含硬编码的学习错题卡片（完全解耦）
-    expect(wrapper.text()).toContain('统一任务中心');
+    expect(wrapper.text()).toContain('任务中心');
     expect(wrapper.text()).not.toContain('间隔复习与错题排期');
-    expect(wrapper.text()).toContain('今日日记已提炼完成');
-    expect(wrapper.text()).toContain('番茄专注钟');
-    expect(wrapper.text()).toContain('本地 SQLite 单库真源 (WAL 模式)');
+    expect(wrapper.text()).toContain('已写好');
+    expect(wrapper.text()).toContain('专注计时');
+    expect(wrapper.text()).toContain('25 分钟');
+    expect(wrapper.text()).not.toContain('SQLite');
+    const focus = wrapper.findAll('button').find(button => button.text().includes('开始专注'));
+    await focus!.trigger('click');
+    expect(openTool).toHaveBeenCalledWith('timer');
+    expect(mockContext.timer.startTimer).toHaveBeenCalledOnce();
+    expect(mockContext.layout.taskCenterOpen.value).toBe(false);
+    mockContext.layout.taskCenterOpen.value = true;
 
     // 任意插件贡献的任务卡声明式注入 taskcenter:cards 槽位（CR-060 用通用桩验证接缝）
     const PluginTaskCard = defineComponent({

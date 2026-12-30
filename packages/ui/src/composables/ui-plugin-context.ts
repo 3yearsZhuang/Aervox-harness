@@ -7,6 +7,8 @@ import type { PluginStateStore } from './plugin-state';
 export interface UIPluginContext {
   navigation: {
     openTool(tool: 'timer' | 'todo' | 'history' | 'diary'): void;
+    startFocusSession?(): void;
+    readonly focusSessionAction?: Readonly<Ref<string>>;
     runMenuAction(action: () => void): void;
     closeTaskCenter?(): void;
     setQuietStartup?(value: boolean): void;

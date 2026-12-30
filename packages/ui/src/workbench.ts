@@ -12,7 +12,7 @@ export { useCompanionAvatarBinding, type CompanionAvatarBindingState } from './c
 export { createWorkbenchPluginRuntime, type BuiltinUIPlugin } from './plugins';
 export { default as WorkbenchHeader } from './components/workbench/WorkbenchHeader.vue';
 export { default as WorkbenchSidebar } from './components/workbench/WorkbenchSidebar.vue';
-export { default as PomodoroToast } from './components/workbench/PomodoroToast.vue';
+export { default as FocusTimerControl } from './components/workbench/FocusTimerControl.vue';
 export { default as ProactiveToast } from './components/workbench/ProactiveToast.vue';
 export { default as WorkbenchNavPill } from './components/workbench/WorkbenchNavPill.vue';
 export { default as WorkbenchSideCards } from './components/workbench/WorkbenchSideCards.vue';

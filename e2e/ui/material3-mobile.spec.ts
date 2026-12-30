@@ -3,6 +3,59 @@ import { test, expect, openWorkbench } from './fixtures';
 test.use({ platform: 'mobile' });
 test.setTimeout(60_000);
 
+test('phone tabs share the composer glass, stay reachable above the keyboard and preserve a draft', async ({ page, servers }) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(servers.webUrl);
+  const input = page.locator('.pc-whisper-input textarea');
+  const draft = '明天想继续聊的事';
+  await input.fill(draft);
+  const tab = (name: string) => page.getByRole('tab', { name: '切换到' + name, exact: true });
+  const deck = page.locator('.pc-deck-track');
+  const box = (await deck.boundingBox())!;
+  const y = Math.round(box.y + box.height / 2);
+  // Swipe on the scrollable card itself, then use the four named targets.
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 320, y }] });
+  for (let x = 300; x >= 60; x -= 20) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => deck.evaluate(el => Math.round(el.scrollLeft / el.clientWidth))).toBeGreaterThan(0);
+  await expect(tab('对话')).toHaveAttribute('aria-selected', 'false');
+  for (const name of ['会话', '工具', '日记', '对话']) {
+    const target = tab(name);
+    await expect(target).toBeInViewport({ ratio: 1 });
+    expect(await target.evaluate(el => getComputedStyle(el, '::before').content)).toContain(name);
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await target.click();
+    const index = ['对话', '会话', '工具', '日记'].indexOf(name);
+    await expect.poll(() => deck.evaluate((el, i) => {
+      const card = el.children[i]!;
+      return Math.abs(card.getBoundingClientRect().left - el.getBoundingClientRect().left);
+    }, index)).toBeLessThan(1);
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+    await expect(input).toHaveValue(draft);
+  }
+  await page.setViewportSize({ width: 320, height: 360 });
+  await expect(page.locator('.pc-stage')).toBeHidden();
+  await expect(page.locator('.pc-deck-dots')).toBeInViewport({ ratio: 1 });
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await expect(input).toHaveValue(draft);
+  for (const value of ['no-preference', 'reduce']) {
+    await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }] });
+    const panels = page.locator('.pc-dialogue-box, .pc-whisper-input');
+    await expect(panels).toHaveCount(5);
+    const glass = await panels.evaluateAll(els => els.map(el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundImage, style.backgroundColor, style.backdropFilter, style.borderTopColor];
+    }));
+    expect(glass.slice(0, 4)).toEqual(Array(4).fill(glass[4]));
+    expect(glass[4]![2]).toBe(value === 'reduce' ? 'none' : 'blur(18px)');
+    if (value === 'reduce') expect(glass[4]![1]).toBe('rgb(40, 59, 76)');
+  }
+});
+
 test('keeps the tablet character in the left third and the same glass deck and draft on the right', async ({ page, servers }, testInfo) => {
   await page.setViewportSize({ width: 1069, height: 620 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

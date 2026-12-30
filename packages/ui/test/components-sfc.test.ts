@@ -401,7 +401,7 @@ describe('Real SFC Component Mounting', () => {
 
     const tool1 = { id: 'study', label: '学习规划', description: '规划路线', icon: dummyIcon, summary: () => '进行中', action: vi.fn() };
     const tool2 = { id: 'todo', label: '待办清单', description: '待办任务', icon: dummyIcon, summary: () => '待办', action: vi.fn() };
-    const tool3 = { id: 'timer', label: '番茄钟', description: '番茄计时', icon: dummyIcon, summary: () => '计时', action: vi.fn() };
+    const tool3 = { id: 'timer', label: '专注', description: '专注模式与计时回合', icon: dummyIcon, summary: () => '计时', action: vi.fn() };
 
     const activeQuickCards = ref<CardDefinition[]>([tool1, tool2]);
     const availableQuickCards = ref<CardDefinition[]>([tool3]);
@@ -495,7 +495,7 @@ describe('Real SFC Component Mounting', () => {
 
     const availableItems = wrapper.findAll('.control-center-item.is-available');
     expect(availableItems).toHaveLength(1);
-    expect(availableItems[0].text()).toContain('番茄钟');
+    expect(availableItems[0].text()).toContain('专注');
 
     // 4. Test move tool (up on second item)
     const upBtn = includedItems[1].findAll('.order-btn')[0];
@@ -606,7 +606,7 @@ describe('Real SFC Component Mounting', () => {
     // Side drawer must NOT be opened when merely viewing history tab
     expect(historyOpen.value).toBe(false);
     expect(toolsOpen.value).toBe(true);
-    expect(wrapper.text()).toContain('打开已保存的对话记录');
+    expect(wrapper.text()).toContain('查看对话记录');
     expect(wrapper.text()).not.toContain('1 条记录');
 
     // 3. Click "打开对话回看" button

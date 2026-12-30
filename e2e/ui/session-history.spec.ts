@@ -136,14 +136,15 @@ for (const width of [390, 1280]) {
     const tools = page.getByRole('dialog', { name: '工具管理', exact: true });
     await expect(tools).toBeVisible();
     await tools.getByRole('button', { name: /对话回看/ }).click();
-    await tools.getByRole('button', { name: '打开已保存的对话记录', exact: true }).click();
+    await tools.getByRole('button', { name: '查看对话记录', exact: true }).click();
     const history = page.getByRole('dialog', { name: '对话回看', exact: true });
     await expect(history).toBeVisible();
     await expect(history).toContainText(inputs[0]!);
     await expect(history).toContainText(inputs[1]!);
     await expect(history.locator('.history-turn')).toHaveCount(2);
     await expect(history.locator('.vn-history-line.assistant')).toHaveCount(2);
-    await expect(history.locator('.history-turn-status').first()).toHaveText('已完成');
+    await expect(history.locator('.history-turn').first()).toHaveAccessibleName('对话轮次 · 已完成');
+    await expect(history.locator('.history-turn-status')).toHaveCount(0);
     await expect(history).not.toContainText('我是');
 
     await history.getByRole('combobox', { name: '历史每页轮数' }).selectOption('1');

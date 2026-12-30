@@ -325,8 +325,7 @@ describe('Workbench Composables Logic', () => {
 
     const cards = useWorkbenchCards({
       learning: useAervoxApi(),
-      timerRunning: ref(false),
-      formattedTime: ref('25:00'),
+      timerSummary: ref('25 分钟'),
       storyCount: ref(0),
       onOpenTool: vi.fn(),
       recordActivity: vi.fn(),
@@ -388,8 +387,7 @@ describe('Workbench Composables Logic', () => {
 
       const cards = useWorkbenchCards({
         learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
@@ -441,8 +439,7 @@ describe('Workbench Composables Logic', () => {
 
     const cards = useWorkbenchCards({
       learning: useAervoxApi(),
-      timerRunning: ref(false),
-      formattedTime: ref('25:00'),
+      timerSummary: ref('25 分钟'),
       storyCount: ref(0),
       onOpenTool: vi.fn(),
       recordActivity: vi.fn(),
@@ -480,8 +477,7 @@ describe('Workbench Composables Logic', () => {
     try {
       const cards = useWorkbenchCards({
         learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
@@ -516,8 +512,7 @@ describe('Workbench Composables Logic', () => {
 
       const cards = useWorkbenchCards({
         learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
@@ -558,7 +553,7 @@ describe('Workbench Composables Logic', () => {
     }
   }, 20000);
 
-  it('does not open historyOpen when switching or opening tool view to history', async () => {
+  it('opens the shared history scene from the window menu', async () => {
     const { useWorkbenchLayout } = await import('../src/composables/useWorkbenchLayout');
     const layout = useWorkbenchLayout(
       { platform: 'web', showCompanion: true, companionName: '小隅' },
@@ -571,20 +566,23 @@ describe('Workbench Composables Logic', () => {
     expect(layout.historyOpen.value).toBe(false);
     expect(layout.toolsOpen.value).toBe(false);
 
-    // openTool('history') opens tools modal, but NOT history side drawer
+    // The window layout keeps history in the shared recall scene.
     layout.openTool('history');
-    expect(layout.toolsOpen.value).toBe(true);
-    expect(layout.activeToolView.value).toBe('history');
+    expect(layout.toolsOpen.value).toBe(false);
+    expect(layout.activeToolView.value).toBe('todo');
     expect(layout.historyOpen.value).toBe(false);
+    expect(layout.studio.scene).toBe('recall');
 
-    // switchToolView('history') does NOT trigger historyOpen
-    layout.switchToolView('todo');
+    // Other tools continue to use the tools modal.
+    layout.openTool('todo');
+    expect(layout.toolsOpen.value).toBe(true);
     expect(layout.activeToolView.value).toBe('todo');
     expect(layout.historyOpen.value).toBe(false);
 
     layout.switchToolView('history');
-    expect(layout.activeToolView.value).toBe('history');
+    expect(layout.toolsOpen.value).toBe(false);
     expect(layout.historyOpen.value).toBe(false);
+    expect(layout.studio.scene).toBe('recall');
   });
 });
 

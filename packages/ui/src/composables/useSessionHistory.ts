@@ -46,6 +46,10 @@ export function useSessionHistory(
       page.value = result;
     } catch (cause) {
       if (stamp !== generation || !open.value || sessionId.value !== id) return;
+      if (!cursor && id === 'web_default' && cause instanceof AervoxHttpError && cause.status === 404) {
+        page.value = { sessionId: id, items: [], nextCursor: null };
+        return;
+      }
       error.value = cause instanceof AervoxHttpError && cause.status === 410
         ? '这页记录已变化，请回到最新记录。'
         : cause instanceof AervoxHttpError && cause.status === 422

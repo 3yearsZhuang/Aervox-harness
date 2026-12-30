@@ -1,4 +1,14 @@
-/* Settings share a single rhythm: plain navigation, rows, and quiet controls. */
+/* Spacing separates sections. Outlines are reserved for fields and focus. */
+.settings-dialog.aervox-nav-dialog :is(.el-dialog__header, .aervox-nav-sidebar, .settings-row, .settings-field,
+  .settings-autosave-note, .advanced-section, .llm-actions, .voice-divider, .voice-actions, .persona-header, .persona-manager .card-footer) {
+  border: 0;
+}
+.settings-dialog.aervox-nav-dialog .aervox-segmented.is-tabs { border: 0; gap: 4px; }
+.settings-dialog.aervox-nav-dialog .aervox-segmented.is-tabs button { border: 0; border-radius: 12px; padding-inline: 14px; }
+.settings-dialog.aervox-nav-dialog .aervox-segmented.is-tabs button.active { color: var(--accent); background: var(--accent-soft); }
+.settings-dialog .settings-subheading { font-size: 16px; margin: 24px 0 4px; }
+.settings-dialog .nav-sidebar-group { padding: 22px 14px 4px; color: var(--text-muted); font-weight: 400; }
+.settings-dialog .nav-sidebar-group:first-child { padding-top: 0; }
 .settings-dialog .aervox-nav-layout { grid-template-columns: 180px minmax(0, 1fr); }
 .settings-dialog .aervox-nav-sidebar { padding: var(--avx-space-9) var(--avx-space-6); background: var(--bg-main); gap: var(--avx-space-2); }
 .settings-dialog .nav-sidebar-item { min-height: 42px; border: 0; border-radius: var(--avx-radius-xs); padding: var(--avx-space-5) var(--avx-space-6); }
@@ -23,7 +33,7 @@
 .settings-dialog .llm-actions { bottom: -24px; padding: var(--avx-space-8) 0; margin-top: var(--avx-space-10); background: var(--bg-main); }
 .settings-dialog .voice-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--avx-space-4); padding: var(--avx-space-8) 0; margin-top: var(--avx-space-4); background: transparent; border-radius: 0; }
 .settings-dialog .voice-divider { margin-block: var(--avx-space-11); }
-.settings-dialog .advanced-section { padding: var(--avx-space-7) 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.settings-dialog .advanced-section { padding: var(--avx-space-7) 0; border: 0; border-radius: 0; background: transparent; }
 .settings-dialog .llm-preset-header,
 .settings-dialog .voice-preset-header,
 .settings-dialog .plugins-toolbar { min-height: 36px; margin: 0 0 var(--avx-space-6); }
@@ -43,8 +53,8 @@
 .settings-dialog :is(.plugin-card-icon, .skill-card-icon, .tool-card-icon) { background: transparent; border-radius: 0; color: var(--text-secondary); }
 .settings-dialog :is(.llm-preset-active-badge, .voice-preset-active-badge, .active-badge) { padding: 0; background: transparent; border: 0; color: var(--accent); font-size: var(--avx-font-size-xs); }
 .settings-dialog .quick-tools { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.settings-dialog .quick-tools button { padding: var(--avx-space-7) 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
-.settings-dialog .control-center-item { gap: var(--avx-space-6); border-radius: 0; background: transparent; border-bottom: 1px solid var(--border); }
+.settings-dialog .quick-tools button { padding: var(--avx-space-7) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.settings-dialog .control-center-item { gap: var(--avx-space-6); border-radius: 0; background: transparent; }
 .settings-dialog .control-center-item-icon { background: transparent; border-radius: 0; }
 .settings-dialog .control-center-item-order { gap: var(--avx-space-2); }
 

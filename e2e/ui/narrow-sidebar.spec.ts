@@ -17,7 +17,7 @@ test.describe("窄窗口侧栏抽屉", () => {
     page,
     servers,
   }) => {
-    // 工作台默认进入桌宠陪伴模式（无侧栏）；窄屏抽屉属于标准模式，先经存储播种
+    // 窄屏会话侧栏属于标准模式，先经存储播种
     await page.addInitScript(() => {
       window.localStorage.setItem("aervox-workbench-mode", "standard");
     });

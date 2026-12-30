@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-vue-next';
 import AervoxBrandMark from '../AervoxBrandMark.vue';
+import { useRoomViewport } from '../../composables/useRoomViewport';
 import { useWorkbenchContext } from '../../composables/workbench-context';
 import type { SessionItem } from '@aervox/contracts';
 
@@ -43,6 +44,7 @@ const editingSessionId = ref<string | null>(null);
 const editingTitle = ref('');
 const editInputRef = ref<HTMLInputElement | null>(null);
 const sidebar = ref<HTMLElement | null>(null);
+useRoomViewport(sidebar, layout.windowAvailable && layout.isMobile?.value);
 const sessionError = ref('');
 const narrowSidebar = computed(() => layout.narrowSidebar?.value ?? false);
 const sessionLocked = computed(() => conversation?.historyBlocked?.value ?? false);
@@ -224,7 +226,7 @@ function toggleTheme() {
     id="workbench-sidebar"
     ref="sidebar"
     class="workbench-standard-sidebar"
-    :class="{ 'is-collapsed': layout.standardSidebarCollapsed.value, 'is-overlay': narrowSidebar }"
+    :class="{ 'is-collapsed': layout.standardSidebarCollapsed.value, 'is-overlay': narrowSidebar, 'with-room': layout.windowAvailable }"
     :role="narrowSidebar ? 'dialog' : undefined"
     :aria-modal="narrowSidebar ? true : undefined"
     :inert="layout.standardSidebarCollapsed.value"
@@ -472,14 +474,14 @@ function toggleTheme() {
 
     <!-- 底部功能栏 -->
     <div class="sidebar-footer">
-      <AervoxButton variant="ghost"
+      <AervoxButton v-if="layout.windowAvailable || !layout.isMobile?.value" variant="ghost"
         type="button"
         class="mode-switch-btn"
-        title="切换至桌宠陪伴模式"
-        @click="layout.switchWorkbenchMode('companion')"
+        :title="layout.returnMode?.value === 'window' ? '回到窗边' : '切换至桌宠陪伴模式'"
+        @click="layout.switchWorkbenchMode(layout.returnMode?.value ?? 'companion')"
       >
         <Sparkles :size="15" class="sparkles-icon" />
-        <span>桌宠陪伴模式</span>
+        <span>{{ layout.returnMode?.value === 'window' ? '回到窗边' : '桌宠陪伴模式' }}</span>
       </AervoxButton>
 
       <AervoxButton variant="ghost" icon-only

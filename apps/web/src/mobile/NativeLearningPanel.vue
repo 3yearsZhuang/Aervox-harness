@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { AervoxHttpError, createReviewStore, getClientTransport, type GoalDto, type KnowledgeItemDto, type LearningPlanDto, type PracticeReportDto, type PracticeSessionDto, type ReviewCompletionDto, type ReviewItemDto } from '@aervox/api-client';
 
 const transport = getClientTransport();
@@ -193,6 +193,10 @@ async function ignoreReview() {
   await readReviewConcept();
 }
 onMounted(() => { void refresh(); });
+onActivated(() => {
+  // Recheck imports on return without replacing an answer or an unconfirmed review.
+  if (!session.value && !pendingReview.value && !reviewReceipt.value) void refresh();
+});
 onBeforeUnmount(() => { disposed = true; loadRevision++; knowledgeReadRevision++; });
 </script>
 
@@ -290,12 +294,12 @@ onBeforeUnmount(() => { disposed = true; loadRevision++; knowledgeReadRevision++
 <style scoped>
 .native-learning-panel { display: grid; gap: 24px; min-width: 0; color: var(--md-sys-color-on-surface); }
 .learning-heading p { margin: 0 0 8px; }
-section { display: grid; gap: 12px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+section { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 18px; background: var(--md-sys-color-surface-container); }
 h3, h4, p { margin: 0; }
 h3 { font-size: 20px; line-height: 28px; }
 p, li { font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
 label { font-size: 14px; }
-textarea { box-sizing: border-box; width: 100%; min-height: 88px; padding: 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; color: inherit; background: var(--md-sys-color-surface-container-high); font: inherit; }
+textarea { box-sizing: border-box; width: 100%; min-height: 88px; padding: 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; color: inherit; background: var(--md-sys-color-surface-container-high); font: inherit; font-size: 16px; }
 .learning-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .learning-error { color: var(--md-sys-color-error); }
 .learning-prompt { white-space: pre-wrap; }

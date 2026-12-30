@@ -1,5 +1,7 @@
 import { getClientPlatformServices } from '@aervox/api-client';
-import { computed, getCurrentScope, onScopeDispose, ref, type Component, type Ref } from 'vue';
+import { computed, getCurrentScope, hasInjectionContext, onScopeDispose, ref, type Component } from 'vue';
+import { useMaterial3 } from '../material3/context';
+import { useWindowStudio } from './useWindowStudio';
 import {
   Bot,
   BrainCircuit,
@@ -15,6 +17,7 @@ import {
   Puzzle,
   Settings,
   Sun,
+  PanelsTopLeft,
   Volume2,
 } from 'lucide-vue-next';
 import { MizukiExpression } from '../live2d/model';
@@ -22,7 +25,7 @@ import { petReact, petReactKind } from '../live2d/petReactions';
 import { readCompanionIdentity, saveCompanionIdentity } from '../utils/companion-identity';
 
 export type Platform = 'desktop' | 'web' | 'mobile';
-export type WorkbenchMode = 'companion' | 'standard';
+export type WorkbenchMode = 'window' | 'companion' | 'standard';
 /**
  * 宿主内建工具抽屉 id。
  * CR-060：插件自有视图（如学习抽屉）不再占用宿主 id——插件以自己的状态与
@@ -31,17 +34,18 @@ export type WorkbenchMode = 'companion' | 'standard';
 export type ToolId = 'todo' | 'timer' | 'history' | 'diary' | 'task_center';
 
 export const settingCategories = [
-  { id: 'appearance', label: '通用', description: '外观与工具布局', icon: Settings, categories: ['appearance', 'tools'] },
-  { id: 'conversation', label: '对话与陪伴', description: '输入、人格与声音', icon: MessageCircle, categories: ['conversation', 'persona', 'voice'] },
-  { id: 'model', label: '模型服务', description: '服务连接与本地运行', icon: Bot, categories: ['model', 'local-models'] },
-  { id: 'proactive', label: '主动智能', description: '本地感知与授权', icon: BrainCircuit, categories: ['proactive'] },
-  { id: 'bots', label: '机器人连接', description: '微信私聊与 QQ 群', icon: Link2, categories: ['bots'] },
-  { id: 'plugins', label: '扩展插件', description: '插件、技能与工具', icon: Puzzle, categories: ['plugins'] },
+  { id: 'appearance', label: '通用', description: '外观与工具布局', group: '常用设置', icon: Settings, categories: ['appearance', 'tools', 'surfaces'] },
+  { id: 'conversation', label: '对话与陪伴', description: '输入、人格与声音', group: '常用设置', icon: MessageCircle, categories: ['conversation', 'persona', 'voice'] },
+  { id: 'model', label: '模型服务', description: '服务连接与本地运行', group: '常用设置', icon: Bot, categories: ['model', 'local-models'] },
+  { id: 'plugins', label: '扩展插件', description: '插件、技能与工具', group: '扩展与权限', icon: Puzzle, categories: ['plugins'] },
+  { id: 'bots', label: '机器人连接', description: '微信私聊与 QQ 群', group: '扩展与权限', icon: Link2, categories: ['bots'] },
+  { id: 'proactive', label: '主动智能', description: '本地感知与授权', group: '扩展与权限', icon: BrainCircuit, categories: ['proactive'] },
 ] as const;
 
 export const settingPages = [
   { value: 'appearance', label: '外观', icon: Sun },
   { value: 'tools', label: '工具布局', icon: LayoutGrid },
+  { value: 'surfaces', label: '更多界面', icon: PanelsTopLeft },
   { value: 'conversation', label: '对话', icon: MessageCircle },
   { value: 'persona', label: '人格设定', icon: Heart },
   { value: 'voice', label: '语音', icon: Volume2 },
@@ -52,6 +56,7 @@ export const settingPages = [
 export function useWorkbenchLayout(props: {
   platform: Platform;
   showCompanion: boolean;
+  variant?: 'full' | 'compact';
   /** ADR-027：陪伴角色名（空间名「思隅」固定，不再是角色名） */
   companionName?: string;
 }, options: {
@@ -69,14 +74,15 @@ export function useWorkbenchLayout(props: {
   const companionDisplayName = ref(props.companionName || initialIdentity.companionName);
   const userAddress = ref(initialIdentity.userAddress);
   const desktopCompanionEnabled = ref(props.showCompanion);
-  const showCompanionEnabled = computed(() => props.showCompanion && (isWeb.value || desktopCompanionEnabled.value));
-
-  // CR-035: 双模式架构（桌宠陪伴模式 companion ↔ 标准工作台模式 standard）
-  let initialWorkbenchMode: WorkbenchMode = isMobile.value ? 'standard' : 'companion';
+  // Mobile browsers keep the web surface. Explicit Material hosts and compact
+  // surfaces use their own layouts without changing the full surface preference.
+  const materialMobile = isMobile.value && (!hasInjectionContext() || useMaterial3());
+  const windowAvailable = props.variant !== 'compact' && !materialMobile;
+  let initialWorkbenchMode: WorkbenchMode = windowAvailable ? 'window' : 'standard';
   try {
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem('aervox-workbench-mode');
-      if (stored === 'standard' || (stored === 'companion' && !isMobile.value)) {
+      if (stored === 'standard' || (stored === 'companion' && !isMobile.value && props.variant !== 'compact')) {
         initialWorkbenchMode = stored;
       }
     }
@@ -84,6 +90,10 @@ export function useWorkbenchLayout(props: {
     // 忽略异常
   }
   const workbenchMode = ref<WorkbenchMode>(initialWorkbenchMode);
+  const returnMode = ref<'window' | 'companion'>(initialWorkbenchMode === 'companion' || !windowAvailable ? 'companion' : 'window');
+  const studio = useWindowStudio();
+  const showCompanionEnabled = computed(() => workbenchMode.value === 'companion'
+    && props.showCompanion && (isWeb.value || desktopCompanionEnabled.value));
   const narrowWindow = typeof window !== 'undefined' ? window.matchMedia?.('(max-width: 760px)') : undefined;
   const narrowSidebar = ref(isMobile.value || Boolean(narrowWindow?.matches));
   const standardSidebarCollapsed = ref(narrowSidebar.value);
@@ -109,6 +119,7 @@ export function useWorkbenchLayout(props: {
 
   // 导航与菜单
   const menuOpen = ref(false);
+  const companionCardsOpen = ref(true);
   const menuPillRef = ref<HTMLElement | null>(null);
 
   // 工具抽屉
@@ -120,28 +131,30 @@ export function useWorkbenchLayout(props: {
 
   // 设置弹窗
   const settingsOpen = ref(false);
-  const settingsCategory = ref<'tools' | 'appearance' | 'conversation' | 'model' | 'local-models' | 'persona' | 'notifications' | 'voice' | 'plugins' | 'bots' | 'proactive'>('conversation');
+  const settingsCategory = ref<'tools' | 'appearance' | 'surfaces' | 'conversation' | 'model' | 'local-models' | 'persona' | 'notifications' | 'voice' | 'plugins' | 'bots' | 'proactive'>(
+    windowAvailable ? 'appearance' : 'conversation',
+  );
   const settingsScope = ref<'siyu' | 'detail'>('detail');
 
   const scopedSettingCategories = computed(() => settingCategories);
 
   const toolsNavItems: Array<{ id: 'todo' | 'timer' | 'history' | 'diary'; label: string; description: string; icon: Component }> = [
     { id: 'todo', label: '待办清单', description: '勾选完成今天的待办', icon: ListTodo },
-    { id: 'timer', label: '番茄钟', description: '专注计时，劳逸结合', icon: Clock3 },
+    { id: 'timer', label: '专注', description: '设置专注时长', icon: Clock3 },
     { id: 'history', label: '对话回看', description: '按页浏览已保存的对话', icon: History },
     { id: 'diary', label: '日记本', description: 'AI 每日日记与历史回看', icon: NotebookPen },
   ];
 
   function toggleMenu() {
     menuOpen.value = !menuOpen.value;
-    if (menuOpen.value) petReactKind('greet', { lookAtEl: '.menu-pill', lookDuration: 3200 });
+    if (menuOpen.value) petReactKind('greet', { lookAtEl: '.window-brand', lookDuration: 3200 });
     else petReactKind('nod');
   }
 
   function handlePillClick() {
     if (!menuOpen.value) {
       menuOpen.value = true;
-      petReactKind('greet', { lookAtEl: '.menu-pill', lookDuration: 3200 });
+      petReactKind('greet', { lookAtEl: '.window-brand', lookDuration: 3200 });
     }
   }
 
@@ -168,14 +181,16 @@ export function useWorkbenchLayout(props: {
       taskCenterOpen.value = true;
       return;
     }
-    activeToolView.value = target;
     toolsOpen.value = true;
-    if (target === 'diary') {
-      options.onOpenDiary?.();
-    }
+    switchToolView(target);
   }
 
   function switchToolView(target: 'todo' | 'timer' | 'history' | 'diary') {
+    if (workbenchMode.value === 'window' && (target === 'timer' || target === 'history')) {
+      toolsOpen.value = false;
+      studio.open(target === 'timer' ? 'focus' : 'recall');
+      return;
+    }
     activeToolView.value = target;
     if (target === 'diary') {
       options.onOpenDiary?.();
@@ -201,7 +216,12 @@ export function useWorkbenchLayout(props: {
   }
 
   function switchWorkbenchMode(mode: WorkbenchMode) {
+    if (!windowAvailable && mode === 'window') return;
+    if (mode === 'companion' && (isMobile.value || props.variant === 'compact')) return;
     if (workbenchMode.value === mode) return;
+    menuOpen.value = false;
+    studio.home();
+    if (mode !== 'standard') returnMode.value = mode;
     workbenchMode.value = mode;
     try {
       if (typeof localStorage !== 'undefined') {
@@ -217,7 +237,7 @@ export function useWorkbenchLayout(props: {
   }
 
   function toggleWorkbenchMode() {
-    switchWorkbenchMode(workbenchMode.value === 'companion' ? 'standard' : 'companion');
+    switchWorkbenchMode(workbenchMode.value === 'standard' ? returnMode.value : 'standard');
   }
 
   function toggleStandardSidebar() {
@@ -284,6 +304,9 @@ export function useWorkbenchLayout(props: {
     userAddress,
     desktopCompanionEnabled,
     showCompanionEnabled,
+    windowAvailable,
+    returnMode,
+    studio,
     workbenchMode,
     narrowSidebar,
     standardSidebarCollapsed,
@@ -295,6 +318,7 @@ export function useWorkbenchLayout(props: {
     enterToSend,
     dailyReminder,
     menuOpen,
+    companionCardsOpen,
     menuPillRef,
     toolsOpen,
     activeToolView,

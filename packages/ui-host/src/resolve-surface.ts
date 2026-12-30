@@ -42,6 +42,7 @@ export function createSurfaceNavigation(
   };
   return Object.freeze({
     currentId: options.currentSurfaceId,
+    reloadsOnSelect: true,
     options: Object.freeze(surfaces.map(surface => Object.freeze({value: surface.id, label: surface.displayName ?? surface.id}))),
     select,
     openDefault: () => select(options.defaultSurfaceId),

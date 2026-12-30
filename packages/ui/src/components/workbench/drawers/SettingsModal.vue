@@ -7,6 +7,7 @@ import {
   Bell,
   BrainCircuit,
   Check,
+  CircleCheck,
   ChevronDown,
   ChevronUp,
   Database,
@@ -19,6 +20,7 @@ import {
   Moon,
   PauseCircle,
   PlayCircle,
+  ArrowUpRight,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -28,6 +30,7 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-vue-next';
+import WorkbenchModePreview from '../WorkbenchModePreview.vue';
 import ExtensionSlot from '../../extension/ExtensionSlot.vue';
 import { useAervoxPlugins } from '@aervox/api-client';
 import { settingCategories, settingPages, type WorkbenchMode } from '../../../composables/useWorkbenchLayout';
@@ -84,9 +87,23 @@ const {
 
 const activeSettingsGroup = computed(() => settingCategories.find(group =>
   (group.categories as readonly string[]).includes(settingsCategory.value)) ?? settingCategories[1]);
+const roomSettings = layout.windowAvailable;
+const separateSurfacePage = roomSettings && surfaceNavigation?.reloadsOnSelect;
+const otherSurfaces = computed(() => surfaceNavigation?.options.filter(item => item.value !== surfaceNavigation.currentId) ?? []);
 const settingsPages = computed(() => settingPages.filter(page =>
-  (activeSettingsGroup.value.categories as readonly string[]).includes(page.value)));
-const modeOptions = [{ value: 'companion', label: '桌宠陪伴' }, { value: 'standard', label: '标准工作台' }];
+  (activeSettingsGroup.value.categories as readonly string[]).includes(page.value)
+  && (page.value !== 'surfaces' || (separateSurfacePage && otherSurfaces.value.length > 0))));
+const pendingSurface = ref<(typeof otherSurfaces.value)[number]>();
+function confirmSurfaceChange() {
+  const target = pendingSurface.value;
+  pendingSurface.value = undefined;
+  if (target) surfaceNavigation?.select(target.value);
+}
+const modeOptions = [
+  ...(layout.windowAvailable ? [{ value: 'window', label: '窗边' }] : []),
+  ...(!layout.isMobile?.value ? [{ value: 'companion', label: '桌宠陪伴' }] : []),
+  { value: 'standard', label: '标准工作台' },
+];
 const themeOptions = [{ value: 'light', label: '亮色', icon: Sun }, { value: 'dark', label: '暗色', icon: Moon }];
 function selectSettingsPage(value: string) {
   switchSettingsCategory(value as typeof settingsCategory.value);
@@ -169,8 +186,11 @@ async function onPluginChange(): Promise<void> {
     title="设置"
     :items="settingCategories"
     :active-key="activeSettingsGroup.id"
+    :detail-key="roomSettings ? settingsCategory : undefined"
     nav-aria-label="设置分类"
-    custom-class="settings-dialog"
+    :custom-class="roomSettings ? 'settings-dialog room-settings' : 'settings-dialog'"
+    :width="roomSettings ? 'min(930px, calc(100vw - 24px))' : undefined"
+    :height="roomSettings ? 'min(var(--room-settings-height, 696px), calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))' : undefined"
     mobile-fullscreen
     @update:active-key="selectSettingsPage"
   >
@@ -324,21 +344,21 @@ async function onPluginChange(): Promise<void> {
         </div>
       </div>
         <div v-else-if="settingsCategory === 'proactive'" class="settings-section proactive-settings">
-          <AervoxSettingsHeading title="主动智能模式" description="全量画像、持续本地处理与主动操作授权" />
+          <AervoxSettingsHeading title="主动智能模式" :description="isWeb ? '管理本机数据来源与主动操作权限' : '全量画像、持续本地处理与主动操作授权'" />
 
           <div class="proactive-status-banner" :class="`is-${proactiveStatus?.effectiveState ?? 'unavailable'}`">
             <component :is="proactiveActive ? BrainCircuit : AlertTriangle" :size="20" />
             <span>
               <strong>{{ proactiveStateLabel(proactiveStatus) }}</strong>
               <small v-if="proactiveStatus?.host">{{ proactiveStatus.host.localOnly ? '数据处理边界：仅本机' : '本地边界未验证' }} · {{ proactiveStatus.host.platform }}</small>
-              <small v-else>主动智能模式需要受信的 Electron 本地 Host，Web 端不会伪造授权。</small>
+              <small v-else-if="isWeb">请在桌面端完成设备授权。浏览器不会读取系统级来源。</small>
+              <small v-else>暂时无法连接本机服务，请刷新状态。</small>
               <small v-if="proactiveSuspendHint(proactiveStatus)" class="proactive-suspend-hint">{{ proactiveSuspendHint(proactiveStatus) }}</small>
             </span>
             <AervoxButton variant="secondary" icon-only v-if="!isWeb" type="button" class="proactive-icon-button" aria-label="刷新主动智能状态" title="刷新状态" :disabled="proactiveBusy" @click="refreshProactiveStatus"><RefreshCw :size="15" /></AervoxButton>
           </div>
 
-          <div v-if="isWeb" class="settings-note proactive-warning"><AlertTriangle :size="16" />请在桌面端完成设备授权；浏览器端不会读取系统级来源。</div>
-          <template v-else>
+          <template v-if="!isWeb">
             <p v-if="proactiveError" class="proactive-error" role="alert">{{ proactiveError }}</p>
             <p v-if="proactiveNotice" class="settings-note" role="status">{{ proactiveNotice }}</p>
             <div class="proactive-actions">
@@ -468,36 +488,52 @@ async function onPluginChange(): Promise<void> {
             </template>
           </template>
         </div>
-        <div v-else-if="settingsCategory === 'appearance'" class="settings-section">
-          <AervoxSettingsHeading title="外观" description="让工作台更符合你的节奏与喜好" />
-          <div class="settings-row settings-choice-row">
-            <span><strong>交互模式</strong><small>切换标准工作台（侧栏多会话）或桌宠陪伴（沉浸式交互）</small></span>
-            <AervoxSegmentedControl :model-value="workbenchMode" :options="modeOptions" label="交互模式" @update:model-value="switchWorkbenchMode($event as WorkbenchMode)" />
+        <div v-else-if="settingsCategory === 'appearance'" class="settings-section appearance-settings">
+          <AervoxSettingsHeading v-if="!roomSettings" title="外观" description="让工作台更符合你的节奏与喜好" />
+          <div v-if="modeOptions.length > 1 && layout.windowAvailable" class="settings-row settings-choice-row settings-mode-row">
+            <span><strong>交互模式</strong><small>切换模式会保留当前对话</small></span>
+            <AervoxSegmentedControl class="settings-modes" :model-value="workbenchMode" :options="modeOptions"
+              label="交互模式" @update:model-value="switchWorkbenchMode($event as WorkbenchMode)">
+              <template v-if="roomSettings" #preview="{ option }">
+                <WorkbenchModePreview :mode="option.value" />
+                <CircleCheck v-if="option.value === workbenchMode" class="mode-check" :size="17" aria-hidden="true" />
+              </template>
+            </AervoxSegmentedControl>
           </div>
-          <div class="settings-row settings-choice-row"><span><strong>主题</strong><small>选择工作台的明暗模式</small></span><AervoxSegmentedControl :model-value="isDark ? 'dark' : 'light'" :options="themeOptions" label="主题" @update:model-value="setTheme($event as 'light' | 'dark', timerMinutes)" /></div>
-          <div v-if="surfaceNavigation" class="settings-row settings-choice-row">
-            <span><strong>工作台界面</strong><small>选择可用界面，切换后自动重载</small></span>
-            <AervoxSegmentedControl :model-value="surfaceNavigation.currentId" :options="surfaceNavigation.options" label="工作台界面" @update:model-value="surfaceNavigation.select" />
-          </div>
+          <div class="settings-row settings-choice-row settings-theme-row"><span><strong>主题</strong><small>选择工作台的明暗模式</small></span><AervoxSegmentedControl :model-value="isDark ? 'dark' : 'light'" :options="themeOptions" label="主题" @update:model-value="setTheme($event as 'light' | 'dark', timerMinutes)" /></div>
           <label class="settings-row settings-choice-row"><span><strong>紧凑布局</strong><small>减少面板间距，让同一屏容纳更多内容</small></span><AervoxSwitch v-model="compactMode"  @change="saveSettings(timerMinutes)"  /></label>
           <label v-if="!isWeb && showCompanion" class="settings-row settings-choice-row"><span><strong>工作台桌宠</strong><small>控制桌面端主窗口中的桌宠区域</small></span><AervoxSwitch v-model="desktopCompanionEnabled"  @change="saveSettings(timerMinutes)"  /></label>
           <div class="settings-row settings-choice-row">
-            <span><strong>首次设置</strong><small>重新检查名字、称呼和模型服务，保留已有设置</small></span>
+            <span><strong>设置引导</strong><small>重新检查名字、称呼和模型服务</small></span>
             <AervoxButton variant="secondary" type="button" class="settings-replay-action" @click="replayFirstRun"><PlayCircle :size="15" />打开引导</AervoxButton>
           </div>
+          <div v-if="surfaceNavigation && !separateSurfacePage" class="settings-row settings-choice-row settings-surface-row">
+            <span><strong>工作台界面</strong><small v-if="surfaceNavigation.reloadsOnSelect">切换会重新载入，请先复制未保存的内容</small></span>
+            <AervoxSegmentedControl :model-value="surfaceNavigation.currentId" :options="surfaceNavigation.options" label="工作台界面" @update:model-value="surfaceNavigation.select" />
+          </div>
           <div v-if="!isWeb" class="settings-row settings-choice-row">
-            <span><strong>完整产品介绍</strong><small>内嵌播放 10 页产品叙事（约 8 分钟），随时可以关闭</small></span>
+            <span><strong>产品介绍</strong><small>约 8 分钟，随时可以关闭</small></span>
             <AervoxButton variant="secondary" type="button" class="settings-replay-action" @click="emit('open-intro-deck')"><PlayCircle :size="15" />观看</AervoxButton>
           </div>
         </div>
+        <div v-else-if="settingsCategory === 'surfaces'" class="settings-section">
+          <AervoxSettingsHeading title="更多界面" description="当前使用完整工作台。切换整套界面会重新载入应用。" />
+          <div role="group" aria-label="工作台界面" class="settings-alternatives">
+            <button v-for="option in otherSurfaces" :key="option.value" type="button" @click="pendingSurface = option">
+              {{ option.label }}<ArrowUpRight :size="18" aria-hidden="true" />
+            </button>
+          </div>
+          <p class="settings-autosave-note">只想换布局？在「外观」里切换可以保留当前草稿。</p>
+        </div>
         <div v-else-if="settingsCategory === 'conversation'" class="settings-section">
-          <AervoxSettingsHeading title="对话" description="调整你与思隅交流的输入与展示方式" />
+          <AervoxSettingsHeading title="名字与称呼" description="用于当前设备上的对话和陪伴" />
           <!-- ADR-027：思隅是空间名；角色名与 TA 对你的称呼分开自定义 -->
           <label class="settings-field"><span><strong>TA 的名字</strong><small>陪伴角色的名字（默认「小隅」）</small></span><input class="aervox-field" v-model="companionDisplayName" maxlength="12" @change="saveSettings(timerMinutes)" /></label>
           <label class="settings-field"><span><strong>TA 怎么称呼你</strong><small>角色对你的称呼（默认「你」）</small></span><input class="aervox-field" v-model="userAddress" maxlength="12" placeholder="你" @change="saveSettings(timerMinutes)" /></label>
+          <h3 class="settings-subheading">输入与互动</h3>
+          <label class="settings-row settings-choice-row"><span><strong>回车发送</strong><small>关闭后，回车只换行</small></span><AervoxSwitch v-model="enterToSend"  @change="saveSettings(timerMinutes)"  /></label>
           <!-- CR-060：插件自有设置行经通用插槽注入，宿主不内建任何插件行 -->
           <ExtensionSlot name="settings:conversation-rows" />
-          <label class="settings-row settings-choice-row"><span><strong>回车发送</strong><small>关闭后，回车只换行</small></span><AervoxSwitch v-model="enterToSend"  @change="saveSettings(timerMinutes)"  /></label>
         </div>
         <ExtensionSlot v-else-if="settingsCategory === 'local-models'" name="settings:panel:local-models" wrapper-class="settings-section" />
         <ExtensionSlot v-else-if="settingsCategory === 'persona'" name="settings:panel:persona" wrapper-class="settings-section" />
@@ -516,6 +552,18 @@ async function onPluginChange(): Promise<void> {
         </p>
     </template>
   </AervoxNavDialog>
+
+  <AervoxConfirmDialog
+    v-if="separateSurfacePage"
+    :model-value="!!pendingSurface"
+    :title="'切换到' + (pendingSurface?.label ?? '') + '？'"
+    :icon="ArrowUpRight"
+    message="应用会重新载入，请先复制未保存的草稿和共写内容。"
+    confirm-text="切换并重新载入"
+    cancel-text="留在这里"
+    @update:model-value="pendingSurface = undefined"
+    @confirm="confirmSurfaceChange"
+  />
 
   <!-- 完全访问确认弹窗 -->
   <AervoxConfirmDialog

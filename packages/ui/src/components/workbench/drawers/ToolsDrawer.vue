@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AervoxButton, AervoxCard, AervoxSegmentedControl, AervoxNavDialog } from '../../../primitives';
+import { AervoxButton, AervoxCard, AervoxNavDialog } from '../../../primitives';
 import {
   Check,
   History,
@@ -12,7 +12,9 @@ import {
   LayoutGrid,
 } from 'lucide-vue-next';
 import { useWorkbenchContext } from '../../../composables/workbench-context';
+import { todayLocalDate } from '../../../composables/useWorkbenchCards';
 import { renderMarkdown } from '../../../utils/markdown';
+import FocusPresets from '../FocusPresets.vue';
 import { DIAL_RADIUS, DIAL_CIRCUMFERENCE } from '../../../composables/useWorkbenchTimer';
 
 const { layout, timer, cards } = useWorkbenchContext();
@@ -27,6 +29,9 @@ const {
 const {
   timerMinutes,
   timerRunning,
+  timerStatus,
+  timerLabel,
+  timerAction,
   timerDialRef,
   isDraggingDial,
   formattedTime,
@@ -34,8 +39,10 @@ const {
   thumbAngle,
   toggleTimer,
   resetTimer,
-  selectPresetMinutes,
   handleDialPointerDown,
+  handleDialPointerMove,
+  handleDialPointerUp,
+  handleDialKey,
 } = timer;
 
 const {
@@ -50,7 +57,12 @@ const {
   addTodo,
   completeGoalFromTodo,
   toggleGoalPausedFromTodo,
-  todayDiary,
+  openDiary,
+  diaryDate,
+  diaryLoading,
+  diaryWriting,
+  diaryHistoryError,
+  loadDiaryHistory,
   viewingDiary,
   diaryHistory,
   diaryBusy,
@@ -73,10 +85,10 @@ function openHistoryView() {
   <AervoxNavDialog
     v-model="toolsOpen"
     title="工具管理"
-    subtitle="管理小任务、专注计时与日常日记"
     :icon="LayoutGrid"
     :items="toolsNavItems"
     :active-key="activeToolView"
+    :detail-key="activeToolView"
     :content-centered="activeToolView === 'timer'"
     nav-aria-label="工具导航"
     custom-class="tools-dialog"
@@ -85,7 +97,6 @@ function openHistoryView() {
     <template #content>
       <template v-if="activeToolView === 'todo'">
 
-          <p class="drawer-intro">用小任务保持节奏，不需要一次完成所有事情。</p>
           <form class="todo-form" @submit.prevent="addTodo">
             <label class="sr-only" for="new-todo">添加待办</label>
             <input class="aervox-field" id="new-todo" v-model="newTodo" placeholder="添加一件小事" />
@@ -100,7 +111,7 @@ function openHistoryView() {
               <span>{{ todo.text }}</span>
               <Check v-if="todo.done" :size="18" />
             </label>
-            <p v-if="todos.length === 0" class="drawer-empty">暂无待办，先从一件五分钟能完成的小事开始。</p>
+            <p v-if="todos.length === 0" class="drawer-empty">暂无待办</p>
           </div>
 
           <!-- 学习同步：进行中目标 + 到期复习 -->
@@ -147,12 +158,21 @@ function openHistoryView() {
         </template>
 
         <template v-else-if="activeToolView === 'timer'">
-          <div class="timer-panel">
+          <div class="timer-panel" :data-status="timerStatus">
             <div
               class="timer-dial-wrapper"
-              :class="{ running: timerRunning, dragging: isDraggingDial }"
-              @mousedown="handleDialPointerDown"
-              @touchstart="handleDialPointerDown"
+              :class="{ running: timerStatus !== 'idle', dragging: isDraggingDial }"
+              :role="timerStatus === 'idle' ? 'slider' : 'timer'"
+              :aria-label="timerStatus === 'idle' ? '专注时长' : formattedTime"
+              :aria-valuemin="timerStatus === 'idle' ? 1 : undefined"
+              :aria-valuemax="timerStatus === 'idle' ? 60 : undefined"
+              :aria-valuenow="timerStatus === 'idle' ? timerMinutes : undefined"
+              :aria-valuetext="timerStatus === 'idle' ? timerMinutes + ' 分钟' : undefined"
+              :tabindex="timerStatus === 'idle' ? 0 : undefined"
+              @keydown="handleDialKey"
+              @pointerdown="handleDialPointerDown"
+              @pointermove="handleDialPointerMove"
+              @lostpointercapture="handleDialPointerUp"
             >
               <svg
                 ref="timerDialRef"
@@ -175,7 +195,7 @@ function openHistoryView() {
                   :stroke-dashoffset="timerArcDashoffset"
                 />
                 <g
-                  v-if="!timerRunning"
+                  v-if="timerStatus === 'idle'"
                   class="timer-dial-thumb-group"
                   :style="{ transform: `rotate(${thumbAngle}deg)` }"
                 >
@@ -195,27 +215,19 @@ function openHistoryView() {
               </svg>
               <div class="timer-dial-center">
                 <strong>{{ formattedTime }}</strong>
-                <small>{{ timerRunning ? '专注中' : '专注时间' }}</small>
+                <small>{{ timerLabel }}</small>
               </div>
             </div>
 
-            <p class="timer-guide-text">
-              {{ timerRunning ? '保持当前节奏，结束后记得休息。' : `滑动圆环设定 ${timerMinutes} 分钟专注回合` }}
-            </p>
+            <p v-if="timerStatus === 'complete'" class="timer-guide-text" role="status">这一段结束了，休息一下吧</p>
 
-            <AervoxSegmentedControl
-              v-if="!timerRunning"
-              :model-value="String(timerMinutes)"
-              :options="[15, 25, 45, 60].map(value => ({ value: String(value), label: `${value} 分钟` }))"
-              label="快捷预设时长"
-              @update:model-value="selectPresetMinutes(Number($event))"
-            />
+            <FocusPresets v-else-if="!timerRunning" />
 
             <div class="timer-actions">
               <AervoxButton variant="primary" type="button" @click="toggleTimer">
                 <Pause v-if="timerRunning" :size="20" />
                 <Play v-else :size="20" />
-                {{ timerRunning ? '暂停' : '开始专注' }}
+                {{ timerAction }}
               </AervoxButton>
               <AervoxButton variant="secondary" type="button" @click="resetTimer">
                 <TimerReset :size="20" />
@@ -226,38 +238,43 @@ function openHistoryView() {
         </template>
 
         <template v-else-if="activeToolView === 'history'">
-          <p class="drawer-intro">按页回看当前对话已保存的记录，刷新可查看新保存的内容。</p>
           <div class="diary-actions">
             <AervoxButton variant="primary" type="button" class="diary-generate-btn" @click="openHistoryView">
               <History :size="16" />
-              <span>打开已保存的对话记录</span>
+              <span>查看对话记录</span>
             </AervoxButton>
           </div>
         </template>
 
         <template v-else-if="activeToolView === 'diary'">
-          <p class="drawer-intro">思思根据今天我们一起聊过、记下和做过的事，替你写一篇日记。</p>
+          <p class="drawer-intro">{{ layout.companionDisplayName.value }}可以把今天的聊天、笔记和一起做过的事写成日记。</p>
           <div class="diary-actions">
-            <AervoxButton variant="primary" type="button" class="diary-generate-btn" :disabled="diaryBusy" @click="generateDiaryNow">
-              <NotebookPen v-if="!diaryBusy" :size="16" />
-              <span>{{ diaryBusy ? '思思正在写…' : (viewingDiary ? '让思思改写今天的' : '让思思现在写') }}</span>
+            <AervoxButton v-if="diaryDate !== todayLocalDate()" variant="secondary" type="button" @click="openDiary">返回今天</AervoxButton>
+            <AervoxButton v-if="diaryError && !viewingDiary" variant="secondary" type="button" @click="selectDiaryDate(diaryDate)">重新读取</AervoxButton>
+            <AervoxButton v-else-if="diaryDate === todayLocalDate() && !diaryLoading" variant="primary" type="button" class="diary-generate-btn" :disabled="diaryBusy" @click="generateDiaryNow">
+              <NotebookPen :size="16" />
+              <span>{{ diaryWriting ? '正在写日记…' : (viewingDiary ? '重写今天的日记' : '写今日日记') }}</span>
             </AervoxButton>
           </div>
+          <p v-if="diaryLoading" class="drawer-empty" role="status">正在读取日记…</p>
           <p v-if="diaryError" class="drawer-empty" role="alert">{{ diaryError }}</p>
           <AervoxCard as="article" v-if="viewingDiary" class="diary-card">
             <header class="diary-head">
               <strong>{{ viewingDiary.title }}</strong>
-              <small class="diary-meta">{{ viewingDiary.localDate }} · {{ viewingDiary.generatedBy === 'template' ? '模板生成' : '思思手写' }}</small>
+              <small class="diary-meta">{{ viewingDiary.localDate }} · {{ viewingDiary.generatedBy === 'template' ? '模板生成' : '模型生成' }}</small>
             </header>
             <div class="markdown-body diary-body" v-html="renderMarkdown(diaryDisplayContent)" />
           </AervoxCard>
-          <p v-else-if="!diaryBusy" class="drawer-empty">今天还没有日记，点上面的按钮让思思写一篇。</p>
+          <p v-else-if="!diaryBusy && !diaryError" class="drawer-empty">今天还没有日记。</p>
+          <p v-if="diaryHistoryError" role="alert">{{ diaryHistoryError }}
+            <AervoxButton variant="ghost" type="button" @click="loadDiaryHistory">重试</AervoxButton>
+          </p>
 
           <div v-if="diaryHistory.length > 0" class="settings-section" style="margin-top: 20px;">
             <h4>历史日记 <small>{{ diaryHistory.length }}</small></h4>
             <ul class="diary-history-list">
               <li v-for="item in diaryHistory" :key="item.localDate">
-                <AervoxButton variant="secondary" type="button" :class="{ active: viewingDiary?.localDate === item.localDate }" @click="selectDiaryDate(item.localDate)">
+                <AervoxButton variant="secondary" type="button" :disabled="diaryWriting" :class="{ active: viewingDiary?.localDate === item.localDate }" @click="selectDiaryDate(item.localDate)">
                   <span class="diary-history-date">{{ item.localDate }}</span>
                   <span class="diary-history-title">{{ item.title }}</span>
                 </AervoxButton>

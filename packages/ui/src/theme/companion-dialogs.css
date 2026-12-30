@@ -1,0 +1,84 @@
+/* These dialogs can be opened without loading the full workbench theme. */
+body:has(.proactive-companion[data-platform]) {
+  & .el-dialog.aervox-dialog .el-dialog__header { padding-block: 8px 4px; border: 0; }
+  & .el-dialog.aervox-dialog .el-dialog__footer { border: 0; }
+  & .aervox-dialog-body > .pc-home-entry {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 18px;
+    min-height: 44px;
+    background: var(--accent-soft);
+    border-radius: 18px;
+    border: 0;
+    color: var(--accent);
+  }
+  & .aervox-dialog-body:has(.pc-plugin-cards) > p { margin-top: 0; color: var(--text-muted); line-height: 1.6; }
+  & .pc-plugin-cards { margin-top: 14px; }
+}
+
+.el-dialog.aervox-dialog.mobile-settings-dialog {
+  --panel-edge: clamp(14px, 5vw, 26px);
+  max-height: calc(100dvh - 28px);
+  & .el-dialog__header { padding-inline: var(--panel-edge) 12px; }
+  & .aervox-dialog-body {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0 0;
+    overflow: hidden;
+    max-height: min(680px, calc(100dvh - 96px)) !important;
+  }
+  & .mobile-settings-tabs {
+    margin: 0 var(--panel-edge) 6px;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & .mobile-settings-tabs button {
+    padding-inline: 2px;
+    background: transparent;
+    border-radius: 14px;
+    border: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  & .mobile-settings-tabs button:hover { background: var(--bg-hover); }
+  & .mobile-settings-tabs button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+  & .mobile-first-run-setup { order: 1; padding: 9px var(--panel-edge) 12px; font-size: 13px; color: var(--text-muted); }
+  & .mobile-settings-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px var(--panel-edge) 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  & .settings-heading { margin: 0 0 16px; }
+  & .settings-heading h2 { font: 600 18px/1.5 var(--win-song); margin: 0; }
+  & .settings-heading p { font-size: 13px; color: var(--text-muted); margin: 4px 0 0; }
+  & .settings-field { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 10px 0; }
+  & .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; }
+  & :is(.settings-field,.settings-row) > span { display: grid; gap: 4px; min-width: 0; }
+  & :is(.settings-field,.settings-row) strong { font-size: 14px; line-height: 1.5; }
+  & :is(.settings-field,.settings-row) small { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  & .settings-field > :is(input,select,textarea,.api-key-input-wrapper,.voice-key-wrapper,.voice-picker,.voice-slider-row,.slider-field-row) { min-width: 0; width: 100%; }
+  & .aervox-field { min-height: 44px; font-size: 16px; color: var(--text-primary); }
+  & .llm-save-status { flex-basis: 100%; }
+  & :is(.llm-actions,.voice-actions) { position: static; padding: 4px 0; border: 0; background: transparent; }
+}
+:is(.avx-material-dialog,.el-dialog).mobile-settings-dialog {
+  & :is(.voice-divider, .persona-header, .persona-manager .card-footer, .advanced-section) { border: 0; }
+  & .advanced-section { border-radius: 16px; padding: 0 12px; }
+  & .advanced-toggle { min-height: 48px; font-size: 14px; text-align: left; }
+  & .advanced-content { margin: 0; gap: 0; }
+  & .persona-header { flex-wrap: wrap; padding-bottom: 0; }
+}
+@media (max-height: 520px) {
+  .el-dialog.aervox-dialog.mobile-settings-dialog .aervox-dialog-body {
+    display: block;
+    overflow-y: auto;
+    & .mobile-settings-panel { overflow-y: visible; }
+    & .mobile-first-run-setup { padding-block: 0; }
+  }
+}

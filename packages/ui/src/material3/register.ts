@@ -16,6 +16,7 @@ import { createMobileBackNavigation, mobileBackNavigationKey } from './mobile-ba
 import './theme.css';
 import './settings-layout.css';
 import './settings-panels.css';
+import './room.css';
 
 /** Loads only for the configured Android/mobile build, before Vue mounts. */
 export function installMaterial3(app: App, root: HTMLElement = document.documentElement): () => void {

@@ -1,0 +1,340 @@
+/* Keep the same room around the host’s own model setup and native controls. */
+.onboarding.window-onboarding {
+  position: relative;
+  container: onboarding / size;
+  --onboarding-accent: var(--win-gold);
+  --intro-edge: max(5.6vw, 24px);
+  --intro-wash: #0b1d31bf;
+  background:
+    linear-gradient(100deg, #091d32cf, var(--intro-wash) 52%, #1124384d),
+    linear-gradient(transparent 60%, #0c19284d),
+    var(--win-scene) 67% center / cover no-repeat #233746;
+  color: var(--win-cream);
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+:root[data-theme="dark"] .onboarding.window-onboarding { --intro-wash: #09182ad9; }
+.window-onboarding .onboarding-top {
+  padding: max(16px, env(safe-area-inset-top)) max(var(--intro-edge), env(safe-area-inset-right)) 16px max(var(--intro-edge), env(safe-area-inset-left));
+}
+.window-onboarding .onboarding-brand { letter-spacing: .12em; font-size: 18px; }
+.window-onboarding .onboarding-brand span,
+.window-onboarding .onboarding-character-caption span { color: #fff9ece6; }
+.window-onboarding .onboarding-top .onboarding-text-button {
+  padding: 6px 17px;
+  border: 1px solid #fff4;
+  border-radius: 99px;
+  min-height: 38px;
+  color: var(--win-cream);
+  background: #16253838;
+}
+.window-onboarding .onboarding-text-button:hover:enabled { color: var(--win-gold); background: var(--bg-hover); }
+.window-onboarding .onboarding-layout {
+  width: min(1450px,100%);
+  padding: 0 var(--intro-edge) clamp(18px,6vh,75px);
+  grid-template-columns: minmax(404px,620px) minmax(0,1fr);
+  grid-template-areas: "choices presence";
+  column-gap: clamp(24px,5vw,86px);
+  align-items: center;
+  justify-content: center;
+}
+.window-onboarding .onboarding-presence {
+  grid-area: presence;
+  height: clamp(465px, 77dvh, 745px);
+  min-height: 0;
+}
+.window-onboarding .onboarding-greeting {
+  margin: 10px 8px 0;
+  max-width: calc(100% - 16px);
+  border-radius: 22px 22px 22px 6px;
+  padding: 10px 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.window-onboarding .onboarding-character { min-height: 0 !important; }
+.window-onboarding .onboarding-character .aervox-live2d-pet__canvas { mask-image: linear-gradient(black 80%, transparent); }
+.window-onboarding .onboarding-character-caption {
+  color: var(--win-cream);
+  text-shadow: 0 1px 9px #0c172c;
+  padding-bottom: 16px;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.window-onboarding .onboarding-character-caption strong { font: 600 22px/1.4 var(--win-song); }
+.window-onboarding .onboarding-panel {
+  grid-area: choices;
+  border-radius: var(--win-radius);
+  padding: clamp(26px, 3.35vw, 52px);
+  overflow-wrap: anywhere;
+}
+.window-onboarding .onboarding-steps {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 0;
+  margin: 0 -10px clamp(28px,5.4vh,58px);
+}
+.window-onboarding .onboarding-steps button {
+  min-width: 0;
+  padding: 0;
+  position: relative;
+  gap: 8px;
+  white-space: nowrap;
+  border-radius: 9px;
+}
+.window-onboarding .onboarding-steps button:disabled { opacity: .93; }
+.window-onboarding .onboarding-steps button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 1px;
+  top: 15px;
+  background: var(--border-strong);
+}
+.window-onboarding .onboarding-steps button:has(~ [aria-current=step]) { color: var(--win-gold); }
+.window-onboarding .onboarding-steps button:has(~ [aria-current=step])::after { background: var(--win-gold); }
+.window-onboarding .onboarding-steps button span { width: 30px; height: 30px; border-color: var(--border-strong); }
+.window-onboarding .onboarding-steps button:enabled span { border-color: var(--win-gold); }
+.window-onboarding .onboarding-steps [aria-current=step] span { color: var(--win-ink); box-shadow: 0 0 0 5px #ffd9a014; }
+.window-onboarding .onboarding-content { max-width: none; }
+.window-onboarding .onboarding-kicker { display: flex; align-items: center; gap: 10px; letter-spacing: .06em; }
+.window-onboarding .onboarding-kicker::before { content: ""; width: 24px; height: 1px; background: var(--win-gold); }
+.window-onboarding .onboarding-content h1 {
+  font: 600 clamp(28px,2.6vw,40px)/1.4 var(--win-song);
+  letter-spacing: .025em;
+  margin-bottom: 14px;
+  scroll-margin-top: 120px;
+}
+.window-onboarding[data-step="1"] h1 { font-size: clamp(30px,3vw,44px); }
+.window-onboarding .onboarding-description { margin-bottom: 20px; text-wrap: pretty; }
+.window-onboarding .onboarding-note { margin: 12px 0; font-size: 13px; color: #e4ebef; }
+.window-onboarding .onboarding-actions { margin-top: 26px; gap: 10px; }
+.window-onboarding .aervox-btn { border-radius: 99px; min-height: 42px; padding-inline: 20px; }
+.window-onboarding .onboarding-actions .aervox-btn--primary { min-width: 132px; }
+.window-onboarding .onboarding-actions .aervox-btn--secondary { color: var(--win-cream); background: var(--bg-soft); border-color: var(--border-strong); }
+.window-onboarding .onboarding-actions .aervox-btn--secondary:hover { background: var(--bg-hover); }
+.window-onboarding[data-step="2"] form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 14px; }
+.window-onboarding[data-step="2"] form > :not(.onboarding-field) { grid-column: 1 / -1; }
+.window-onboarding .onboarding-field { gap: 7px; min-width: 0; margin-bottom: 14px; }
+.window-onboarding .onboarding-field :is(input,select) { min-height: 43px; padding-block: 8px; }
+.window-onboarding .onboarding-field input::placeholder { color: #dddfe4cf; }
+.window-onboarding :is(.onboarding-error, .onboarding-feedback) { color: var(--danger); }
+.window-onboarding .onboarding-summary { margin: 16px 0; }
+.window-onboarding .onboarding-summary > div {
+  display: grid;
+  grid-template-columns: 74px minmax(0,1fr);
+  gap: 10px;
+  padding-block: 12px;
+  align-items: baseline;
+}
+.window-onboarding .onboarding-summary dt { color: var(--win-gold); margin: 0; }
+.window-onboarding .onboarding-summary dd { font-size: 14px; }
+.window-onboarding[data-step="3"] .onboarding-panel { padding-block: clamp(24px, 3.6vh, 38px) 20px; }
+.window-onboarding:is([data-step="3"],[data-step="4"]) .onboarding-steps { margin-bottom: 24px; }
+.window-onboarding[data-step="3"] .onboarding-description { font-size: 14px; margin-bottom: 14px; }
+.window-onboarding[data-step="3"] .onboarding-kicker { margin-bottom: 6px; }
+.window-onboarding[data-step="3"] .onboarding-actions { margin-top: 20px; }
+.window-onboarding .onboarding-connection { gap: 10px; }
+.window-onboarding .onboarding-connection .aervox-btn { flex-shrink: 0; padding-inline: 15px; }
+.window-onboarding .onboarding-skip { padding-inline: 0; color: var(--win-gold); margin: 7px 0 0; }
+@media (min-width: 761px) and (max-width: 1010px) {
+  .onboarding.window-onboarding { --intro-edge: 3vw; }
+  .window-onboarding .onboarding-layout { grid-template-columns: minmax(404px,1.65fr) minmax(0,1fr); column-gap: 16px; }
+  .window-onboarding .onboarding-panel { padding: 27px; }
+}
+@media (min-width: 761px) and (max-height: 780px) {
+  .window-onboarding .onboarding-top { padding-block: 12px; }
+  .window-onboarding .onboarding-layout { padding-bottom: 16px; }
+  .window-onboarding .onboarding-panel { padding-block: 24px; }
+  .window-onboarding .onboarding-steps { margin-bottom: 22px; }
+  .window-onboarding[data-step="3"] .onboarding-steps { margin-bottom: 16px; }
+  .window-onboarding[data-step="3"] .onboarding-panel { padding-block: 16px 10px; }
+  .window-onboarding[data-step="3"] :is(.onboarding-field,h1,.onboarding-description) { margin-bottom: 9px; }
+  .window-onboarding[data-step="3"] .onboarding-actions { margin-top: 12px; }
+}
+@media (max-width: 760px) {
+  .onboarding.window-onboarding { --intro-edge: max(3.6vw,12px); }
+  .window-onboarding .onboarding-top { padding-block: max(12px,env(safe-area-inset-top)) 4px; }
+  .window-onboarding .onboarding-layout {
+    width: min(100%,560px);
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "presence" "choices";
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: 12px;
+    padding: 6px var(--intro-edge) 18px;
+  }
+  .window-onboarding .onboarding-presence { height: clamp(165px,32dvh,320px); overflow: hidden; }
+  .window-onboarding .onboarding-character .aervox-live2d-pet__canvas {
+    inset: -5% -14% -42%;
+    mask-image: linear-gradient(black 58%, transparent 72%);
+  }
+  .window-onboarding:not([data-step="1"]) .onboarding-presence { height: clamp(136px,20dvh,190px); }
+  .window-onboarding .onboarding-greeting { top: 6px; left: 0; max-width: 42%; padding: 7px 8px; text-wrap: balance; margin: 0; font-size: 12px; }
+  .window-onboarding .onboarding-character-caption {
+    text-align: right;
+    padding: 0;
+    max-width: 34%;
+    right: 5px;
+    bottom: 6px;
+  }
+  .window-onboarding .onboarding-character-caption strong { font-size: 17px; }
+  .window-onboarding .onboarding-panel { padding: 21px clamp(16px,5vw,28px); }
+  .window-onboarding .onboarding-steps { margin: 0 -8px 22px; }
+  .window-onboarding .onboarding-steps button { gap: 6px; }
+  .window-onboarding .onboarding-steps button span { width: 26px; height: 26px; }
+  .window-onboarding .onboarding-steps button:not(:last-child)::after { top: 13px; left: calc(50% + 17px); width: calc(100% - 34px); }
+  .window-onboarding .onboarding-kicker { font-size: 12px; margin-bottom: 8px; }
+  .window-onboarding .onboarding-content h1 { font-size: clamp(23px,6.8vw,30px); margin-bottom: 10px; }
+  .window-onboarding .onboarding-description { font-size: 14px; margin-bottom: 16px; }
+  .window-onboarding .onboarding-note { font-size: 12px; margin: 9px 0; }
+  .window-onboarding .onboarding-field { font-size: 13px; }
+  .window-onboarding .onboarding-actions { gap: 8px; margin-top: 18px; }
+  .window-onboarding .onboarding-actions .aervox-btn { padding-inline: 14px; }
+  .window-onboarding .onboarding-actions .aervox-btn--primary { flex: 1; }
+  .window-onboarding[data-step="3"] .onboarding-presence { height: clamp(92px,12dvh,132px); }
+  .window-onboarding[data-step="3"] .onboarding-panel { padding-block: 17px 8px; }
+  .window-onboarding[data-step="3"] .onboarding-steps { margin-bottom: 14px; }
+  .window-onboarding[data-step="3"] .onboarding-field { margin-bottom: 10px; }
+  .window-onboarding[data-step="3"] .onboarding-actions { margin-top: 14px; }
+  .window-onboarding .onboarding-summary > div { grid-template-columns: 60px minmax(0,1fr); gap: 6px; }
+}
+@media (min-width: 374px) and (max-width: 760px) {
+  .window-onboarding .onboarding-fields-row { grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr); gap: 9px; }
+}
+@media (max-width: 350px) {
+  .window-onboarding[data-step="2"] form { column-gap: 9px; }
+  .window-onboarding .onboarding-steps button { font-size: 11px; }
+  .window-onboarding .onboarding-panel { padding-inline: 14px; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .window-onboarding .onboarding-top .onboarding-text-button,
+  .window-onboarding .onboarding-content :is(.onboarding-text-button, .aervox-btn, .onboarding-feedback button),
+  .window-onboarding .onboarding-field :is(input, select) { min-height: 48px; }
+}
+
+/* The WebView can shrink only the visual viewport when the keyboard opens.
+   The host already caps the flow at its visible height. Measure that space. */
+@container onboarding (max-height: 680px) {
+  .onboarding.window-onboarding {
+    & :is(.onboarding-top, .onboarding-layout) { --intro-edge: clamp(12px, 3vw, 32px); }
+    & .onboarding-top { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
+    & .onboarding-layout { padding-block: 0 12px; row-gap: 8px; }
+    & .onboarding-panel { padding: 15px clamp(14px, 4vw, 24px); }
+    & .onboarding-steps { margin: 0 -6px 14px; }
+    & .onboarding-kicker { display: none; }
+    & .onboarding-content h1 { font-size: 23px; margin-bottom: 8px; scroll-margin-top: 72px; }
+    & .onboarding-description { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
+    & .onboarding-field { margin-bottom: 8px; gap: 5px; font-size: 13px; }
+    & .onboarding-note { margin: 6px 0; line-height: 1.55; font-size: 12px; }
+    & .onboarding-actions { margin-top: 12px; gap: 8px; }
+    & .onboarding-actions .aervox-btn { padding-inline: 13px; }
+    &[data-step="2"] form { column-gap: 10px; }
+    &[data-step="4"] .onboarding-steps { margin-bottom: 8px; }
+    & .onboarding-summary { margin: 6px 0; }
+    & .onboarding-summary > div { padding-block: 6px; border-bottom: 0; }
+    & .onboarding-summary dd { font-size: 13px; line-height: 1.5; }
+  }
+}
+@container onboarding (max-width: 760px) and (max-height: 680px) {
+  .window-onboarding[data-step="1"] .onboarding-presence { height: clamp(136px, 30cqh, 196px); }
+  .window-onboarding .onboarding-character .aervox-live2d-pet { min-height: 0; }
+  .window-onboarding[data-step="2"] .onboarding-presence { height: clamp(96px, 20cqh, 136px); }
+  .window-onboarding[data-step="4"] .onboarding-presence { height: clamp(85px, 16cqh, 105px); }
+}
+@container onboarding (max-height: 550px) {
+  .onboarding.window-onboarding {
+    & .onboarding-panel { padding-block: 8px 10px; }
+    & .onboarding-steps { margin-bottom: 4px; }
+    & .onboarding-steps button { flex-direction: row; justify-content: center; gap: 4px; }
+    & .onboarding-steps button:not(:last-child)::after { display: none; }
+    & .onboarding-steps button span { width: 21px; height: 21px; }
+    & .onboarding-content h1 { font-size: 21px; margin-bottom: 5px; }
+    & .onboarding-field { margin-bottom: 4px; }
+    & .onboarding-description { font-size: 13px; margin-bottom: 8px; }
+    & .onboarding-actions { margin-top: 8px; }
+  }
+}
+@container onboarding (max-height: 550px) and (min-width: 550px) {
+  .window-onboarding .onboarding-layout {
+    width: min(100%, 1080px);
+    grid-template-columns: minmax(332px, 1.65fr) minmax(0, 1fr);
+    grid-template-areas: "choices presence";
+    grid-template-rows: auto;
+    gap: 14px;
+    align-items: start;
+    align-content: start;
+    padding-inline: max(var(--intro-edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .window-onboarding[data-step] .onboarding-presence {
+    height: max(232px, calc(100cqh - 78px));
+    align-self: start;
+    position: sticky;
+    top: 8px;
+  }
+  .window-onboarding .onboarding-presence .onboarding-greeting { display: none; }
+  .window-onboarding .onboarding-character { flex: none; height: 100%; }
+  .window-onboarding .onboarding-presence .onboarding-character-caption {
+    position: absolute; inset: auto 0 0; max-width: 100%; padding: 0;
+    align-items: center; gap: 1px;
+  }
+  .window-onboarding .onboarding-character .aervox-live2d-pet__canvas {
+    inset: 0 -15% -7%; mask-image: linear-gradient(black 59%, transparent 79%);
+  }
+}
+/* The compact portrait preview shares the header with the brand and skip action. */
+@container onboarding (max-height: 550px) and (width < 550px) {
+  .onboarding.window-onboarding:has(.aervox-live2d-pet[data-status="ready"]):not(:has(.has-binding-notice)) {
+    & .onboarding-layout { grid-template-areas: "choices"; grid-template-rows: auto; align-content: start; }
+    & .onboarding-presence {
+      position: absolute;
+      top: max(1px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 66px;
+      height: 54px;
+    }
+    & .onboarding-presence :is(.onboarding-greeting, .onboarding-character-caption) { display: none; }
+    & .onboarding-character .aervox-live2d-pet__canvas { inset: -12% -60% -200%; mask-image: linear-gradient(black 24%, transparent 33%); }
+    & .onboarding-brand span { display: none; }
+  }
+}
+@container onboarding (max-height: 550px) and ((max-width: 369px) or (550px <= width <= 630px)) {
+  /* Retain the step numbers in accessible button names. */
+  .window-onboarding .onboarding-steps button span { position: absolute; clip-path: inset(50%); }
+  .window-onboarding .onboarding-steps [aria-current=step] { background: var(--accent-soft); }
+}
+@container onboarding (max-height: 380px) {
+  .window-onboarding[data-step="2"] .onboarding-note { order: 1; }
+}
+@container onboarding (max-height: 335px) {
+  .window-onboarding[data-step="2"] .onboarding-description { order: 2; }
+}
+
+/* Preserve retry controls even when the normal preview fits in the header. */
+.window-onboarding .onboarding-character :is(.aervox-live2d-pet__status, .aervox-companion-avatar__notice) {
+  color: var(--win-cream);
+  align-items: center;
+  gap: 8px;
+  text-shadow: 0 1px 5px #071523;
+  font-size: 13px;
+}
+.window-onboarding .onboarding-character :is(.aervox-live2d-pet__status, .aervox-companion-avatar__notice) button {
+  min-height: 48px;
+  padding-inline: 15px;
+  border: var(--win-rim);
+  border-radius: 99px;
+  background: var(--win-glass);
+  background-color: #142638ca;
+  text-decoration: none;
+}
+.window-onboarding .onboarding-presence:has([data-status="error"], .has-binding-notice) {
+  & :is(.onboarding-greeting, .onboarding-character-caption) { display: none; }
+  & .onboarding-character { display: flex; flex-direction: column-reverse; gap: 4px; justify-content: center; }
+  & .aervox-companion-avatar__notice { position: static; }
+  & .aervox-live2d-pet { min-height: 0; }
+  & .aervox-live2d-pet:not([data-status="ready"]) { height: auto; }
+  & .aervox-live2d-pet__status { position: static; flex-flow: row wrap; justify-content: center; }
+}
+.window-onboarding .onboarding-presence:has(.has-binding-notice) { min-height: 168px; }

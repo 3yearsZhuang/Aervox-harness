@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Component } from 'vue';
+import { type Component, ref, watch } from 'vue';
 import AervoxDialog from './AervoxDialog.vue';
 
 export interface NavDialogItem {
@@ -19,6 +19,7 @@ const props = withDefaults(
     icon?: Component;
     items?: readonly NavDialogItem[];
     activeKey: string;
+    detailKey?: string;
     width?: string;
     height?: string;
     navAriaLabel?: string;
@@ -50,6 +51,11 @@ const emit = defineEmits<{
   closed: [];
   open: [];
 }>();
+
+const detail = ref<HTMLElement>();
+watch(() => props.detailKey, () => {
+  if (detail.value) detail.value.scrollTop = 0;
+}, { flush: 'post' });
 
 function selectItem(id: string) {
   if (id !== props.activeKey) {
@@ -106,7 +112,7 @@ function selectItem(id: string) {
         <slot name="nav-footer" />
       </nav>
 
-      <section class="aervox-nav-detail" :class="{ 'content-centered': contentCentered }">
+      <section ref="detail" class="aervox-nav-detail" :class="{ 'content-centered': contentCentered }">
         <slot name="content" :active-key="activeKey" />
         <slot />
       </section>

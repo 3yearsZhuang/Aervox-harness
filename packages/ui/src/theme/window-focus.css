@@ -1,0 +1,103 @@
+.window-focus {
+  width: min(49vw,700px);
+  margin-left: calc(var(--win-hero) - var(--win-frame));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-height: 100%;
+  padding: 12px 4px;
+  overflow-y: auto;
+  color: #fff6e4;
+  scrollbar-width: thin;
+  animation: win-enter .38s ease-out;
+}
+.window-goal { display: flex; align-items: center; gap: 10px; color: #ffdab0; font-size: 15px; letter-spacing: .06em; max-width: 95%; }
+.window-goal span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.window-count {
+  display: flex;
+  align-items: center;
+  gap: .035em;
+  margin: .08em 0 .06em -.043em;
+  letter-spacing: -.032em;
+  font: 300 clamp(90px,min(13.4vw,22vh),204px)/1.07 -apple-system, "Helvetica Neue", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.window-count span { font-size: .66em; font-weight: 300; color: #ffb66d; margin: 0 .06em .13em -.02em; }
+.window-spectrum {
+  width: 100%;
+  display: flex;
+  gap: .47%;
+  align-items: end;
+  height: clamp(54px,9.6vh,105px);
+  flex-shrink: 0;
+  position: relative;
+  margin: 2px 0 21px;
+  color: #ffc178;
+}
+.window-spectrum i {
+  width: .67%;
+  min-height: 3px;
+  background: radial-gradient(circle closest-side,currentColor 83%,transparent 100%) center bottom / 100% 5px repeat-y;
+  filter: drop-shadow(0 0 5px #ffb46450);
+  transition: height .55s;
+}
+.window-spectrum.is-playing i { animation: win-wave 2.8s ease-in-out infinite alternate; transform-origin: bottom; }
+.window-spectrum b {
+  position: absolute;
+  left: 55%;
+  bottom: 1px;
+  width: 15%;
+  aspect-ratio: 44/24;
+  height: auto;
+  filter: drop-shadow(0 0 9px #f8b76255);
+}
+.window-focus .window-date { font-size: 15px; min-height: 40px; color: #ffecd4; }
+.mode-window .window-presets.aervox-segmented { display: flex; flex-wrap: nowrap; max-width: 100%; gap: 2px; padding: 3px; border-radius: 99px; }
+.window-duration { position: relative; }
+.window-duration select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.window-duration:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.mode-window .window-duration:hover { background: #fff2; }
+.mode-window .window-presets button { border: none; border-radius: 99px; white-space: nowrap; color: var(--win-cream); font-size: 14px; min-height: 40px; min-width: 0; padding-inline: clamp(6px, 2vw, 15px); }
+.mode-window .window-presets button[aria-pressed="true"] { background: #ffe0af26; color: #ffdaa3; box-shadow: inset 0 0 0 1px #ffe0af38; }
+.mode-window .window-focus .win-primary { background: #ffdfb2; color: #40260e; gap: 14px; }
+.mode-window .window-focus .win-primary:hover:enabled { background: #ffe7c7; }
+.window-focus .window-actions { margin-top: clamp(14px,3.8vh,40px); }
+.window-focus-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: absolute;
+  inset: auto var(--win-hero) 4vh;
+  padding-top: 12px;
+}
+.mode-window .window-focus-foot .win-btn { font-size: 14px; }
+@keyframes win-wave { from { transform: scaleY(.75); } to { transform: scaleY(1.08); } }
+@media (max-width: 850px) {
+  .window-focus { width: 82vw; }
+  .window-count { font-size: min(22.1vw,19vh); font-weight: 300; }
+  .window-spectrum { height: min(14vw,8vh); }
+  .window-spectrum i { background-size: 100% 3.5px; }
+  .window-focus .window-date { font-size: 14px; }
+  .window-goal { font-size: 14px; }
+  .window-focus-foot { inset-inline: var(--win-frame); bottom: max(3vh, env(safe-area-inset-bottom)); }
+  .mode-window .window-focus-foot .win-btn { font-size: 13px; }
+}
+@media (max-width: 370px) {
+  .mode-window .window-presets button { font-size: 13px; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .window-spectrum.is-playing i, .window-focus { animation: none; }
+}
+@media (max-height: 630px) {
+  .window-studio[data-window-scene="focus"] { padding-bottom: 50px; }
+  .window-count { font-size: min(18vh,20vw); }
+  .window-spectrum { height: 9vh; margin-bottom: 4px; }
+  .window-focus-foot { bottom: max(1vh,env(safe-area-inset-bottom)); padding-top: 2px; }
+}
+@media (max-height: 420px) {
+  .window-focus { padding-block: 4px; }
+  .window-focus .window-actions { margin-top: 6px; }
+  .window-focus .window-goal { font-size: 12px; }
+  .window-focus .window-date, .mode-window .window-presets button { font-size: 13px; min-height: 30px; padding-block: 4px; }
+  .mode-window .window-focus .win-primary { min-height: 36px; }
+}

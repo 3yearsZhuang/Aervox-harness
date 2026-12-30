@@ -1,0 +1,250 @@
+/* Full web/desktop host only. The embedded conversation and compact surface
+   also use .mode-standard, but neither of them owns a room sidebar. */
+.aervox-workbench:has(.workbench-standard-sidebar.with-room) {
+  --room-edge: clamp(12px, 1.5vw, 24px);
+  --room-inset: max(calc(var(--room-top, 0px) + var(--room-edge)), env(safe-area-inset-top));
+  --reading-edge: clamp(24px, 4vw, 72px);
+  --standard-reading-width: 806px;
+  --room-height: var(--win-visible-height, 100dvh);
+  --room-dim: #1022368e;
+  --glass-bg: #0b1d2e8f;
+  --glass-bg-strong: #24394b;
+  --avx-color-on-accent: var(--win-ink);
+  --avx-color-accent: var(--win-gold);
+  --avx-color-accent-soft: var(--accent-soft);
+  --avx-color-accent-hover: var(--accent-hover);
+  isolation: isolate;
+  padding: var(--room-inset) max(var(--room-edge),env(safe-area-inset-right)) max(var(--room-edge),env(safe-area-inset-bottom)) max(var(--room-edge),env(safe-area-inset-left));
+  background:
+    linear-gradient(100deg, #06182aa6, #0c1f3299 23%, #0e213480 40%, #10213166 65%, #13223110),
+    linear-gradient(0deg, #0a1728a8, var(--room-dim) 36%, var(--room-dim) 80%, #0b1c31a6),
+    var(--win-scene) 78% center / cover no-repeat #253747;
+  scrollbar-color: #ffffff47 transparent;
+  scrollbar-width: thin;
+
+  &.is-mobile { top: var(--win-visible-top, 0); height: var(--room-height); }
+  & .workbench-standard-sidebar:not(.is-collapsed) {
+    width: clamp(258px, 21vw, 292px);
+    min-width: 0;
+    flex-shrink: 0;
+    border-radius: var(--win-radius);
+  }
+  & .workbench-standard-sidebar.is-overlay {
+    inset: var(--room-inset) auto max(var(--room-edge), env(safe-area-inset-bottom)) max(var(--room-edge), env(safe-area-inset-left));
+    height: auto;
+    margin: 0;
+    width: min(320px, calc(100% - 48px));
+  }
+  & .sidebar-backdrop { background: var(--win-scrim); }
+  & .sidebar-backdrop ~ main .composer-dock::before { display: none; }
+  &.is-mobile .shortcut-kbd { display: none; }
+  & .sidebar-header { padding: 16px 18px 17px 21px; }
+  & .brand-badge { cursor: default; opacity: 1; }
+  & .brand-title { font: 600 18px/1.4 var(--win-song); letter-spacing: .035em; }
+  & .sidebar-new-chat-wrap { padding-inline: 15px; }
+  & .new-chat-btn {
+    min-height: 41px;
+    padding: 8px 16px;
+    background: var(--win-cream);
+    color: var(--win-ink);
+    border: 0;
+    box-shadow: 0 3px 10px #0e182328;
+    border-radius: 99px;
+  }
+  & .new-chat-btn:hover:enabled { background: var(--win-gold); }
+  & .shortcut-kbd { color: #445562; background: #21384d12; border-radius: 6px; font-size: 12px; }
+  & .sidebar-project-bar { margin: 0 13px 8px; padding: 0; }
+  & .sidebar-quick-tools { border: 0; padding: 0; }
+  & .sidebar-mini-icon-btn { height: 32px; width: 32px; }
+  & .sidebar-mini-icon-btn svg { width: 15px; height: 15px; }
+  & .sidebar-search-wrap { margin-inline: 15px; }
+  & .sidebar-search-input.aervox-field {
+    min-height: 39px;
+    border-radius: 99px;
+    background: var(--bg-input);
+    color: var(--win-cream);
+    border: 1px solid var(--border);
+    font-size: 14px;
+  }
+  & .sidebar-search-input::placeholder { color: var(--text-muted); }
+  & .sidebar-sessions-scroll { padding: 4px 11px; }
+  & .session-group-title { padding: 6px 12px; color: var(--text-muted); font-size: 12px; }
+  & .session-item { border-radius: 14px; margin: 2px 0; min-height: 43px; }
+  & .session-item.is-active { color: var(--win-gold); background: #fbd59918; box-shadow: inset 0 0 0 1px #ffe4b325; }
+  & .session-item.is-active::before { display: none; }
+  & .session-select {
+    appearance: none;
+    padding: 0 0 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    align-self: stretch;
+    font-size: 14px;
+  }
+  & .session-select:disabled { opacity: .68; cursor: default; }
+  & .session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .sidebar-nav-section { margin-inline: 13px; padding: 10px 0; }
+  & .sidebar-nav-item { padding-inline: 10px; min-height: 38px; border-radius: 12px; font-size: 14px; }
+  & .sidebar-footer { padding: 11px 15px; }
+  & .mode-switch-btn, & .sparkles-icon { color: var(--win-gold); }
+  & .aervox-btn.is-icon-only { border-radius: 50%; }
+
+  & .standard-topbar {
+    height: 48px;
+    background: none;
+    backdrop-filter: none;
+    border: 0;
+    padding: 0 8px 0 30px;
+    gap: 12px;
+  }
+  &.sidebar-collapsed .standard-topbar { padding-left: 0; }
+  & .topbar-left { gap: 10px; }
+  & .session-active-title {
+    font: 600 21px/1.4 var(--win-song);
+    letter-spacing: .04em;
+    text-shadow: 0 1px 8px #08142177;
+  }
+  & .floating-top-actions { gap: 6px; }
+  & .floating-top-actions .aervox-extension-slot > label {
+    background: #ffffff0f;
+    border-color: var(--border);
+    color: var(--win-cream);
+  }
+  & .standard-topbar .aervox-btn { color: var(--win-cream); width: 40px; height: 40px; border-radius: 50%; }
+  & .standard-topbar .aervox-btn:hover { background: var(--bg-hover); }
+  & .standard-chat-container > p { font-size: 13px; padding-inline: var(--reading-edge); margin: 6px 0; }
+  & .standard-message-scroll {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable both-edges;
+    mask-image: linear-gradient(transparent, black 14px, black calc(100% - 18px), transparent);
+  }
+  & .standard-message-list, & .standard-composer-wrap {
+    width: min(calc(100% - 2 * var(--reading-edge)), var(--standard-reading-width));
+    margin-inline: auto;
+    padding: 0;
+  }
+  & .standard-message-list { padding-block: clamp(16px,3vh,36px) 40px; }
+  & .conversation-history-status {
+    display: flex;
+    align-items: center;
+    gap: 0 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  & .conversation-history-status:empty { display: none; }
+  & .conversation-history-actions button { font-size: 12px; color: var(--win-gold); }
+  & .standard-message { margin-bottom: clamp(20px, 3.6vh, 38px); }
+  & .standard-message:last-of-type { margin-bottom: 0; }
+  & .standard-message-speaker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    color: var(--win-gold);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  & .standard-message-content { font-size: 16px; line-height: 1.85; text-shadow: 0 1px 5px #0a142f70; }
+  & .standard-message.user .standard-message-content {
+    min-width: 0;
+    padding: 13px 20px;
+    background: #0c233966;
+    border: 1px solid #fff3;
+    border-radius: 22px 22px 6px 22px;
+    backdrop-filter: blur(14px);
+  }
+  & .standard-saved-label { display: block; margin-bottom: 5px; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+  & .standard-message-actions { margin: 5px 0 0 -8px; gap: 7px; }
+  & .standard-message-actions button { color: var(--text-muted); border-radius: 12px; }
+  & .standard-message-actions button:hover { color: var(--win-cream); }
+  & .standard-empty { padding-top: clamp(0px, calc(var(--room-height) * .32 - 130px), 180px); font-size: 14px; }
+  & .standard-empty strong { display: block; margin-bottom: 12px; font: 500 clamp(26px,3.3vw,44px)/1.45 var(--win-song); color: var(--win-cream); }
+  & .standard-jump-latest { border-radius: 99px; bottom: 12px; background: #293e51; box-shadow: var(--win-shadow); }
+  & .standard-composer-wrap { padding-block: 0 6px; }
+}
+
+/* Both full conversation layouts use the same expandable input form. */
+.aervox-workbench:is(.mode-companion, :has(.workbench-standard-sidebar:where(.with-room))) {
+  & .composer-dock.aervox-card {
+    position: relative;
+    padding: 0;
+    overflow: visible;
+    border-radius: var(--win-radius);
+    max-height: min(calc(var(--room-height) * .55),400px);
+  }
+  & .composer-dock:focus-within { outline: 2px solid #ffe7b9b5; outline-offset: 2px; }
+  & .composer-status { padding-inline: 6px; font-size: 13px; overflow-wrap: anywhere; }
+  & .composer-expanded { gap: 6px; padding: 16px 14px 11px; border-radius: inherit; max-height: inherit; overflow-y: auto; scrollbar-width: thin; }
+  & .composer-expanded textarea { padding-inline: 6px; min-height: 42px; max-height: min(calc(var(--room-height) * .24),160px); font-size: 16px; line-height: 1.6; }
+  & .composer-expanded textarea::placeholder { color: #fffbf1e8; }
+  & .composer-footer.companion-panel-footer { padding-top: 0; border-top: 0; }
+  & .composer-op-btn { border-radius: 99px; color: var(--text-secondary); }
+  & .composer-op-btn svg { width: 17px; height: 17px; }
+  & .composer-actions .composer-send.aervox-btn {
+    border-radius: 50%;
+    background: var(--win-cream);
+    color: var(--win-ink);
+    width: 40px;
+    height: 40px;
+    box-shadow: none;
+    opacity: 1;
+  }
+  & .composer-actions .composer-send.aervox-btn:disabled {
+    color: var(--text-muted);
+    background: #ffffff14;
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+  & .composer-actions .composer-send:not(:disabled):hover { background: var(--win-gold); }
+  & .composer-send svg { width: 21px; height: 21px; }
+  & .composer-send[type="button"] svg { width: 15px; height: 15px; }
+}
+:root[data-theme="dark"] .aervox-workbench:has(.workbench-standard-sidebar.with-room) {
+  --room-dim: #071221bf;
+  --glass-bg: #0b1d2e8f;
+  --glass-bg-strong: #24394b;
+}
+@media (max-width: 760px) {
+  .aervox-workbench:has(.workbench-standard-sidebar.with-room) {
+    --room-edge: 10px;
+    --reading-edge: 4px;
+    & .standard-topbar { padding: 0; gap: 4px; }
+    & .topbar-left, & .floating-top-actions { gap: 2px; }
+    & .session-active-title { font-size: 18px; }
+    & .standard-message-list { width: calc(100% - 20px); padding-top: 10px; }
+    & .standard-message.user .standard-message-content { padding: 11px 15px; }
+    & .standard-message { margin-bottom: 22px; }
+    & .standard-composer-wrap { padding-bottom: 1px; }
+    & .composer-expanded { padding: 12px 9px 8px; gap: 3px; }
+    & .composer-expanded textarea { min-height: 36px; }
+    & .composer-footer { gap: 1px; }
+    & .composer-ops { gap: 0; }
+    & .composer-dock::before { width: 60px; height: 36px; top: -31px; right: 28px; }
+    & .sidebar-mini-icon-btn { min-width: 38px; }
+  }
+}
+@media (max-height: 590px) {
+  .workbench-standard-sidebar.with-room {
+    overflow-y: auto;
+    & > * { flex-shrink: 0; }
+    & .sidebar-sessions-scroll { flex: none; overflow: visible; }
+    & .sidebar-header { padding-block: 6px; }
+  }
+  .aervox-workbench:has(.workbench-standard-sidebar.with-room) {
+    --room-edge: 8px;
+    & .standard-topbar { height: 40px; }
+    & .composer-dock::before { display: none; }
+    & .standard-message-list { padding-block: 10px; }
+    & .composer-expanded { padding-block: 8px; gap: 2px; }
+    & .composer-expanded textarea { min-height: 32px; }
+    & .standard-composer-wrap { padding-bottom: 0; }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .aervox-workbench:has(.workbench-standard-sidebar.with-room) .standard-message.user .standard-message-content {
+    background: #293f52;
+    backdrop-filter: none;
+  }
+}

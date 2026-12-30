@@ -132,11 +132,11 @@ test('mobile manages a durable campus plan and shares its budget across tasks', 
   await openWorkbench(page, servers.webUrl);
   await page.getByRole('button', { name: '展开侧边栏', exact: true }).click();
   await page.getByRole('button', { name: '任务中心', exact: true }).click();
-  const taskCenter = page.locator('md-dialog[data-aria-label="统一任务中心"]');
+  const taskCenter = page.locator('md-dialog[data-aria-label="任务中心"]');
   await expect(taskCenter.locator('.campus-home-card')).toBeVisible();
   await taskCenter.locator('.campus-home-card').getByRole('button', { name: '查看与管理', exact: true }).click();
   await expect(dialog).toBeVisible();
-  await expect(page.getByRole('dialog', { name: '统一任务中心', exact: true })).not.toBeVisible();
+  await expect(page.getByRole('dialog', { name: '任务中心', exact: true })).not.toBeVisible();
 });
 
 test('editing a route preserves whole seconds through native form validation', async ({ page, request, servers }) => {

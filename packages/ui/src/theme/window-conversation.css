@@ -1,0 +1,276 @@
+/* The same form, upload queue and permission controls stay mounted between scenes. */
+.mode-window .immersive-console > .composer-dock.aervox-card {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  margin-top: 24px;
+  width: min(100%, 660px);
+  max-height: min(55dvh, 450px);
+  padding: 0;
+  border-radius: 33px;
+  transition: border-color .2s;
+  --text-primary: var(--win-cream);
+  --text-secondary: #fffaef;
+  --text-muted: #fffaefce;
+}
+.mode-window .immersive-console > .composer-dock.aervox-card:focus-within {
+  outline: 2px solid #ffe7b9b5;
+  outline-offset: 2px;
+  border-color: #fff9;
+  box-shadow: var(--win-shadow), inset 0 0 0 100vmax #142e4430;
+}
+:is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock::before {
+  content: "";
+  position: absolute;
+  width: 78px;
+  height: 45px;
+  top: -39px;
+  right: 48px;
+  pointer-events: none;
+  background: url("../assets/brand/window-cat.svg") center bottom / contain no-repeat;
+  filter: drop-shadow(0 3px 5px #12161b24);
+  transition: transform .25s;
+}
+:is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock:focus-within::before { transform: translateY(-3px) rotate(4deg); }
+body.el-popup-parent--hidden :is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock::before,
+body:has(.aervox-drawer-overlay) :is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock::before { display: none; }
+.mode-window .composer-dock .composer-expanded {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr) 40px 42px;
+  grid-template-rows: minmax(42px, auto);
+  align-items: center;
+  padding: 10px 11px 10px 14px;
+  column-gap: 5px;
+  min-height: 0;
+  max-height: inherit;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #fff4 transparent;
+  border-radius: inherit;
+}
+.mode-window .composer-dock :is(.composer-footer,.composer-ops,.composer-actions) { display: contents; }
+.mode-window .composer-dock .composer-shortcut-hint { display: none; }
+.mode-window .composer-dock .window-more { grid-area: 1 / 1; color: var(--win-cream); padding: 10px; }
+.mode-window .composer-dock .window-more[aria-expanded="true"] { color: var(--win-gold); background: #09121f38; }
+.mode-window .composer-dock .composer-expanded textarea {
+  grid-area: 1 / 2;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 32px;
+  max-height: min(160px,23dvh);
+  border: 0;
+  border-radius: 0;
+  padding: 4px 0;
+  color: var(--win-cream);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  resize: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  scrollbar-width: thin;
+}
+.mode-window .composer-dock textarea::placeholder { color: #fffbf1ee; opacity: 1; }
+.mode-window .composer-dock :is(.composer-op-btn,.composer-send).aervox-btn {
+  padding: 6px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--win-cream);
+  box-shadow: none;
+}
+.mode-window .composer-dock .composer-voice-btn.aervox-btn { grid-area: 1 / 3; width: 40px; height: 40px; }
+.mode-window .composer-dock .composer-voice-btn svg { width: 19px; height: 19px; }
+.mode-window .composer-dock .composer-op-btn:hover:enabled { background: #ffffff21; }
+.mode-window .composer-dock .composer-op-btn:is(.active,.full) { background: #50291880; color: #ffd398; }
+.mode-window .composer-dock .composer-send.aervox-btn {
+  grid-area: 1 / 4;
+  width: 40px;
+  height: 40px;
+  color: var(--win-ink);
+  background: var(--win-cream);
+  opacity: 1;
+}
+.mode-window .composer-dock .composer-send svg { width: 21px; height: 21px; }
+.mode-window .composer-dock .composer-send:disabled { opacity: .86; cursor: default; }
+.mode-window .composer-dock .composer-send:hover:enabled { background: var(--win-gold); }
+.mode-window .composer-dock :is(.composer-attachments,.composer-status,.composer-error-banner,.aervox-extension-slot) {
+  grid-column: 1 / -1;
+  margin: 6px 9px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mode-window .composer-dock .composer-error-banner { color: #ffe2be; }
+.mode-window .composer-dock .attachment-chip { background: #13223377; color: inherit; }
+.mode-window .composer-dock:not(.window-tools-open) .composer-op-btn:not(.composer-voice-btn,.full,.active) { display: none; }
+.mode-window .composer-dock:not(.window-tools-open) :is(.composer-access-btn.full,.composer-proactive-btn.active) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 4px 8px;
+}
+.mode-window .window-tools-open .composer-attachment-btn { grid-column: 1; }
+.mode-window .window-tools-open .composer-access-btn { grid-column: 2 / -1; justify-self: start; margin: 4px 0; }
+.mode-window .window-tools-open .composer-proactive-btn { grid-column: 2 / -1; justify-self: start; }
+.mode-window .window-tools-open .composer-ops > .composer-attachment-btn { grid-row: 2; }
+.mode-window .window-tools-open .composer-ops > .composer-access-btn { grid-row: 2; }
+.mode-window .immersive-console:has([data-window-scene="recall"],[data-window-scene="writing"],[data-window-scene="focus"]) > .window-studio ~ * { display: none; }
+.window-chat {
+  --standard-reading-width: 860px;
+  border-radius: var(--win-radius);
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: min(100%, 900px);
+  margin: auto;
+  padding: 14px 14px 6px;
+  color: var(--win-cream);
+}
+.window-chat-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 22px 8px; border-bottom: 1px solid #ffffff26; }
+.window-chat-heading > span { font: 600 21px/1.5 var(--win-song); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.window-chat-heading .win-btn { font-size: 13px; }
+.window-chat .standard-message-scroll { scrollbar-width: thin; scrollbar-color: #fff5 transparent; }
+.window-chat.mode-standard .standard-message-list { padding: 12px 15px; }
+.window-chat .standard-message-list .conversation-history-status { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 24px; }
+.window-chat .standard-message-list .conversation-history-actions { margin-left: auto; }
+.window-chat.mode-standard .standard-message-content { font-size: 17px; line-height: 1.85; }
+.window-chat.mode-standard .standard-message.user .standard-message-content { border-color: #fff3; background: #10213440; }
+.window-chat .standard-message-list .aervox-btn--ghost { color: #efece3; }
+.window-chat .standard-saved-label { display: block; color: var(--text-secondary); margin-bottom: 5px; font-size: 12px; }
+.window-chat .standard-message { color: var(--win-cream); }
+.window-chat .standard-message:focus { outline: 1px solid var(--win-gold); outline-offset: 4px; border-radius: 12px; }
+.mode-window .immersive-console [data-window-scene="thread"] ~ .composer-dock { margin-top: 50px; }
+.window-chat .standard-message-list .markdown-body :is(pre,code) { background: #132638a8; color: #f7ecdb; }
+.window-chat .standard-message-list .markdown-body a { color: var(--win-gold); }
+.window-recall {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 124px;
+}
+.window-memory { animation: win-enter .34s ease-out; }
+.window-quote {
+  max-height: 34dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: clamp(28px,3.2vw,56px);
+  scrollbar-width: thin;
+  scrollbar-color: #fff5 transparent;
+}
+.window-verbatim { white-space: pre-wrap; }
+.window-recall .window-quote:not(.win-quote-long) { max-inline-size: 16.6em; word-break: keep-all; overflow-wrap: anywhere; }
+.window-quote .markdown-body, .window-advice.markdown-body { font: inherit; line-height: inherit; color: inherit; --text-primary: var(--win-cream); --accent: var(--win-gold); }
+.window-quote .markdown-body :is(p,h1,h2,h3), .window-advice.markdown-body :is(p,h1,h2,h3) { margin: 0 0 .5em; font: inherit; }
+.window-quote .markdown-body p:last-child { margin: 0; }
+.window-timeline {
+  position: absolute;
+  inset: auto calc(var(--win-hero) - var(--win-frame)) 0;
+  border-radius: var(--win-radius);
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  pointer-events: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #fff3 transparent;
+}
+.mode-window .window-moment {
+  position: relative;
+  flex: 1 0 0;
+  box-sizing: border-box;
+  min-width: clamp(158px, 14vw, 264px);
+  max-width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px;
+  border: none;
+  background: transparent;
+  color: #f7f5e9d9;
+  font-size: 14px;
+  letter-spacing: .035em;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+.window-moment::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  height: 10px;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid #ffffff4a;
+  background: repeating-linear-gradient(90deg, #fff3 0 1px, transparent 1px 20px);
+}
+.window-moment:first-child::before { left: 50%; }
+.window-moment:last-child::before { right: 50%; }
+.window-moment i { width: 9px; height: 9px; margin: 8px 0 14px; border-radius: 100%; background: currentColor; z-index: 1; box-shadow: 0 0 9px currentColor; }
+.window-moment time { font-size: 12px; white-space: nowrap; }
+.window-moment span { max-width: min(100%,20ch); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.mode-window .window-moment[aria-current="true"] { color: var(--win-gold); }
+.window-moment[aria-current="true"] i { outline: 1px solid currentColor; outline-offset: 7px; }
+.mode-window .window-moment:focus-visible { outline-offset: -3px; border-radius: 12px; }
+@media (max-width: 850px) {
+  .mode-window .immersive-console [data-window-scene="thread"] ~ .composer-dock { margin-top: 40px; }
+  .mode-window .composer-dock .composer-expanded { padding: 6px 7px; gap: 2px; grid-template-columns: 36px minmax(0,1fr) 36px 38px; }
+  .mode-window .composer-dock .composer-voice-btn.aervox-btn, .mode-window .composer-dock .composer-send.aervox-btn { width: 36px; height: 36px; }
+  :is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock::before { width: 60px; height: 35px; top: -31px; right: 36px; }
+  .mode-window .composer-dock textarea::placeholder { font-size: 14px; }
+  .window-chat { padding: 6px 10px 2px; }
+  .window-chat-heading { padding-inline: 4px; }
+  .window-chat.mode-standard .standard-message-list { padding-inline: 7px; }
+  .window-chat.mode-standard .standard-message-content { font-size: 16px; }
+  .window-recall { padding-bottom: 108px; }
+  .window-timeline { inset-inline: 0; }
+  .mode-window .window-moment { min-width: max(110px, 33.333%); font-size: 13px; }
+  .window-moment time { font-size: 11px; }
+  .window-recall .window-quote { font-size: clamp(22px,5.5vw,32px); line-height: 1.65; }
+}
+@media (max-height: 520px) {
+  .mode-window .immersive-console [data-window-scene="thread"] ~ .composer-dock { margin-top: 10px; }
+  .mode-window .immersive-console > .composer-dock.aervox-card { margin-top: 6px; }
+  :is(.mode-window, .mode-companion, .aervox-workbench:has(.workbench-standard-sidebar.with-room)) .composer-dock::before { display: none; }
+  .window-recall { padding-bottom: 74px; }
+  .window-recall .window-quote { font-size: 20px; max-height: 23vh; }
+  .window-moment i { margin-bottom: 3px; }
+  .mode-window .window-moment { padding-top: 1px; padding-bottom: 2px; }
+  .window-moment::before { top: 3px; }
+  .window-chat-heading { padding-block: 0; }
+}
+@media (max-width: 850px) {
+  .mode-window .composer-dock .composer-expanded textarea { max-height: min(104px,18dvh); }
+}
+.window-talk { width: min(64vw, 840px); }
+.window-talk .window-byline { color: var(--win-gold); font-size: 15px; margin-bottom: 0; }
+.window-talk .window-question { max-width: 95%; margin: 0 0 28px; display: grid; gap: 4px; font-size: 16px; color: #fffbf1dc; }
+.window-question span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.window-question small { font-size: 12px; opacity: .85; }
+.window-talk .window-quote { font-size: clamp(25px,2.65vw,44px); text-wrap: pretty; line-height: 1.55; }
+.window-talk .window-quote.win-quote-long { font-size: clamp(17px,1.5vw,23px); font-family: inherit; line-height: 1.85; text-wrap: wrap; }
+.window-quote .markdown-body :is(pre,code), .window-advice.markdown-body :is(pre,code) { max-width: 100%; overflow-x: auto; color: #fef6e7; background: #101c2f90; font-size: 16px; }
+.window-quote .markdown-body table, .window-advice.markdown-body table { display: block; overflow-x: auto; font: 16px/1.6 sans-serif; }
+.window-talk .window-actions { gap: 8px; }
+.window-talk .window-actions .run-details-entry { color: #f7f2e8; }
+.mode-window:has(.window-needs-action) :is(.window-back,.window-header > :not(.win-settings),.window-lamp) { display: none; }
+@media (max-width: 850px) {
+  .window-talk { width: 100%; }
+  .window-talk .window-question { font-size: 14px; margin-bottom: 18px; }
+  .window-talk .window-quote { font-size: 22px; }
+  .mode-window .window-talk .win-btn { padding-inline: 8px; }
+  .mode-window .window-talk .win-primary { padding-inline: 15px; }
+}
+@media (max-height: 380px) {
+  .window-talk .window-question { margin-bottom: 4px; gap: 1px; }
+  .window-talk .window-quote { font-size: 20px; margin: 3px 0; max-height: 19dvh; }
+  .window-talk .window-byline { font-size: 13px; }
+}

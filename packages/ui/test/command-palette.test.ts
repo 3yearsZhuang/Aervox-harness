@@ -53,6 +53,7 @@ describe('CommandPalette.vue (CR-048 / W3)', () => {
       },
     });
 
+    await flushPromises();
     // 默认展示快速动作、项目和会话
     expect(document.body.textContent).toContain('新建会话');
     expect(document.body.textContent).toContain('项目管理');

@@ -14,9 +14,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; open: []; open
 const dialog = ref<HTMLElement & { open: boolean }>();
 provide(materialDialogOpenKey, computed(() => props.modelValue));
 const headline = ref<HTMLElement>();
+const content = ref<HTMLElement>();
 const actions = ref<HTMLElement>();
 const viewportHeight = ref<number>();
 const viewportTop = ref(0);
+const viewportClipped = ref(false);
 const headlineHeight = ref<number>();
 const actionsHeight = ref(0);
 let layoutObserver: ResizeObserver | undefined;
@@ -24,17 +26,31 @@ function measureSlots() {
   headlineHeight.value = headline.value?.getBoundingClientRect().height;
   actionsHeight.value = actions.value?.getBoundingClientRect().height ?? 0;
 }
+function revealFocusedField() {
+  if (window.visualViewport && window.visualViewport.scale !== 1) return;
+  const field = document.activeElement;
+  if (dialog.value?.open && field instanceof HTMLElement && dialog.value.contains(field)
+      && field.matches('input, textarea, [contenteditable="true"]')) {
+    field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
 function syncViewport() {
   if (!props.mobileFullscreen || window.visualViewport && window.visualViewport.scale !== 1) return;
   viewportHeight.value = window.visualViewport?.height ?? window.innerHeight;
   viewportTop.value = window.visualViewport?.offsetTop ?? 0;
+  viewportClipped.value = viewportHeight.value < window.innerHeight - 1;
   measureSlots();
+  if (!layoutObserver) void nextTick(revealFocusedField);
 }
 function observeLayout() {
   if (!props.mobileFullscreen) return;
   layoutObserver?.disconnect();
-  if (headline.value) layoutObserver?.observe(headline.value);
-  if (actions.value) layoutObserver?.observe(actions.value);
+  // The Material host uses display: contents. Observe the rendered dialog
+  // and slotted content so the field is revealed after their final resize.
+  const frame = dialog.value?.shadowRoot?.querySelector('dialog');
+  for (const element of [headline.value, content.value, actions.value, frame]) {
+    if (element) layoutObserver?.observe(element);
+  }
   syncViewport();
 }
 const keepContent = ref(props.modelValue);
@@ -59,7 +75,12 @@ onMounted(() => {
   updateMotion();
   motion.addEventListener('change', updateMotion);
   if (props.mobileFullscreen) {
-    if (typeof ResizeObserver !== 'undefined') layoutObserver = new ResizeObserver(measureSlots);
+    if (typeof ResizeObserver !== 'undefined') {
+      layoutObserver = new ResizeObserver(() => {
+        measureSlots();
+        revealFocusedField();
+      });
+    }
     window.visualViewport?.addEventListener('resize', syncViewport);
     window.visualViewport?.addEventListener('scroll', syncViewport);
     window.addEventListener('resize', syncViewport);
@@ -109,7 +130,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body" :disabled="!appendToBody">
-    <component :is="'md-dialog'" ref="dialog" :quick="reducedMotion" v-bind="$attrs" class="avx-material-dialog" :class="{ 'is-mobile-fullscreen': mobileFullscreen }" :aria-label="title"
+    <component :is="'md-dialog'" ref="dialog" :quick="reducedMotion" v-bind="$attrs" class="avx-material-dialog" :class="{ 'is-mobile-fullscreen': mobileFullscreen, 'is-viewport-clipped': viewportClipped }" :aria-label="title"
       :style="{ width, height: height || undefined,
         '--avx-dialog-viewport-height': viewportHeight !== undefined ? viewportHeight + 'px' : undefined,
         '--avx-dialog-viewport-top': viewportTop + 'px',
@@ -119,7 +140,7 @@ onBeforeUnmount(() => {
       @close="onClose" @closed="onClosed"
     >
       <div v-if="keepContent" ref="headline" slot="headline" class="avx-material-dialog-headline" :aria-label="title"><slot name="header" /></div>
-      <div v-if="keepContent" slot="content" class="avx-material-dialog-content"><slot /></div>
+      <div v-if="keepContent" ref="content" slot="content" class="avx-material-dialog-content"><slot /></div>
       <div v-if="keepContent && $slots.footer" ref="actions" slot="actions" class="avx-material-dialog-actions"><slot name="footer" /></div>
     </component>
   </Teleport>

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { configureAervoxClient, createFetchTransport } from '../src/transport';
+import { AervoxHttpError, configureAervoxClient, createFetchTransport } from '../src/transport';
 import { useAervoxApi } from '../src/useAervoxApi';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -54,4 +54,20 @@ it('a new practice session wins over an older in-flight active-session query', a
   finishLoad({sessionId: 'old', items: []});
   await loading;
   expect(api.activePracticeSession.value?.sessionId).toBe('new');
+});
+
+it('treats an absent active practice session as empty while exposing recovery failures', async () => {
+  const {api, request} = fixture();
+  const path = '/v1/practice/sessions/active';
+  request.mockResolvedValueOnce({sessionId: 'old', items: []})
+    .mockRejectedValueOnce(new AervoxHttpError(404, path))
+    .mockRejectedValueOnce(new AervoxHttpError(409, path));
+  await api.loadPractice();
+  expect(api.activePracticeSession.value?.sessionId).toBe('old');
+  await api.loadPractice();
+  expect(api.activePracticeSession.value).toBeNull();
+  expect(api.resources.practice.loaded.value).toBe(true);
+  expect(api.error.value).toBeFalsy();
+  await expect(api.loadPractice()).rejects.toMatchObject({status: 409});
+  expect(api.resources.practice.error.value).toContain('409');
 });

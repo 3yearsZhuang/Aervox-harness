@@ -37,7 +37,7 @@ function speaker(message: SessionHistoryMessage) {
       <p v-else-if="error" role="alert">{{ error }}</p>
       <template v-else-if="page">
         <section v-for="turn in page.items" :key="turn.turnId" class="history-turn" :aria-label="`对话轮次 · ${labels[turn.status] ?? turn.status}`">
-          <p class="history-turn-status">{{ labels[turn.status] ?? turn.status }}<span v-if="!turn.isComplete"> · 未完成</span></p>
+          <p v-if="turn.status !== 'Completed' || !turn.isComplete" class="history-turn-status">{{ labels[turn.status] ?? turn.status }}<span v-if="!turn.isComplete"> · 未完成</span></p>
           <p v-for="message in turn.messages" :key="message.versionId" class="vn-history-line" :class="message.role">
             <span class="vn-history-speaker">{{ speaker(message) }} <small>版本 {{ message.version }}</small> <small v-if="message.readOnly">只读记录</small></span>
             <span v-if="message.visibility === 'withheld'" class="vn-history-text history-withheld">这条记录当前不可显示。</span>
@@ -50,13 +50,9 @@ function speaker(message: SessionHistoryMessage) {
         </section>
         <p v-if="!page.items.length" class="vn-history-empty">这一页暂无可显示的对话记录。</p>
         <AervoxButton v-if="page.nextCursor" variant="secondary" class="history-earlier" @click="earlier">更早一页</AervoxButton>
-        <p v-else class="history-page-end">已到当前可读取记录的起点。</p>
       </template>
       <p v-else class="vn-history-empty">请先选择一段对话。</p>
     </div>
-    <template #footer>
-      显示当前保存版本；版本号不代表编辑次数。发送中的回复可能尚未保存，刷新可更新。Esc 或点击空白处关闭。
-    </template>
   </AervoxDrawer>
 </template>
 
@@ -66,7 +62,7 @@ function speaker(message: SessionHistoryMessage) {
 .history-controls select { padding: 5px 8px; color: var(--text-primary); background: var(--bg-main); border: 1px solid var(--border); border-radius: 6px; }
 .history-turn { display: grid; gap: 16px; }
 .history-turn + .history-turn { padding-top: 18px; border-top: 1px solid var(--border); }
-.history-turn-status, .history-page-end { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.history-turn-status { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .vn-history-speaker small { font-weight: 400; letter-spacing: normal; }
 .history-withheld { color: var(--text-muted); }
 .history-earlier { align-self: center; }

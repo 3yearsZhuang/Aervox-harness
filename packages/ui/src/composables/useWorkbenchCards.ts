@@ -6,6 +6,7 @@ import {
   NotebookPen,
 } from 'lucide-vue-next';
 import {
+  AervoxHttpError,
   type LearningStorePort,
   useAervoxDiary,
   type DiaryDto,
@@ -60,8 +61,7 @@ type CardLearningPort = Pick<LearningStorePort, 'goals' | 'dueReviews' | 'loadGo
 
 export function useWorkbenchCards(options: {
   learning: CardLearningPort;
-  timerRunning: Ref<boolean>;
-  formattedTime: Ref<string>;
+  timerSummary: Readonly<Ref<string>>;
   storyCount: Ref<number>;
   onOpenTool: (tool: ToolId) => void;
   recordActivity: (source: 'aervox.activity' | 'aervox.operation', eventType: string, payloadText?: string, metadata?: Record<string, unknown>) => void;
@@ -82,65 +82,77 @@ export function useWorkbenchCards(options: {
   let diarySlotRestore: CardId | null | undefined = undefined;
 
   // 日记状态
-  const todayDiary = ref<GenerateTodayResultDto | null>(null);
+  const todayDiary = ref<DiaryView | null>(null);
   const viewingDiary = ref<DiaryView | null>(null);
   const diaryHistory = ref<DiaryDto[]>([]);
-  const diaryBusy = ref(false);
+  const diaryDate = ref(todayLocalDate());
+  const diaryLoading = ref(false);
+  const diaryWriting = ref(false);
+  const diaryBusy = computed(() => diaryLoading.value || diaryWriting.value);
   const diaryError = ref<string | null>(null);
+  const diaryHistoryError = ref<string | null>(null);
   const diaryDisplayContent = computed(() =>
-    (viewingDiary.value?.content ?? '').replace(/^标题[：:].*\n\n/, '').replace(/^标题[：:].*\n/, ''),
+    (viewingDiary.value?.content ?? '').replace(/^标题[：:].*\n\n?/, ''),
   );
+  let readVersion = 0;
+  let historyVersion = 0;
 
   async function loadDiaryHistory() {
+    const version = ++historyVersion;
+    diaryHistoryError.value = null;
     try {
-      diaryHistory.value = await diaryApi.listDiaries(30);
+      const rows = await diaryApi.listDiaries(30);
+      if (version === historyVersion) diaryHistory.value = rows;
     } catch {
-      diaryHistory.value = [];
+      if (version === historyVersion) diaryHistoryError.value = '暂时无法读取日记列表。';
     }
   }
 
   async function openDiary() {
-    diaryBusy.value = true;
-    diaryError.value = null;
-    try {
-      const result = await diaryApi.generateToday();
-      todayDiary.value = result;
-      viewingDiary.value = result ? toDiaryView(result) : null;
-    } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '日记加载失败';
-    } finally {
-      diaryBusy.value = false;
-    }
-    await loadDiaryHistory();
+    if (diaryWriting.value) return;
+    await Promise.all([selectDiaryDate(todayLocalDate()), loadDiaryHistory()]);
   }
 
   async function selectDiaryDate(localDate: string) {
-    if (viewingDiary.value?.localDate === localDate) return;
-    diaryBusy.value = true;
+    if (diaryWriting.value) return;
+    const version = ++readVersion;
+    diaryDate.value = localDate;
+    diaryLoading.value = true;
     diaryError.value = null;
+    viewingDiary.value = null;
     try {
       const row = await diaryApi.getDiaryByDate(localDate);
+      if (version !== readVersion) return;
       viewingDiary.value = toDiaryViewFromRow(row);
+      if (localDate === todayLocalDate()) todayDiary.value = viewingDiary.value;
     } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '日记加载失败';
+      if (version !== readVersion) return;
+      if (localDate === todayLocalDate() && error instanceof AervoxHttpError && error.status === 404) {
+        todayDiary.value = null;
+      } else {
+        diaryError.value = '暂时无法读取这篇日记。';
+      }
     } finally {
-      diaryBusy.value = false;
+      if (version === readVersion) diaryLoading.value = false;
     }
   }
 
   async function generateDiaryNow() {
-    diaryBusy.value = true;
+    if (diaryBusy.value || (diaryError.value && !viewingDiary.value)) return;
+    if (diaryDate.value !== todayLocalDate()) return openDiary();
+    diaryWriting.value = true;
     diaryError.value = null;
     try {
-      const result = await diaryApi.generateToday({ rewrite: true });
-      todayDiary.value = result;
-      viewingDiary.value = toDiaryView(result);
-    } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '生成失败';
+      const result = await diaryApi.generateToday({ rewrite: todayDiary.value?.localDate === diaryDate.value });
+      todayDiary.value = toDiaryView(result);
+      viewingDiary.value = todayDiary.value;
+      diaryDate.value = result.localDate;
+      await loadDiaryHistory();
+    } catch {
+      diaryError.value = '日记没有写完，请稍后再试。';
     } finally {
-      diaryBusy.value = false;
+      diaryWriting.value = false;
     }
-    await loadDiaryHistory();
   }
 
   // 待办清单
@@ -215,10 +227,10 @@ export function useWorkbenchCards(options: {
     },
     {
       id: 'timer',
-      label: '番茄钟',
-      description: '专注计时，劳逸结合',
+      label: '专注',
+      description: '专注计时',
       icon: Clock3,
-      summary: () => options.timerRunning.value ? `${options.formattedTime.value} 专注中` : `${options.formattedTime.value} 待开始`,
+      summary: () => options.timerSummary.value,
       action: () => options.onOpenTool('timer'),
       priority: 60,
     },
@@ -413,6 +425,11 @@ export function useWorkbenchCards(options: {
     todayDiary,
     viewingDiary,
     diaryHistory,
+    diaryDate,
+    diaryLoading,
+    diaryWriting,
+    diaryHistoryError,
+    loadDiaryHistory,
     diaryBusy,
     diaryError,
     diaryDisplayContent,

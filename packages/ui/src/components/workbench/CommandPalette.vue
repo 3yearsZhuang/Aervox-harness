@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch, type Component } from 'vue';
 import {
   ArrowRight,
-  Command,
   Download,
   FilterX,
   Folder,
@@ -12,10 +11,9 @@ import {
   Search,
   Settings,
   Sun,
-  X,
 } from 'lucide-vue-next';
 import { useWorkbenchContext } from '../../composables/workbench-context';
-import type { ProjectItem, SessionItem } from '@aervox/contracts';
+import { AervoxDialog } from '../../primitives';
 
 const props = defineProps<{
   open: boolean;
@@ -30,13 +28,18 @@ const { layout, sessions, projects, openProjectManager, openImportSession } = us
 const query = ref('');
 const inputRef = ref<HTMLInputElement | null>(null);
 const activeIndex = ref(0);
+const results = ref<HTMLElement>();
+watch(query, () => { activeIndex.value = 0; });
+watch(activeIndex, () => {
+  results.value?.querySelector('[data-current="true"]')?.scrollIntoView?.({ block: 'nearest' });
+}, { flush: 'post' });
 
 interface PaletteItem {
   id: string;
   type: 'action' | 'project' | 'session';
   title: string;
   subtitle?: string;
-  icon?: any;
+  icon: Component;
   color?: string;
   handler: () => void | Promise<void>;
 }
@@ -50,7 +53,7 @@ watch(
       await nextTick();
       inputRef.value?.focus();
     }
-  },
+  }, { immediate: true },
 );
 
 function close() {
@@ -191,6 +194,7 @@ const items = computed<PaletteItem[]>(() => {
 });
 
 function handleKeydown(e: KeyboardEvent) {
+  if (e.isComposing) return;
   if (e.key === 'ArrowDown') {
     e.preventDefault();
     if (items.value.length > 0) {
@@ -214,99 +218,42 @@ function handleKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      v-if="open"
-      class="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/50 backdrop-blur-sm"
-      @click.self="close"
-    >
-      <div
-        class="w-full max-w-xl rounded-2xl border border-white/10 bg-neutral-900 text-neutral-100 shadow-2xl overflow-hidden flex flex-col max-h-[70vh] animate-in fade-in zoom-in-95 duration-150"
-        @keydown="handleKeydown"
-      >
-        <!-- Search Input Bar -->
-        <div class="flex items-center gap-3 border-b border-white/10 px-4 py-3.5 bg-neutral-900">
-          <Search class="h-5 w-5 text-neutral-400 flex-shrink-0" />
-          <input
-            ref="inputRef"
-            v-model="query"
-            type="text"
-            placeholder="搜索功能、项目或会话... (↑↓ 导航，回车执行)"
-            class="aervox-field w-full bg-transparent text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none"
-          />
-          <kbd
-            class="hidden sm:inline-flex items-center rounded border border-white/10 bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400 font-mono"
-          >
-            ESC
-          </kbd>
-        </div>
-
-        <!-- Result List -->
-        <div class="flex-1 overflow-y-auto p-2 space-y-1">
-          <div
-            v-if="items.length === 0"
-            class="py-12 text-center text-xs text-neutral-500"
-          >
-            未找到匹配的命令、项目或会话
-          </div>
-
-          <button
-            v-for="(item, index) in items"
-            :key="item.id"
-            type="button"
-            class="group w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors"
-            :class="index === activeIndex ? 'bg-indigo-600/20 text-white' : 'hover:bg-neutral-800 text-neutral-300'"
-            @click="item.handler()"
-            @mouseenter="activeIndex = index"
-          >
-            <div class="flex items-center gap-3 min-w-0">
-              <div
-                class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg"
-                :class="
-                  item.type === 'project'
-                    ? 'bg-neutral-800'
-                    : item.type === 'action'
-                      ? 'bg-indigo-500/15 text-indigo-400'
-                      : 'bg-neutral-800 text-neutral-400'
-                "
-              >
-                <span
-                  v-if="item.color"
-                  class="h-2.5 w-2.5 rounded-full"
-                  :style="{ backgroundColor: item.color }"
-                />
-                <component :is="item.icon" v-else class="h-4 w-4" />
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs font-medium truncate" :class="{ 'text-indigo-300': index === activeIndex }">
-                  {{ item.title }}
-                </p>
-                <p v-if="item.subtitle" class="text-[11px] text-neutral-400 truncate mt-0.5">
-                  {{ item.subtitle }}
-                </p>
-              </div>
-            </div>
-
-            <ArrowRight
-              class="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100"
-              :class="{ 'opacity-100 text-indigo-400': index === activeIndex }"
-            />
-          </button>
-        </div>
-
-        <!-- Footer -->
-        <div class="border-t border-white/10 px-4 py-2 bg-neutral-900/60 flex items-center justify-between text-[11px] text-neutral-500">
-          <div class="flex items-center gap-2">
-            <span>使用 <kbd class="rounded bg-neutral-800 px-1 text-neutral-400">↑</kbd> <kbd class="rounded bg-neutral-800 px-1 text-neutral-400">↓</kbd> 切换选项</span>
-            <span>·</span>
-            <span>按 <kbd class="rounded bg-neutral-800 px-1 text-neutral-400">Enter</kbd> 确认</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <Command class="h-3 w-3" />
-            <span>Aervox Command</span>
-          </div>
-        </div>
+  <AervoxDialog :model-value="open" title="搜索与切换会话" :icon="Search" custom-class="workbench-palette"
+    no-padding destroy-on-close @update:model-value="close" @opened="inputRef?.focus()">
+    <!-- Suspend keyboard commands synchronously, including during dialog leave. -->
+    <div v-if="open" class="palette-body">
+      <input ref="inputRef" v-model="query" class="aervox-field" type="text" aria-label="搜索功能、项目或会话"
+        placeholder="搜索功能、项目或会话…" @keydown="handleKeydown" />
+      <div ref="results" class="palette-results">
+        <p v-if="!items.length" role="status">未找到匹配的命令、项目或会话</p>
+        <button v-for="(item, index) in items" :key="item.id" type="button" :data-current="index === activeIndex"
+          @click="item.handler()" @focus="activeIndex = index">
+          <i v-if="item.color" :style="{ backgroundColor: item.color }" />
+          <component :is="item.icon" v-else :size="18" />
+          <span><strong>{{ item.title }}</strong><small v-if="item.subtitle">{{ item.subtitle }}</small></span>
+          <ArrowRight v-if="index === activeIndex" :size="16" />
+        </button>
       </div>
+      <small class="palette-help">↑ ↓ 选择　Enter 确认　Esc 关闭</small>
     </div>
-  </Teleport>
+  </AervoxDialog>
 </template>
+
+<style scoped>
+.palette-body { display: flex; flex-direction: column; gap: 10px; max-height: 64dvh; padding: 4px 18px 15px; }
+.palette-body input { flex: none; width: 100%; font-size: 16px; min-height: 44px; }
+.palette-results { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.palette-results button { background: none; color: var(--text-primary); border: 0; border-radius: 12px; font: inherit; display: flex; align-items: center; gap: 16px; padding: 11px 16px; cursor: pointer; width: 100%; text-align: start; }
+.palette-results button:hover { background: var(--bg-hover); }
+.palette-results button[data-current="true"] { background: var(--accent-soft); color: var(--accent); }
+.palette-results i { border-radius: 50%; width: 14px; height: 14px; }
+.palette-results span { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.palette-results strong { font-size: 14px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-body small { color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.palette-help { align-self: flex-end; }
+@media (max-width: 600px) {
+  .palette-help { display: none; }
+  .palette-body { padding-inline: 12px; }
+  .palette-results button { padding-inline: 10px; }
+}
+</style>

@@ -18,8 +18,7 @@ async function mountPanel(page?: 'model' | 'device' | 'data' | 'reminder') {
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
   if (page) {
-    const index = { model: 0, device: 1, data: 2, reminder: 3 }[page];
-    await wrapper.findAll('.runtime-menu-card')[index].trigger('click');
+    await wrapper.get(`[data-section="${page}"]`).trigger('click');
     await flushPromises();
   }
   return wrapper;
@@ -42,25 +41,25 @@ it('shows native readiness and provides a real configuration action without expo
   expect(request).toHaveBeenCalledWith({ op: 'runtime' });
   expect(request).toHaveBeenCalledWith({ op: 'model', operation: 'summary' });
   expect(wrapper.text()).toContain('模型与状态');
-  await wrapper.findAll('.runtime-menu-card')[0].trigger('click');
+  const sections = wrapper.get('nav[aria-label="设置分区"]');
+  expect(sections.findAll('button').map(button => button.text())).toEqual([
+    '模型服务', '人格设定', '提醒', '学习复习', '数据管理', '设备能力',
+  ]);
+  expect(sections.get('[aria-current="page"]').text()).toBe('模型服务');
+  await wrapper.get('[data-section="model"]').trigger('click');
   await flushPromises();
   expect(wrapper.text()).toContain('就绪');
   expect(wrapper.text()).toContain('未配置');
-  await wrapper.findAll('.runtime-heading md-icon-button')[0].trigger('click');
+  await wrapper.get('[data-section="device"]').trigger('click');
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[1].trigger('click');
-  await flushPromises();
+  expect(sections.get('[aria-current="page"]').text()).toBe('设备能力');
   expect(wrapper.findAll('.runtime-capabilities .runtime-value').map(item => item.text())).toEqual(['试用中', '试用中', '试用中', '未开放']);
   // The panel never exposes raw credential fields; the only free-text field is
   // the user-supplied question-bank URL.
-  await wrapper.findAll('.runtime-heading md-icon-button')[0].trigger('click');
-  await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[2].trigger('click');
+  await wrapper.get('[data-section="data"]').trigger('click');
   await flushPromises();
   expect(wrapper.findAll('input, textarea').every(item => item.attributes('aria-label') === '题库链接')).toBe(true);
-  await wrapper.findAll('.runtime-heading md-icon-button')[0].trigger('click');
-  await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[0].trigger('click');
+  await wrapper.get('[data-section="model"]').trigger('click');
   await flushPromises();
   const configure = wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '配置模型服务');
   expect(configure).toBeTruthy();
@@ -283,7 +282,7 @@ it('creates another persona, preserves revision settings, and activates a saved 
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.find('textarea[aria-label="人格设定"]').setValue('更简短');
   const save = () => wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!;
@@ -323,7 +322,7 @@ it('activates the saved revision when another window saves a newer revision befo
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.get('textarea[aria-label="人格设定"]').setValue('这次保存的设定');
   await wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!.trigger('click');
@@ -357,7 +356,7 @@ it('retries activation of a created persona without creating it again or updatin
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.findAll('md-text-button').find(item => item.text() === '新建人格')!.trigger('click');
   await wrapper.get('input[aria-label="人格名字"]').setValue('小林');
@@ -395,7 +394,7 @@ it('retries activation of an updated revision without another PATCH', async () =
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.get('textarea[aria-label="人格设定"]').setValue('简短');
   await wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!.trigger('click');
@@ -432,7 +431,7 @@ it('keeps activation retry after a successful refresh until the exact saved revi
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.get('textarea[aria-label="人格设定"]').setValue('已保存的新设定');
   await wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!.trigger('click');
@@ -460,7 +459,7 @@ it('clears the saved activation retry on refresh only when both persona and revi
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!.trigger('click');
   await flushPromises();
@@ -488,7 +487,7 @@ it('uses the committed revision number when editing again after activation fails
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   const save = () => wrapper.findAll('md-filled-tonal-button').find(item => item.text() === '保存设定')!;
   await wrapper.get('textarea[aria-label="人格设定"]').setValue('第一次修改');
@@ -516,7 +515,7 @@ it('keeps the saved persona draft identity when a refresh fails to read the acti
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   await wrapper.findAll('md-text-button').find(item => item.text() === '新建人格')!.trigger('click');
   await wrapper.get('input[aria-label="人格名字"]').setValue('小林');
@@ -543,7 +542,7 @@ it('retries persona details through the page refresh action after a failed read'
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   expect(wrapper.text()).toContain('人格列表读取失败');
   fail = false;
@@ -564,7 +563,7 @@ it('keeps unavailable persona bindings until an explicit selection or unbinding 
   });
   const wrapper = mount(NativeRuntimePanel);
   await flushPromises();
-  await wrapper.findAll('.runtime-menu-card')[4].trigger('click');
+  await wrapper.get('[data-section="persona"]').trigger('click');
   await flushPromises();
   const selection = wrapper.get('select[aria-label="人格 Live2D 形象"]');
   expect(selection.element.value).toBe('unavailable-model');
@@ -594,13 +593,32 @@ it('opens the native learning surface from settings using the captured local tra
     return { items: [] };
   });
   const wrapper = await mountPanel();
-  await wrapper.findAll('.runtime-menu-card')[5].trigger('click');
+  await wrapper.get('[data-section="learning"]').trigger('click');
   await flushPromises();
   expect(wrapper.find('.native-learning-panel').exists()).toBe(true);
   expect(wrapper.text()).toContain('题库不足 3 题');
   expect(wrapper.text()).toContain('当前没有到期复习');
   expect(routes).toHaveBeenCalledWith('GET', '/v1/practice/sessions/active');
   expect(routes).toHaveBeenCalledWith('GET', expect.stringMatching(/^\/v1\/review-items\/summary\?timeZone=/));
+});
+
+it('retains the current exercise and answer when moving between settings sections', async () => {
+  routes.mockImplementation(async (_method, path) => {
+    if (path === '/v1/practice/sessions/active') return {
+      sessionId: 'current', items: [{ id: 'q1', prompt: '这题怎么想？' }], answeredQuestionIds: [], nextQuestionIndex: 0,
+    };
+    return { items: [] };
+  });
+  const wrapper = await mountPanel();
+  await wrapper.get('[data-section="learning"]').trigger('click');
+  await flushPromises();
+  await wrapper.get('#native-practice-answer').setValue('我先画一张图');
+  await wrapper.get('[data-section="reminder"]').trigger('click');
+  expect(wrapper.find('#native-practice-answer').exists()).toBe(false);
+  await wrapper.get('[data-section="learning"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get<HTMLTextAreaElement>('#native-practice-answer').element.value).toBe('我先画一张图');
+  expect(routes.mock.calls.filter(([, path]) => path === '/v1/practice/sessions/active')).toHaveLength(1);
 });
 
 it('exports large backups through the file sharing port instead of the bounded text share', async () => {

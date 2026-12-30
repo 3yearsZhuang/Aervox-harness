@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { AervoxButton, AervoxCard } from '../../primitives';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Check, ChevronRight, Pause, Play, Plus, TimerReset, X } from 'lucide-vue-next';
-import ExtensionSlot from '../extension/ExtensionSlot.vue';
 import UserQuestionComposer from '../UserQuestionComposer.vue';
 import { useWorkbenchContext } from '../../composables/workbench-context';
+import FocusPresets from './FocusPresets.vue';
 
-const { timer, cards, conversation } = useWorkbenchContext();
+import WindowRoom from './window/WindowRoom.vue';
+const { timer, cards, conversation, layout } = useWorkbenchContext();
 const { activeQuestion, questionSubmitting, handleQuestionSubmit } = conversation;
 const {
   timerRunning,
-  timerMinutes,
+  timerAction,
   toggleTimer,
   resetTimer,
-  selectPresetMinutes,
 } = timer;
 const {
   slotCards,
@@ -23,6 +23,11 @@ const {
   isCardPicked,
 } = cards;
 
+const shelf = ref<HTMLElement>();
+function revealQuestion() {
+  if (activeQuestion.value && shelf.value) shelf.value.scrollTop = 0;
+}
+watch(activeQuestion, revealQuestion, { flush: 'post' });
 const pickerOpen = ref(false);
 const pickerRoot = ref<HTMLElement | null>(null);
 const visibleSlots = computed(() => slotCards.value
@@ -46,9 +51,11 @@ function closePicker() {
 </script>
 
 <template>
-  <aside class="side-cards" aria-label="功能卡片">
+  <WindowRoom v-if="layout?.workbenchMode?.value === 'window'" />
+  <aside v-else v-show="layout?.companionCardsOpen?.value !== false || activeQuestion"
+    id="companion-cards" ref="shelf" class="side-cards" :class="{ 'has-question': activeQuestion }" aria-label="功能卡片">
     <div v-for="({ card, slotIndex }) in visibleSlots" :key="slotIndex" class="side-card-slot">
-      <Transition name="card-swap" mode="out-in">
+      <Transition name="card-swap" mode="out-in" @after-enter="revealQuestion">
         <div :key="slotIndex === 0 && activeQuestion ? 'question' : card?.id ?? 'placeholder'" class="side-card-slot-inner">
           <UserQuestionComposer
             v-if="slotIndex === 0 && activeQuestion"
@@ -72,8 +79,8 @@ function closePicker() {
             <header class="side-card-head companion-panel-head">
               <span class="side-card-icon" aria-hidden="true"><component :is="card.icon" :size="22" /></span>
               <span class="side-card-title">
-                <strong class="companion-panel-title">{{ card.label }}</strong>
-                <small>{{ card.description }}</small>
+                <strong class="companion-panel-title">{{ card.label }}<ChevronRight :size="14" aria-hidden="true" /></strong>
+                <small v-if="card.id !== 'timer'">{{ card.description }}</small>
               </span>
               <AervoxButton variant="ghost" icon-only class="side-card-remove companion-panel-action" type="button" :aria-label="`移除${card.label}卡片`" title="移除此卡片" @click.stop="selectCard(slotIndex, null, $event)">
                 <X :size="15" />
@@ -82,24 +89,12 @@ function closePicker() {
             <p class="side-card-summary">{{ card.summary() }}</p>
             <!-- 番茄钟基础操作 -->
             <div v-if="card.id === 'timer'" class="timer-card-ops">
-              <div v-if="!timerRunning" class="timer-card-presets" role="group" aria-label="快捷预设时长">
-                <button
-                  v-for="preset in [15, 25, 45, 60]"
-                  :key="preset"
-                  type="button"
-                  class="timer-chip"
-                  :class="{ active: timerMinutes === preset }"
-                  :aria-pressed="timerMinutes === preset"
-                  @click.stop="selectPresetMinutes(preset)"
-                >
-                  {{ preset }}分
-                </button>
-              </div>
+              <FocusPresets v-if="!timerRunning" compact class="timer-card-presets" />
               <div class="timer-card-actions">
                 <button type="button" class="side-card-grid-item" @click.stop="toggleTimer()">
                   <Pause v-if="timerRunning" :size="15" />
                   <Play v-else :size="15" />
-                  <span>{{ timerRunning ? '暂停专注' : '开始专注' }}</span>
+                  <span>{{ timerAction }}</span>
                 </button>
                 <button type="button" class="side-card-grid-item" @click.stop="resetTimer()">
                   <TimerReset :size="15" />
@@ -109,10 +104,6 @@ function closePicker() {
             </div>
             <!-- 卡片自定义扩展操作区（由 CardDefinition.extraComponent 动态挂载） -->
             <component :is="card.extraComponent" v-if="card.extraComponent" />
-            <footer class="side-card-foot companion-panel-footer">
-              <span>点击打开</span>
-              <ChevronRight :size="15" />
-            </footer>
           </AervoxCard>
 
         </div>
@@ -144,6 +135,5 @@ function closePicker() {
         </button>
       </div>
     </div>
-    <ExtensionSlot name="sidecards:widgets" />
   </aside>
 </template>
