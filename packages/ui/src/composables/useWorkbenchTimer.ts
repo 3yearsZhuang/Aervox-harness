@@ -153,7 +153,9 @@ export function useWorkbenchTimer(options?: {
 
   return {
     timerMinutes,
-    timerSeconds: readonly(timerSeconds),
+    // Kept writable for the legacy workbench host. New callers use resetTimer
+    // and setDuration so the state machine remains the source of truth.
+    timerSeconds,
     timerRunning,
     timerStatus: readonly(timerStatus),
     timerAction,

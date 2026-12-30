@@ -61,7 +61,9 @@ type CardLearningPort = Pick<LearningStorePort, 'goals' | 'dueReviews' | 'loadGo
 
 export function useWorkbenchCards(options: {
   learning: CardLearningPort;
-  timerSummary: Readonly<Ref<string>>;
+  timerSummary?: Readonly<Ref<string>>;
+  timerRunning?: Readonly<Ref<boolean>>;
+  formattedTime?: Readonly<Ref<string>>;
   storyCount: Ref<number>;
   onOpenTool: (tool: ToolId) => void;
   recordActivity: (source: 'aervox.activity' | 'aervox.operation', eventType: string, payloadText?: string, metadata?: Record<string, unknown>) => void;
@@ -69,6 +71,9 @@ export function useWorkbenchCards(options: {
 }) {
   const api = options.learning;
   const diaryApi = useAervoxDiary();
+  const timerSummary = options.timerSummary ?? computed(() => options.timerRunning?.value
+    ? `专注中 · ${options.formattedTime?.value ?? ''}`
+    : options.formattedTime?.value ?? '25 分钟');
   onMounted(() => { void Promise.allSettled([api.loadGoals(), api.loadReviews()]); });
 
   const {
@@ -230,7 +235,7 @@ export function useWorkbenchCards(options: {
       label: '专注',
       description: '专注计时',
       icon: Clock3,
-      summary: () => options.timerSummary.value,
+      summary: () => timerSummary.value,
       action: () => options.onOpenTool('timer'),
       priority: 60,
     },
