@@ -532,6 +532,31 @@ test.describe('phone browser', () => {
     }
   });
 
+  test('recall keeps the lamp and navigation reachable with a running timer', async ({ page, servers }) => {
+    await page.setViewportSize({ width: 376, height: 505 });
+    await page.goto(servers.webUrl);
+    await button(page, '回看').tap();
+    async function checkNavigation() {
+      const nav = await page.locator('.window-nav').boundingBox();
+      const header = await page.locator('.window-header').boundingBox();
+      expect(nav!.x + nav!.width).toBeLessThanOrEqual(header!.x);
+      await expect(button(page, '随手记')).toBeInViewport({ ratio: 1 });
+      await expect(button(page, '回到窗边')).toBeInViewport({ ratio: 1 });
+    }
+    await checkNavigation();
+    await button(page, '专注').tap();
+    await button(page, '开始专注').tap();
+    await button(page, '返回').tap();
+    for (const width of [320, 376, 414]) {
+      await page.setViewportSize({ width, height: 505 });
+      await checkNavigation();
+      await button(page, '调暗窗景').tap();
+      await expect(button(page, '暂停专注')).toBeInViewport({ ratio: 1 });
+    }
+    await button(page, '回到窗边').tap();
+    await expect(page.locator('.window-studio')).toHaveAttribute('data-window-scene', 'home');
+  });
+
   test('keeps room navigation, the standard composer and onboarding usable on a phone', async ({ page, servers }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(servers.webUrl);

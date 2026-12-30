@@ -329,22 +329,26 @@
 }
 @media (max-width: 570px) {
   .window-mark { width: 25px; height: 25px; }
-  .mode-window .window-brand { gap: 6px; font-size: 16px; padding-right: 0; }
+  .mode-window .window-nav .window-brand { gap: 6px; font-size: 16px; padding-inline: 0 6px; }
+  .mode-window .window-nav .window-back { width: 44px; height: 44px; padding: 0; gap: 0; font-size: 0; }
+  .mode-window .window-nav .window-back::before { display: none; }
+  .mode-window .window-nav .window-back span { font-size: 18px; }
   .mode-window .window-header .win-btn { font-size: 13px; gap: 6px; padding-inline: 8px; }
   .mode-window .window-header .win-clock { font-size: 15px; }
-  .mode-window:has(.win-clock) .window-back { font-size: 0; gap: 6px; }
-  .mode-window:has(.win-clock) .window-back span { font-size: 18px; }
   .window-cat-asleep { width: 33px; }
   .window-hero h1 { font-size: clamp(24px, 7vw, 32px); }
   .window-hero h1.win-quote-long { font-size: 23px; }
 }
-@media (max-width: 390px) {
-  .window-header:has(.focus-control:not(:first-child)) .window-cat-asleep { display: none; }
-  .mode-window .window-back { font-size: 0; gap: 5px; }
-  .mode-window .window-back span { font-size: 16px; }
+@media (max-width: 440px) {
+  .window-header:has(.focus-control:not(:first-child)) .win-clock :is(.window-cat-asleep, svg) { display: none; }
+  .mode-window .window-recall .window-actions { gap: 4px; }
+  .mode-window .window-recall .win-btn:not(.win-round) { padding-inline: 9px; gap: 6px; font-size: 14px; }
+}
+@media (max-width: 365px) {
+  .mode-window .window-header:has(.focus-control) > .win-btn:first-child { width: 44px; height: 44px; gap: 0; font-size: 0; }
+  .mode-window .window-recall .win-btn:not(.win-round) svg { display: none; }
 }
 @media (max-width: 340px) {
-  .window-header .win-clock .window-cat-asleep { display: none; }
   .mode-window .window-hero .win-btn { padding-inline: 10px; gap: 6px; }
 }
 @media (max-height: 680px) {
