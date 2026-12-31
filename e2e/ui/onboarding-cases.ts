@@ -35,9 +35,15 @@ export function registerOnboardingTests(platform: 'web' | 'mobile') {
     await composer.fill('尚未发送的原会话草稿');
     const composerElement = await composer.elementHandle();
     expect(await page.evaluate(() => localStorage.getItem('aervox.onboarding.completed.v1'))).toBe('true');
-    await page.getByRole('button', { name: '打开设置', exact: true }).click();
+    const settingsButton = page.getByRole('button', { name: '打开设置', exact: true });
+    if (await settingsButton.isVisible().catch(() => false)) {
+      await settingsButton.click();
+    } else {
+      await page.getByRole('button', { name: '展开菜单', exact: true }).click();
+      await page.locator('.window-menu').getByRole('button', { name: '设置', exact: true }).click();
+    }
     if (platform === 'web') {
-      await page.getByRole('dialog', { name: '设置', exact: true }).getByRole('navigation', { name: '设置分类' }).getByRole('button', { name: '通用', exact: true }).click();
+      await page.getByRole('dialog', { name: '设置', exact: true }).getByRole('navigation', { name: '设置分类' }).getByRole('button', { name: '外观与布局', exact: true }).click();
       await page.getByRole('group', { name: '设置页面' }).getByRole('button', { name: '外观', exact: true }).click();
     }
     await page.getByRole('button', { name: '打开引导', exact: true }).click();

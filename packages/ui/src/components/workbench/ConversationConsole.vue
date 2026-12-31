@@ -2,16 +2,16 @@
 import TurnRetryAction from './TurnRetryAction.vue';
 import ConversationHistoryStatus from './ConversationHistoryStatus.vue';
 import WindowStudio from './window/WindowStudio.vue';
-import { AervoxButton, AervoxCard, AervoxDialog } from '../../primitives';
+import { AervoxButton, AervoxCard } from '../../primitives';
 import { computed, ref, watch } from 'vue';
-import { CalendarDays, ChevronDown, ChevronRight, ChevronUp, History, ListTodo, MessagesSquare, MoreHorizontal, NotebookPen } from 'lucide-vue-next';
+import { CalendarDays, ChevronDown, ChevronRight, ChevronUp, History, MessagesSquare, MoreHorizontal, NotebookPen } from 'lucide-vue-next';
 import ExtensionSlot from '../extension/ExtensionSlot.vue';
 import ToolApprovalCard from './ToolApprovalCard.vue';
 import TurnDiagnostics from './TurnDiagnostics.vue';
 import { useWorkbenchContext } from '../../composables/workbench-context';
 import { renderMarkdown } from '../../utils/markdown';
 
-const { layout, conversation, sessions, openCommandPalette } = useWorkbenchContext();
+const { layout, conversation, sessions } = useWorkbenchContext();
 const { companionDisplayName, historyOpen } = layout;
 const {
   consoleCollapsed,
@@ -39,10 +39,6 @@ const summary = computed(() => {
   if (latestAssistantLine.value?.state === 'stopped' && !latestAssistantLine.value.text) return '已停止回复';
   return collapsedSummaryText.value;
 });
-const todayOpen = ref(false);
-function closeToday() {
-  todayOpen.value = false;
-}
 const recordsOpen = ref(false);
 const showRecords = computed(() => recordsOpen.value || conversation.historyLoading?.value
   || conversation.historyError?.value || conversation.historyIncomplete?.value);
@@ -128,15 +124,17 @@ watch(() => sessions?.activeSession?.value?.id, () => { recordsOpen.value = fals
       <AervoxButton v-if="!isGreeting" variant="ghost" size="sm" class="message-history-entry" type="button" aria-label="回看完整对话" @click="historyOpen = true">
         <History :size="15" />回看
       </AervoxButton>
-      <AervoxButton variant="ghost" size="sm" type="button" @click="todayOpen = true">
-        <CalendarDays :size="15" />今日
-      </AervoxButton>
-      <AervoxButton v-if="openCommandPalette" variant="ghost" size="sm" type="button" @click="openCommandPalette()">
-        <MessagesSquare :size="15" />会话
-      </AervoxButton>
-      <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openTool('diary')">
-        <NotebookPen :size="15" />日记
-      </AervoxButton>
+      <template v-if="layout.narrowSidebar?.value">
+        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openTaskCenter()">
+          <CalendarDays :size="15" />今日
+        </AervoxButton>
+        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openRecords()">
+          <MessagesSquare :size="15" />记录
+        </AervoxButton>
+        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openTool('diary')">
+          <NotebookPen :size="15" />日记
+        </AervoxButton>
+      </template>
       <AervoxButton v-if="conversation.historyEnabled || latestAssistantLine?.turnId" variant="ghost" icon-only type="button"
         class="companion-saved-toggle" aria-label="对话详情" title="保存记录与运行详情"
         :aria-expanded="Boolean(showRecords)" aria-controls="companion-records"
@@ -150,10 +148,6 @@ watch(() => sessions?.activeSession?.value?.id, () => { recordsOpen.value = fals
       <ConversationHistoryStatus v-if="showRecords" details />
       <TurnDiagnostics v-if="latestAssistantLine?.turnId" :turn-id="latestAssistantLine.turnId" />
     </div>
-    <AervoxDialog v-model="todayOpen" title="今日" :icon="CalendarDays" custom-class="companion-today" destroy-on-close>
-      <ExtensionSlot name="companion:cards" :context="{ beforeOpen: closeToday }" wrapper-class="companion-today-cards" />
-      <AervoxButton variant="secondary" type="button" :icon="ListTodo" @click="closeToday(); layout.openTool('todo')">待办清单</AervoxButton>
-    </AervoxDialog>
     <TurnRetryAction />
     <ExtensionSlot name="conversation:bottom" />
   </AervoxCard>

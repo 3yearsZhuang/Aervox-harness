@@ -4,7 +4,7 @@ import { test, expect, openWorkbench } from './fixtures';
 // Real SQLite/API/browser reads with a deterministic local model fixture.
 test.use({ loopProvider: 'replay', platform: 'web' });
 
-test('restores a page-external selection with 100 real workbench session menus', async ({ page, servers }) => {
+test('restores a page-external selection and deduplicates the active row when paging past 100 conversations', async ({ page, servers }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const rows = Array.from({ length: 103 }, (_, index) => ({
@@ -38,7 +38,13 @@ test('restores a page-external selection with 100 real workbench session menus',
     localStorage.setItem('aervox-workbench-mode', 'standard');
   }, selected.id);
   await openWorkbench(page, servers.webUrl);
-  await expect(page.locator('.session-select')).toHaveCount(100);
+  await expect(page.locator('.session-select')).toHaveCount(101);
+  const chosen = page.locator('.session-select').filter({ hasText: selected.title });
+  await expect(chosen).toHaveCount(1);
+  await page.getByRole('button', { name: '加载更多会话', exact: true }).click();
+  await expect(page.locator('.session-select')).toHaveCount(103);
+  await expect(chosen).toHaveCount(1);
+  expect(reads).toContain('/v1/sessions?limit=100&offset=100');
   await expect(page.locator('.session-select').first()).toBeVisible();
   await expect(page.locator('.session-active-title')).toHaveText(selected.title);
   await expect(page.locator('.standard-conversation')).toContainText('这是第一页之外原会话保存的正文。');
@@ -132,11 +138,10 @@ for (const width of [390, 1280]) {
     await openWorkbench(page, servers.webUrl);
     await expect(page.locator('.aervox-workbench')).not.toContainText(inputs[0]!);
     await page.getByRole('button', { name: '展开菜单', exact: true }).click();
-    await page.getByRole('button', { name: '工具管理', exact: true }).click();
-    const tools = page.getByRole('dialog', { name: '工具管理', exact: true });
+    await page.getByRole('button', { name: '全部工具', exact: true }).click();
+    const tools = page.getByRole('dialog', { name: '全部工具', exact: true });
     await expect(tools).toBeVisible();
-    await tools.getByRole('button', { name: /对话回看/ }).click();
-    await tools.getByRole('button', { name: '查看对话记录', exact: true }).click();
+    await tools.getByRole('button', { name: '对话回看', exact: true }).click();
     const history = page.getByRole('dialog', { name: '对话回看', exact: true });
     await expect(history).toBeVisible();
     await expect(history).toContainText(inputs[0]!);

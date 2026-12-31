@@ -92,13 +92,13 @@ test("settings can switch away from an explicit workbench URL", async ({ page, s
   const dialog = page.getByRole("dialog", { name: "设置" });
   await expect(dialog).toBeVisible();
   const controls = await page.locator("html").getAttribute("data-design-system") === "material3" ? page.locator('md-dialog[data-aria-label="设置"]') : dialog;
-  await controls.getByRole("button", { name: "通用", exact: false }).click();
-  const more = controls.getByRole("button", { name: "更多界面", exact: true });
+  await controls.getByRole("button", { name: "外观与布局", exact: false }).click();
+  const more = controls.getByRole("button", { name: "运行界面", exact: true });
   const separatePage = await more.isVisible();
   if (separatePage) await more.click();
   else await controls.getByRole("button", { name: "外观", exact: true }).click();
-  await controls.getByRole("group", { name: "工作台界面" }).getByRole("button", { name: "思隅·主动陪伴", exact: true }).click();
-  if (separatePage) await page.getByRole("button", { name: "切换并重新载入", exact: true }).click();
+  await controls.getByRole("group", { name: "运行界面" }).getByRole("button", { name: "思隅·主动陪伴", exact: true }).click();
+  await page.getByRole("button", { name: "切换并重新载入", exact: true }).click();
   await expect(page.locator(".proactive-companion")).toBeVisible({ timeout: 90_000 });
   await expect(page).toHaveURL(/surface=proactive-ui/);
 });
@@ -106,8 +106,9 @@ test("settings can switch away from an explicit workbench URL", async ({ page, s
 test("explicit proactive selection keeps the host navigation and composer across reload", async ({ page, servers }) => {
   await page.goto(`${servers.webUrl}/?surface=proactive-ui`, { timeout: 90_000 });
   await expect(page.locator(".proactive-companion")).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByRole('navigation', { name: '首页入口' }).getByRole('button')).toHaveCount(4);
   const material = await page.locator("html").getAttribute("data-design-system") === "material3";
+  if (material) await expect(page.getByRole('tablist', { name: '卡片切换' }).getByRole('tab')).toHaveCount(4);
+  else await expect(page.getByRole('navigation', { name: '首页入口' }).getByRole('button')).toHaveCount(4);
   await expect(page.locator(".pc-whisper-input")).toHaveCount(1);
   await page.reload();
   await expect(page.locator(".proactive-companion")).toBeVisible();

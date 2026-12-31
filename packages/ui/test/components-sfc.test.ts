@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { ref, defineComponent, h, markRaw } from 'vue';
 import SettingsModal from '../src/components/workbench/drawers/SettingsModal.vue';
 import ToolsDrawer from '../src/components/workbench/drawers/ToolsDrawer.vue';
+import WorkbenchExtensions from '../src/components/workbench/WorkbenchExtensions.vue';
 import WorkbenchNavPill from '../src/components/workbench/WorkbenchNavPill.vue';
 import WorkbenchSideCards from '../src/components/workbench/WorkbenchSideCards.vue';
 import ExtensionSlot from '../src/components/extension/ExtensionSlot.vue';
@@ -108,55 +109,34 @@ describe('Real SFC Component Mounting', () => {
     expect(wrapperWithoutOnSend.emitted('send')![0]).toEqual(['Fallback text']);
   });
 
-  it('WorkbenchNavPill.vue handles active states and renders plugin nav items sequentially', async () => {
+  it('keeps destinations in the narrow menu and sends extension actions to their own panel', async () => {
     const registry = createUIRegistry();
-    const openTool = vi.fn();
-    const runMenuAction = vi.fn((action: () => void) => action());
-    const toolsOpen = ref(false);
-    const settingsOpen = ref(false);
-    const settingsCategory = ref('tools');
-    const settingsScope = ref('detail');
-    const learningOpen = ref(false);
-    const activeLearningView = ref<'study' | 'mistake'>('study');
-
+    const openTaskCenter = vi.fn();
     const mockContext = {
       layout: {
-        menuOpen: ref(true),
-        menuPillRef: ref(null),
-        toggleMenu: vi.fn(),
-        handlePillClick: vi.fn(),
-        runMenuAction,
-        openTool,
-        openSettingsCategory: vi.fn(),
-        toolsOpen,
-        settingsOpen,
-        settingsCategory,
-        settingsScope,
-        learningOpen,
-        activeLearningView,
+        workbenchMode: ref('companion'), isMobile: ref(false), narrowSidebar: ref(true),
+        menuOpen: ref(true), menuPillRef: ref(null), taskCenterOpen: ref(false),
+        toolsOpen: ref(false), historyOpen: ref(false), dailyReminder: ref(true),
+        runMenuAction: (action: () => void) => action(), openTaskCenter, closeTaskCenter: vi.fn(),
       },
+      cards: { reviews: { visible: ref([{ id: 'due' }]) } },
+      conversation: { activeQuestion: ref(null), pendingApproval: ref(null), retryAvailable: ref(false) },
+      openCommandPalette: vi.fn(),
     } as unknown as WorkbenchContext;
+    const provide = { [WORKBENCH_CONTEXT_KEY as symbol]: mockContext, [UI_REGISTRY_KEY as symbol]: registry };
+    const menu = mount(WorkbenchNavPill, { global: { provide } });
+    const entries = menu.findAll('.destinations-menu button');
+    expect(entries.map(el => el.text())).toEqual(['对话', '今日', '记录', '日记']);
+    expect(entries[0].attributes('aria-current')).toBe('page');
+    expect(entries[1].find('.destination-dot').exists()).toBe(true);
+    mockContext.layout.dailyReminder.value = false;
+    await entries[1].trigger('click');
+    expect(openTaskCenter).toHaveBeenCalledOnce();
+    expect(entries[1].find('.destination-dot').exists()).toBe(false);
 
-    const wrapper = mount(WorkbenchNavPill, {
-      global: {
-        provide: {
-          [WORKBENCH_CONTEXT_KEY as symbol]: mockContext,
-          [UI_REGISTRY_KEY as symbol]: registry,
-        },
-      },
-    });
-
-    // Without plugin: 学习能力 should NOT exist
-    expect(wrapper.text()).not.toContain('学习能力');
-    const nativeItems = wrapper.findAll('.menu-item');
-    expect(nativeItems.map((el) => el.text())).toEqual(['工具管理', '主动智能', '设置']);
-    expect(nativeItems[0].classes()).not.toContain('is-active');
-
-    // Toggle tools open -> tools menu item gains is-active
-    toolsOpen.value = true;
-    await wrapper.vm.$nextTick();
-    expect(wrapper.findAll('.menu-item')[0].classes()).toContain('is-active');
-
+    const wrapper = mount(WorkbenchExtensions, { global: {
+      provide, stubs: { AervoxDialog: { template: '<div><slot /></div>' } },
+    } });
     // 任意插件贡献的导航项按序渲染（CR-060：宿主不感知具体插件，用通用桩验证接缝）
     const PluginNavItem = defineComponent({
       props: { label: { type: String, default: '插件导航项' } },
@@ -171,7 +151,8 @@ describe('Real SFC Component Mounting', () => {
 
     expect(wrapper.text()).toContain('插件导航项');
     const allItems = wrapper.findAll('.menu-item');
-    expect(allItems.map((el) => el.text())).toEqual(['工具管理', '主动智能', '设置', '插件导航项']);
+    expect(allItems.map(el => el.text())).toEqual(['插件导航项']);
+    expect(menu.text()).not.toContain('插件导航项');
 
     // When plugin unregisters: 插件导航项 disappears
     unregister();
@@ -179,7 +160,7 @@ describe('Real SFC Component Mounting', () => {
     expect(wrapper.text()).not.toContain('插件导航项');
   });
 
-  it('WorkbenchNavPill.vue renders compact fallback badge when a nav slot component fails', async () => {
+  it('WorkbenchExtensions.vue renders compact fallback badge when a nav slot component fails', async () => {
     const registry = createUIRegistry();
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -199,31 +180,19 @@ describe('Real SFC Component Mounting', () => {
     });
 
     const mockContext = {
-      layout: {
-        menuOpen: ref(true),
-        menuPillRef: ref(null),
-        toggleMenu: vi.fn(),
-        handlePillClick: vi.fn(),
-        runMenuAction: vi.fn(),
-        openTool: vi.fn(),
-        openSettingsCategory: vi.fn(),
-      },
+      layout: { taskCenterOpen: ref(true), workbenchMode: ref('window'), closeTaskCenter: vi.fn() },
     } as unknown as WorkbenchContext;
-
-    const wrapper = mount(WorkbenchNavPill, {
+    const wrapper = mount(WorkbenchExtensions, {
       global: {
-        provide: {
-          [WORKBENCH_CONTEXT_KEY as symbol]: mockContext,
-          [UI_REGISTRY_KEY as symbol]: registry,
-        },
+        provide: { [WORKBENCH_CONTEXT_KEY as symbol]: mockContext, [UI_REGISTRY_KEY as symbol]: registry },
+        stubs: { AervoxDialog: { template: '<div><slot /></div>' } },
       },
     });
-
     await flushPromises();
 
-    const fallback = wrapper.find('.menu-item-fallback');
+    const fallback = wrapper.find('.extension-slot-fallback');
     expect(fallback.exists()).toBe(true);
-    expect(fallback.text()).toContain('⚠️ faulty-nav-item');
+    expect(fallback.text()).toContain('faulty-nav-item');
 
     consoleErrorSpy.mockRestore();
     consoleWarnSpy.mockRestore();
@@ -524,24 +493,12 @@ describe('Real SFC Component Mounting', () => {
     expect(wrapper.find('.quick-tools').exists()).toBe(true);
   });
 
-  it('ToolsDrawer.vue does not open history side drawer on tab switch, and closes dialog while opening side drawer when button is clicked', async () => {
-    const toolsOpen = ref(true);
-    const historyOpen = ref(false);
-    const activeToolView = ref<'todo' | 'timer' | 'history' | 'diary'>('todo');
-    const switchToolView = vi.fn((target: 'todo' | 'timer' | 'history' | 'diary') => {
-      activeToolView.value = target;
-    });
-
+  it('ToolsDrawer links a due review to Today without recording an answer', async () => {
+    const openTaskCenter = vi.fn();
     const mockContext = {
       layout: {
-        toolsOpen,
-        historyOpen,
-        activeToolView,
-        toolsNavItems: [
-          { id: 'todo', label: '待办清单', description: '', icon: markRaw(defineComponent({ render: () => h('span') })) },
-          { id: 'history', label: '对话回看', description: '', icon: markRaw(defineComponent({ render: () => h('span') })) },
-        ],
-        switchToolView,
+        toolsOpen: ref(true), activeToolView: ref('todo'), openTaskCenter,
+        toolsNavItems: [{ id: 'todo', label: '待办清单', icon: markRaw(defineComponent({ render: () => h('span') })) }],
       },
       timer: {
         timerMinutes: ref(25),
@@ -560,8 +517,8 @@ describe('Real SFC Component Mounting', () => {
         unfinishedTodos: ref([]),
         completedTodoCount: ref(0),
         syncGoals: ref([]),
-        syncReviewCount: ref(0),
-        syncedTodoCount: ref(0),
+        syncReviewCount: ref(1),
+        syncedTodoCount: ref(1),
         goalBusyId: ref(null),
         addTodo: vi.fn(),
         completeGoalFromTodo: vi.fn(),
@@ -596,26 +553,10 @@ describe('Real SFC Component Mounting', () => {
       },
     });
 
-    // 1. Initially activeToolView is 'todo', historyOpen is false
-    expect(historyOpen.value).toBe(false);
-
-    // 2. Switch to 'history' tab
-    activeToolView.value = 'history';
-    await wrapper.vm.$nextTick();
-
-    // Side drawer must NOT be opened when merely viewing history tab
-    expect(historyOpen.value).toBe(false);
-    expect(toolsOpen.value).toBe(true);
-    expect(wrapper.text()).toContain('查看对话记录');
-    expect(wrapper.text()).not.toContain('1 条记录');
-
-    // 3. Click "打开对话回看" button
-    const openBtn = wrapper.find('.diary-generate-btn');
-    expect(openBtn.exists()).toBe(true);
-    await openBtn.trigger('click');
-
-    // Dialog closes and side drawer opens
-    expect(toolsOpen.value).toBe(false);
-    expect(historyOpen.value).toBe(true);
+    expect(wrapper.text()).toContain('待办清单');
+    expect(wrapper.find('nav').exists()).toBe(false);
+    await wrapper.findAll('button').find(btn => btn.text().includes('到期复习'))!.trigger('click');
+    expect(openTaskCenter).toHaveBeenCalledOnce();
+    expect(mockContext.cards.completeReview).not.toHaveBeenCalled();
   });
 });

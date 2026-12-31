@@ -18,7 +18,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 320, height: 520 
     await page.setViewportSize(viewport);
     await openWorkbench(page, servers.webUrl);
     await page.getByRole('button', { name: '打开设置', exact: true }).click();
-    await page.getByRole('button', { name: /扩展插件/ }).click();
+    await page.getByRole('button', { name: /扩展与连接/ }).click();
     const card = page.locator('.plugin-card').filter({ hasText: id });
     await expect(card.getByRole('button', { name: '管理', exact: true })).toBeDisabled();
     const more = card.getByRole('button', { name: `更多操作：${id}`, exact: true });

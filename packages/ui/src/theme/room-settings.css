@@ -157,3 +157,28 @@
     & .nav-sidebar-item { padding-inline: 4px; justify-content: start; }
   }
 }
+
+.el-dialog.settings-dialog.room-settings .aervox-nav-layout.is-single-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  & .aervox-nav-sidebar {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; max-height: none;
+    overflow-y: auto; padding: 8px var(--settings-gutter) 18px;
+  }
+  & .nav-sidebar-item {
+    flex: none; justify-content: start; align-items: center; min-height: 54px;
+    padding: 8px 13px; gap: 12px; width: 100%; text-align: left;
+  }
+  & .nav-sidebar-item .nav-item-icon { display: block; width: 19px; height: 19px; }
+  & .nav-sidebar-item .nav-item-text { flex: 1; display: block; }
+  & .nav-item-text strong { font-size: 16px; font-weight: 500; }
+  & .nav-item-text small { display: none; }
+  & .nav-sidebar-item > svg:last-child { opacity: .65; }
+  & .nav-back {
+    display: flex; align-items: center; gap: 8px; align-self: flex-start; flex: none;
+    border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+    padding-inline: var(--settings-gutter); min-height: 44px;
+  }
+  & .aervox-nav-detail { flex: 1; min-height: 0; padding-top: 8px; }
+}

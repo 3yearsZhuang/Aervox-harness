@@ -5,8 +5,8 @@ import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus/es/comp
 import { aervoxConfirm } from '../../primitives/feedback/confirm-service';
 import {
   Check,
-  CheckSquare,
-  Command,
+  ChevronDown,
+  Grid2X2,
   Download,
   Edit2,
   Ellipsis,
@@ -14,9 +14,9 @@ import {
   MessageSquare,
   Moon,
   PanelLeft,
+  PanelsTopLeft,
   Pin,
   Plus,
-  Puzzle,
   Search,
   Settings,
   Sparkles,
@@ -24,6 +24,9 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
+import WorkbenchDestinations from './WorkbenchDestinations.vue';
+import { useWorkbenchSessions } from '../../composables/useWorkbenchSessions';
+import { useWorkbenchNavigation } from '../../composables/useWorkbenchNavigation';
 import AervoxBrandMark from '../AervoxBrandMark.vue';
 import { useRoomViewport } from '../../composables/useRoomViewport';
 import { useWorkbenchContext } from '../../composables/workbench-context';
@@ -38,7 +41,13 @@ const {
   openImportSession,
   openCommandPalette,
 } = useWorkbenchContext();
+const modeChoices = computed(() => [
+  { id: 'window', label: '窗边', icon: PanelsTopLeft },
+  { id: 'standard', label: '标准', icon: Grid2X2 },
+  ...(!layout.isMobile?.value ? [{ id: 'companion', label: '桌宠', icon: Sparkles }] : []),
+]);
 
+const { find } = useWorkbenchNavigation();
 const searchQuery = ref('');
 const editingSessionId = ref<string | null>(null);
 const editingTitle = ref('');
@@ -54,7 +63,7 @@ watch(() => narrowSidebar.value && !layout.standardSidebarCollapsed.value, async
   if (open) {
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     await nextTick();
-    sidebar.value?.querySelector<HTMLElement>('[data-aervox-button], button')?.focus();
+    sidebar.value?.querySelector<HTMLElement>('[aria-label="折叠侧边栏"], [data-aria-label="折叠侧边栏"]')?.focus();
   } else {
     await nextTick();
     if (returnFocus?.isConnected && returnFocus !== document.body) returnFocus.focus();
@@ -111,7 +120,7 @@ function isWithin7Days(dateStr: string): boolean {
 }
 
 const filteredSessions = computed(() => {
-  const list = sessions.sessions.value || [];
+  const list = rows.value;
   const q = searchQuery.value.trim().toLowerCase();
   if (!q) return list;
   return list.filter((s) => s.title.toLowerCase().includes(q));
@@ -149,10 +158,7 @@ const activeProject = computed(() => {
   return projects.projects.value.find((p) => p.id === projects.selectedProjectId.value) ?? null;
 });
 
-async function handleSelectProjectFilter(projectId: string | null) {
-  projects?.selectProject(projectId);
-  await sessions.fetchSessions({ projectId: projectId || undefined });
-}
+const { rows, filterProject: handleSelectProjectFilter } = useWorkbenchSessions();
 
 function getProjectColor(projectId?: string | null): string {
   if (!projectId || !projects) return '';
@@ -238,9 +244,24 @@ function toggleTheme() {
         <AervoxBrandMark :size="22" />
         <span class="brand-title">Aervox 思隅</span>
       </div>
+      <div class="sidebar-header-actions">
+        <ElDropdown trigger="click" @command="layout.switchWorkbenchMode($event as 'window' | 'standard' | 'companion')">
+          <AervoxButton variant="ghost" icon-only type="button" aria-label="切换工作台布局" title="切换工作台布局">
+            <ChevronDown :size="16" />
+          </AervoxButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem v-for="mode in modeChoices" :key="mode.id" :command="mode.id" :disabled="layout.workbenchMode.value === mode.id">
+                <component :is="mode.icon" :size="15" />{{ mode.label }}
+              </ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </div>
       <AervoxButton variant="ghost" icon-only
         type="button"
         class="sidebar-action-btn"
+        tabindex="0"
         :title="layout.standardSidebarCollapsed.value ? '展开侧边栏 (⌘/)' : '折叠侧边栏 (⌘/)'"
         aria-label="折叠侧边栏"
         @click="layout.toggleStandardSidebar()"
@@ -264,7 +285,8 @@ function toggleTheme() {
       </AervoxButton>
     </div>
 
-    <!-- 项目上下文与快捷命令栏 (CR-048 / W3) -->
+    <WorkbenchDestinations v-if="layout.windowAvailable || openCommandPalette" placement="sidebar" />
+
     <div class="sidebar-project-bar">
       <!-- 当前项目过滤状态与切换 -->
       <AervoxButton variant="ghost"
@@ -281,7 +303,6 @@ function toggleTheme() {
         <span>{{ activeProject ? activeProject.name : '全部会话' }}</span>
       </AervoxButton>
 
-      <!-- 快速动作：项目管理、导入会话、命令面板 -->
       <div class="sidebar-quick-tools">
         <AervoxButton variant="ghost" icon-only
           v-if="activeProject"
@@ -310,15 +331,6 @@ function toggleTheme() {
           @click="openImportSession?.()"
         >
           <Download :size="13" />
-        </AervoxButton>
-        <AervoxButton variant="ghost" icon-only
-          type="button"
-          class="sidebar-mini-icon-btn"
-          title="命令面板 (⌘K)"
-          aria-label="命令面板"
-          @click="openCommandPalette?.()"
-        >
-          <Command :size="13" />
         </AervoxButton>
       </div>
     </div>
@@ -354,7 +366,7 @@ function toggleTheme() {
       <div v-else-if="!sessions.loading.value && !sessions.error.value && groupedSessions.length === 0" class="empty-sessions">
         <span class="empty-sessions-icon" aria-hidden="true"><MessageSquare :size="16" /></span>
         <strong>{{ searchQuery ? '没有匹配的对话' : '还没有对话' }}</strong>
-        <small>{{ searchQuery ? '换个关键词再试，或清空搜索。' : '新建对话，从卡点开始。' }}</small>
+        <AervoxButton v-if="searchQuery" variant="ghost" @click="searchQuery = ''">清空搜索</AervoxButton>
         <AervoxButton variant="ghost"
           v-if="!searchQuery"
           type="button"
@@ -439,6 +451,8 @@ function toggleTheme() {
           </li>
         </ul>
       </div>
+      <AervoxButton v-if="sessions.hasMore?.value" variant="ghost" type="button"
+        :disabled="sessions.loading.value" @click="sessions.loadMoreSessions()">加载更多会话</AervoxButton>
     </div>
 
     <!-- 导航菜单 -->
@@ -446,20 +460,10 @@ function toggleTheme() {
       <AervoxButton variant="ghost"
         type="button"
         class="sidebar-nav-item"
-        :class="{ 'is-active': layout.taskCenterOpen.value }"
-        @click="layout.toggleTaskCenter()"
+        v-if="openCommandPalette" @click="find('tools')"
       >
-        <CheckSquare :size="16" />
-        <span>任务中心</span>
-      </AervoxButton>
-
-      <AervoxButton variant="ghost"
-        type="button"
-        class="sidebar-nav-item"
-        @click="layout.openSettingsCategory('plugins')"
-      >
-        <Puzzle :size="16" />
-        <span>扩展与插件</span>
+        <Grid2X2 :size="16" />
+        <span>全部工具</span>
       </AervoxButton>
 
       <AervoxButton variant="ghost"
@@ -468,22 +472,12 @@ function toggleTheme() {
         @click="layout.openSettings()"
       >
         <Settings :size="16" />
-        <span>系统设置</span>
+        <span>设置</span>
       </AervoxButton>
     </div>
 
     <!-- 底部功能栏 -->
     <div class="sidebar-footer">
-      <AervoxButton v-if="layout.windowAvailable || !layout.isMobile?.value" variant="ghost"
-        type="button"
-        class="mode-switch-btn"
-        :title="layout.returnMode?.value === 'window' ? '回到窗边' : '切换至桌宠陪伴模式'"
-        @click="layout.switchWorkbenchMode(layout.returnMode?.value ?? 'companion')"
-      >
-        <Sparkles :size="15" class="sparkles-icon" />
-        <span>{{ layout.returnMode?.value === 'window' ? '回到窗边' : '桌宠陪伴模式' }}</span>
-      </AervoxButton>
-
       <AervoxButton variant="ghost" icon-only
         type="button"
         class="sidebar-action-btn theme-toggle-btn"

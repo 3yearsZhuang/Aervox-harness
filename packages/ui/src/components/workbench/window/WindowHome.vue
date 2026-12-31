@@ -47,7 +47,7 @@ onUnmounted(() => window.clearInterval(clock));
         <span v-if="quote || title" :title="title">
           <template v-if="quote">{{ latest.speaker === 'user' ? '你说' : companionDisplayName }}{{ title ? ' · ' : '' }}</template>{{ title }}
         </span>
-        <button type="button" class="win-link" @click="studio.open('recall')">{{ quote ? '回到这句' : '回看对话' }}<ArrowUpRight :size="15" /></button>
+        <button type="button" class="win-link" @click="studio.open('recall')">回看<ArrowUpRight :size="15" /></button>
       </div>
     </template>
     <template v-else>
@@ -59,12 +59,12 @@ onUnmounted(() => window.clearInterval(clock));
           <button type="button" class="win-link" :disabled="historyBlocked" @click="refreshHistory()">重试</button>
         </template>
         <button v-else-if="historyHasEarlier" type="button" class="win-link" @click="layout.historyOpen.value = true">查看更早的记录</button>
-        <span v-else>我是{{ companionDisplayName }}，在这里陪你。</span>
+        <span v-else>{{ companionDisplayName }}</span>
       </div>
     </template>
     <div class="window-actions">
       <button type="button" class="win-btn win-primary" @click="$emit('chat')">
-        {{ latest ? '接着聊聊' : '开始聊天' }} <ArrowRight :size="19" />
+        {{ latest ? '接着聊' : '开始聊天' }} <ArrowRight :size="19" />
       </button>
       <button type="button" class="win-btn" @click="studio.open('desk')">
         <PenLine :size="16" />{{ hasDraft ? '接着写' : '随手写' }}

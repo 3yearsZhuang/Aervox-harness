@@ -1,14 +1,14 @@
 import { getClientPlatformServices } from '@aervox/api-client';
-import { computed, getCurrentScope, hasInjectionContext, onScopeDispose, ref, type Component } from 'vue';
+import { computed, getCurrentScope, hasInjectionContext, onScopeDispose, ref, watch, type Component } from 'vue';
 import { useMaterial3 } from '../material3/context';
 import { useWindowStudio } from './useWindowStudio';
 import {
   Bot,
   BrainCircuit,
   Clock3,
+  Bell,
   Cpu,
   Heart,
-  History,
   LayoutGrid,
   Link2,
   ListTodo,
@@ -33,24 +33,29 @@ export type WorkbenchMode = 'window' | 'companion' | 'standard';
  */
 export type ToolId = 'todo' | 'timer' | 'history' | 'diary' | 'task_center';
 
+export type PaletteScope = 'all' | 'tools' | 'sessions' | 'settings';
+
 export const settingCategories = [
-  { id: 'appearance', label: '通用', description: '外观与工具布局', group: '常用设置', icon: Settings, categories: ['appearance', 'tools', 'surfaces'] },
+  { id: 'appearance', label: '外观与布局', description: '主题、布局与固定工具', group: '常用设置', icon: Settings, categories: ['appearance', 'tools', 'surfaces'] },
   { id: 'conversation', label: '对话与陪伴', description: '输入、人格与声音', group: '常用设置', icon: MessageCircle, categories: ['conversation', 'persona', 'voice'] },
   { id: 'model', label: '模型服务', description: '服务连接与本地运行', group: '常用设置', icon: Bot, categories: ['model', 'local-models'] },
-  { id: 'plugins', label: '扩展插件', description: '插件、技能与工具', group: '扩展与权限', icon: Puzzle, categories: ['plugins'] },
-  { id: 'bots', label: '机器人连接', description: '微信私聊与 QQ 群', group: '扩展与权限', icon: Link2, categories: ['bots'] },
-  { id: 'proactive', label: '主动智能', description: '本地感知与授权', group: '扩展与权限', icon: BrainCircuit, categories: ['proactive'] },
+  { id: 'plugins', label: '扩展与连接', description: '插件、技能与机器人', group: '扩展与权限', icon: Puzzle, categories: ['plugins', 'bots'] },
+  { id: 'proactive', label: '提醒与权限', description: '主动智能与授权', group: '扩展与权限', icon: Bell, categories: ['proactive', 'notifications'] },
 ] as const;
 
 export const settingPages = [
   { value: 'appearance', label: '外观', icon: Sun },
-  { value: 'tools', label: '工具布局', icon: LayoutGrid },
-  { value: 'surfaces', label: '更多界面', icon: PanelsTopLeft },
+  { value: 'tools', label: '固定工具', icon: LayoutGrid },
+  { value: 'surfaces', label: '运行界面', icon: PanelsTopLeft },
   { value: 'conversation', label: '对话', icon: MessageCircle },
   { value: 'persona', label: '人格设定', icon: Heart },
   { value: 'voice', label: '语音', icon: Volume2 },
   { value: 'model', label: '连接配置', icon: Bot },
   { value: 'local-models', label: '本地模型', icon: Cpu },
+  { value: 'plugins', label: '扩展插件', icon: Puzzle },
+  { value: 'bots', label: '机器人连接', icon: Link2 },
+  { value: 'proactive', label: '主动智能', icon: BrainCircuit },
+  { value: 'notifications', label: '提醒', icon: Bell },
 ] as const;
 
 export function useWorkbenchLayout(props: {
@@ -106,6 +111,8 @@ export function useWorkbenchLayout(props: {
     onScopeDispose(() => narrowWindow?.removeEventListener('change', syncSidebarViewport));
   }
   const taskCenterOpen = ref(false);
+  const extensionsOpen = ref(false);
+  watch(taskCenterOpen, open => { if (!open) extensionsOpen.value = false; }, { flush: 'sync' });
 
   const isDark = ref(false);
   const compactMode = ref(false);
@@ -128,21 +135,26 @@ export function useWorkbenchLayout(props: {
 
   // 历史层
   const historyOpen = ref(false);
+  // null follows the live session, '' opens the browser, an id previews a saved session.
+  const recordSelection = ref<string | null>(null);
+  const paletteScope = ref<PaletteScope>('all');
+  watch(historyOpen, open => {
+    if (!open) recordSelection.value = null;
+  }, { flush: 'sync' });
 
   // 设置弹窗
   const settingsOpen = ref(false);
   const settingsCategory = ref<'tools' | 'appearance' | 'surfaces' | 'conversation' | 'model' | 'local-models' | 'persona' | 'notifications' | 'voice' | 'plugins' | 'bots' | 'proactive'>(
     windowAvailable ? 'appearance' : 'conversation',
   );
-  const settingsScope = ref<'siyu' | 'detail'>('detail');
+  const settingsTargeted = ref(false);
 
   const scopedSettingCategories = computed(() => settingCategories);
 
   const toolsNavItems: Array<{ id: 'todo' | 'timer' | 'history' | 'diary'; label: string; description: string; icon: Component }> = [
     { id: 'todo', label: '待办清单', description: '勾选完成今天的待办', icon: ListTodo },
     { id: 'timer', label: '专注', description: '设置专注时长', icon: Clock3 },
-    { id: 'history', label: '对话回看', description: '按页浏览已保存的对话', icon: History },
-    { id: 'diary', label: '日记本', description: 'AI 每日日记与历史回看', icon: NotebookPen },
+    { id: 'diary', label: '日记', description: 'AI 每日日记与历史回看', icon: NotebookPen },
   ];
 
   function toggleMenu() {
@@ -160,6 +172,7 @@ export function useWorkbenchLayout(props: {
 
   function runMenuAction(action: () => void) {
     menuOpen.value = false;
+    if (extensionsOpen.value) closeTaskCenter();
     action();
   }
 
@@ -170,13 +183,27 @@ export function useWorkbenchLayout(props: {
   }
 
   function handleHistoryEscape(event: KeyboardEvent) {
-    if (event.key === 'Escape' && historyOpen.value) historyOpen.value = false;
+    if (event.key === 'Escape' && historyOpen.value && recordSelection.value === null) historyOpen.value = false;
+  }
+
+  function closePanels() {
+    menuOpen.value = false;
+    toolsOpen.value = false;
+    taskCenterOpen.value = false;
+    historyOpen.value = false;
+    settingsOpen.value = false;
+    if (narrowSidebar.value) standardSidebarCollapsed.value = true;
+  }
+
+  function openRecords(sessionId = '') {
+    closePanels();
+    recordSelection.value = sessionId;
+    historyOpen.value = true;
   }
 
   function openTool(target: ToolId) {
     options.recordActivity('aervox.operation', 'workbench.tool_opened', undefined, { target });
-    settingsOpen.value = false;
-    toolsOpen.value = false;
+    closePanels();
     if (target === 'task_center') {
       taskCenterOpen.value = true;
       return;
@@ -191,6 +218,11 @@ export function useWorkbenchLayout(props: {
       studio.open(target === 'timer' ? 'focus' : 'recall');
       return;
     }
+    if (target === 'history') {
+      toolsOpen.value = false;
+      historyOpen.value = true;
+      return;
+    }
     activeToolView.value = target;
     if (target === 'diary') {
       options.onOpenDiary?.();
@@ -198,12 +230,15 @@ export function useWorkbenchLayout(props: {
   }
 
   function openSettings() {
+    closePanels();
+    settingsTargeted.value = false;
     settingsOpen.value = true;
   }
 
   function openSettingsCategory(category: typeof settingsCategory.value) {
-    settingsCategory.value = category;
     openSettings();
+    settingsCategory.value = category;
+    settingsTargeted.value = true;
   }
 
   /** 插件请求启动期静默（宿主只记录诉求，不解释来源） */
@@ -244,7 +279,14 @@ export function useWorkbenchLayout(props: {
     standardSidebarCollapsed.value = !standardSidebarCollapsed.value;
   }
 
+  function openExtensions() {
+    closePanels();
+    extensionsOpen.value = true;
+    taskCenterOpen.value = true;
+  }
+
   function openTaskCenter() {
+    closePanels();
     taskCenterOpen.value = true;
     options.recordActivity('aervox.operation', 'workbench.task_center_opened', undefined);
   }
@@ -254,10 +296,8 @@ export function useWorkbenchLayout(props: {
   }
 
   function toggleTaskCenter() {
-    taskCenterOpen.value = !taskCenterOpen.value;
-    if (taskCenterOpen.value) {
-      options.recordActivity('aervox.operation', 'workbench.task_center_opened', undefined);
-    }
+    if (taskCenterOpen.value) closeTaskCenter();
+    else openTaskCenter();
   }
 
   function saveSettings(timerMinutesVal?: number) {
@@ -311,6 +351,8 @@ export function useWorkbenchLayout(props: {
     narrowSidebar,
     standardSidebarCollapsed,
     taskCenterOpen,
+    extensionsOpen,
+    openExtensions,
     isDark,
     compactMode,
     quietStartup,
@@ -323,9 +365,13 @@ export function useWorkbenchLayout(props: {
     toolsOpen,
     activeToolView,
     historyOpen,
+    recordSelection,
+    openRecords,
+    closePanels,
+    paletteScope,
     settingsOpen,
     settingsCategory,
-    settingsScope,
+    settingsTargeted,
     scopedSettingCategories,
     toolsNavItems,
     toggleMenu,

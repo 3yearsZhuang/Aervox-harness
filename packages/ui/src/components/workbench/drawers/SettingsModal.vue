@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AervoxSwitch, AervoxNavDialog, AervoxConfirmDialog, AervoxDialog, AervoxSettingsHeading, AervoxButton, AervoxSegmentedControl } from '../../../primitives';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 import {
   AlertTriangle,
@@ -33,7 +33,8 @@ import {
 import WorkbenchModePreview from '../WorkbenchModePreview.vue';
 import ExtensionSlot from '../../extension/ExtensionSlot.vue';
 import { useAervoxPlugins } from '@aervox/api-client';
-import { settingCategories, settingPages, type WorkbenchMode } from '../../../composables/useWorkbenchLayout';
+import { useWorkbenchSettings } from '../../../composables/useWorkbenchSettings';
+import type { WorkbenchMode } from '../../../composables/useWorkbenchLayout';
 import type { CardDefinition } from '../../../composables/useWorkbenchCards';
 import { useWorkbenchContext } from '../../../composables/workbench-context';
 import { useMobileBackNavigation } from '../../../material3';
@@ -50,7 +51,7 @@ const emit = defineEmits<{
   'open-intro-deck': [];
 }>();
 
-const { layout, timer, cards, conversation, proactive, pluginRuntime, surfaceNavigation } = useWorkbenchContext();
+const { layout, timer, cards, composer, conversation, proactive, pluginRuntime, surfaceNavigation } = useWorkbenchContext();
 const mobileBack = useMobileBackNavigation();
 
 const activeQuickCards = cards.activeQuickCards ?? cards.cardCatalog;
@@ -71,6 +72,7 @@ const {
   isWeb,
   isDark,
   compactMode,
+  dailyReminder,
   enterToSend,
   desktopCompanionEnabled,
   companionDisplayName,
@@ -85,28 +87,47 @@ const {
   saveSettings,
 } = layout;
 
-const activeSettingsGroup = computed(() => settingCategories.find(group =>
-  (group.categories as readonly string[]).includes(settingsCategory.value)) ?? settingCategories[1]);
+const { groups } = useWorkbenchSettings();
+const activeSettingsGroup = computed(() => groups.value.find(group =>
+  group.pages.some(page => page.value === settingsCategory.value)) ?? groups.value[0]!);
+const settingsPages = computed(() => activeSettingsGroup.value.pages);
+watch([settingsOpen, activeSettingsGroup], () => {
+  if (settingsOpen.value && !settingsPages.value.some(page => page.value === settingsCategory.value)) {
+    switchSettingsCategory(activeSettingsGroup.value.first);
+  }
+}, { immediate: true });
 const roomSettings = layout.windowAvailable;
 const separateSurfacePage = roomSettings && surfaceNavigation?.reloadsOnSelect;
 const otherSurfaces = computed(() => surfaceNavigation?.options.filter(item => item.value !== surfaceNavigation.currentId) ?? []);
-const settingsPages = computed(() => settingPages.filter(page =>
-  (activeSettingsGroup.value.categories as readonly string[]).includes(page.value)
-  && (page.value !== 'surfaces' || (separateSurfacePage && otherSurfaces.value.length > 0))));
 const pendingSurface = ref<(typeof otherSurfaces.value)[number]>();
+const blocked = computed(() => conversation.historyBlocked?.value || composer?.attachmentUploading?.value);
+const reloadWarning = computed(() => {
+  const unsaved = [
+    composer?.input?.value || composer?.pendingAttachments?.value.length ? '未发送的内容' : '',
+    layout.studio?.hasDrafts ? '稿纸' : '',
+    ['running', 'paused'].includes(timer.timerStatus?.value) ? '本轮计时' : '',
+  ].filter(Boolean);
+  return unsaved.length ? '重新载入会清除' + unsaved.join('、') + '。请先复制需要保留的内容。' : '将重新载入应用。';
+});
+function selectSurface(value: string) {
+  if (blocked.value || !surfaceNavigation) return;
+  if (surfaceNavigation.reloadsOnSelect) pendingSurface.value = otherSurfaces.value.find(item => item.value === value);
+  else surfaceNavigation.select(value);
+}
 function confirmSurfaceChange() {
   const target = pendingSurface.value;
   pendingSurface.value = undefined;
-  if (target) surfaceNavigation?.select(target.value);
+  if (target && !blocked.value) surfaceNavigation?.select(target.value);
 }
 const modeOptions = [
   ...(layout.windowAvailable ? [{ value: 'window', label: '窗边' }] : []),
-  ...(!layout.isMobile?.value ? [{ value: 'companion', label: '桌宠陪伴' }] : []),
-  { value: 'standard', label: '标准工作台' },
+  { value: 'standard', label: '标准' },
+  ...(!layout.isMobile?.value ? [{ value: 'companion', label: '桌宠' }] : []),
 ];
 const themeOptions = [{ value: 'light', label: '亮色', icon: Sun }, { value: 'dark', label: '暗色', icon: Moon }];
 function selectSettingsPage(value: string) {
-  switchSettingsCategory(value as typeof settingsCategory.value);
+  const group = groups.value.find(item => item.id === value);
+  switchSettingsCategory(group?.first ?? value as typeof settingsCategory.value);
 }
 async function replayFirstRun() {
   settingsOpen.value = false;
@@ -184,7 +205,9 @@ async function onPluginChange(): Promise<void> {
   <AervoxNavDialog
     v-model="settingsOpen"
     title="设置"
-    :items="settingCategories"
+    :items="groups"
+    :single-pane="roomSettings && layout.narrowSidebar?.value"
+    :open-detail="layout.settingsTargeted?.value"
     :active-key="activeSettingsGroup.id"
     :detail-key="roomSettings ? settingsCategory : undefined"
     nav-aria-label="设置分类"
@@ -212,7 +235,7 @@ async function onPluginChange(): Promise<void> {
         <ExtensionSlot v-if="settingsCategory === 'model'" name="settings:panel:model" wrapper-class="settings-section" />
       </KeepAlive>
       <div v-if="settingsCategory === 'tools'" class="settings-section">
-        <AervoxSettingsHeading title="工具布局" :description="isEditingQuickTools ? '选择和排列常用工具' : '打开常用工具，或自定义排列'">
+        <AervoxSettingsHeading title="固定工具">
             <AervoxButton variant="secondary"
               v-if="isEditingQuickTools"
               type="button"
@@ -491,16 +514,16 @@ async function onPluginChange(): Promise<void> {
         <div v-else-if="settingsCategory === 'appearance'" class="settings-section appearance-settings">
           <AervoxSettingsHeading v-if="!roomSettings" title="外观" description="让工作台更符合你的节奏与喜好" />
           <div v-if="modeOptions.length > 1 && layout.windowAvailable" class="settings-row settings-choice-row settings-mode-row">
-            <span><strong>交互模式</strong><small>切换模式会保留当前对话</small></span>
+            <span><strong>工作台布局</strong></span>
             <AervoxSegmentedControl class="settings-modes" :model-value="workbenchMode" :options="modeOptions"
-              label="交互模式" @update:model-value="switchWorkbenchMode($event as WorkbenchMode)">
+              label="工作台布局" @update:model-value="switchWorkbenchMode($event as WorkbenchMode)">
               <template v-if="roomSettings" #preview="{ option }">
                 <WorkbenchModePreview :mode="option.value" />
                 <CircleCheck v-if="option.value === workbenchMode" class="mode-check" :size="17" aria-hidden="true" />
               </template>
             </AervoxSegmentedControl>
           </div>
-          <div class="settings-row settings-choice-row settings-theme-row"><span><strong>主题</strong><small>选择工作台的明暗模式</small></span><AervoxSegmentedControl :model-value="isDark ? 'dark' : 'light'" :options="themeOptions" label="主题" @update:model-value="setTheme($event as 'light' | 'dark', timerMinutes)" /></div>
+          <div class="settings-row settings-choice-row settings-theme-row"><span><strong>主题</strong></span><AervoxSegmentedControl :model-value="isDark ? 'dark' : 'light'" :options="themeOptions" label="主题" @update:model-value="setTheme($event as 'light' | 'dark', timerMinutes)" /></div>
           <label class="settings-row settings-choice-row"><span><strong>紧凑布局</strong><small>减少面板间距，让同一屏容纳更多内容</small></span><AervoxSwitch v-model="compactMode"  @change="saveSettings(timerMinutes)"  /></label>
           <label v-if="!isWeb && showCompanion" class="settings-row settings-choice-row"><span><strong>工作台桌宠</strong><small>控制桌面端主窗口中的桌宠区域</small></span><AervoxSwitch v-model="desktopCompanionEnabled"  @change="saveSettings(timerMinutes)"  /></label>
           <div class="settings-row settings-choice-row">
@@ -508,8 +531,8 @@ async function onPluginChange(): Promise<void> {
             <AervoxButton variant="secondary" type="button" class="settings-replay-action" @click="replayFirstRun"><PlayCircle :size="15" />打开引导</AervoxButton>
           </div>
           <div v-if="surfaceNavigation && !separateSurfacePage" class="settings-row settings-choice-row settings-surface-row">
-            <span><strong>工作台界面</strong><small v-if="surfaceNavigation.reloadsOnSelect">切换会重新载入，请先复制未保存的内容</small></span>
-            <AervoxSegmentedControl :model-value="surfaceNavigation.currentId" :options="surfaceNavigation.options" label="工作台界面" @update:model-value="surfaceNavigation.select" />
+            <span><strong>运行界面</strong><small v-if="surfaceNavigation.reloadsOnSelect">切换会重新载入，请先复制未保存的内容</small></span>
+            <AervoxSegmentedControl :model-value="surfaceNavigation.currentId" :options="surfaceNavigation.options" label="运行界面" :disabled="blocked" @update:model-value="selectSurface" />
           </div>
           <div v-if="!isWeb" class="settings-row settings-choice-row">
             <span><strong>产品介绍</strong><small>约 8 分钟，随时可以关闭</small></span>
@@ -517,13 +540,13 @@ async function onPluginChange(): Promise<void> {
           </div>
         </div>
         <div v-else-if="settingsCategory === 'surfaces'" class="settings-section">
-          <AervoxSettingsHeading title="更多界面" description="当前使用完整工作台。切换整套界面会重新载入应用。" />
-          <div role="group" aria-label="工作台界面" class="settings-alternatives">
-            <button v-for="option in otherSurfaces" :key="option.value" type="button" @click="pendingSurface = option">
+          <AervoxSettingsHeading title="运行界面" description="切换后会重新载入应用" />
+          <p v-if="blocked" role="status">请先处理当前对话的请求。</p>
+          <div role="group" aria-label="运行界面" class="settings-alternatives">
+            <button v-for="option in otherSurfaces" :key="option.value" type="button" :disabled="blocked" @click="selectSurface(option.value)">
               {{ option.label }}<ArrowUpRight :size="18" aria-hidden="true" />
             </button>
           </div>
-          <p class="settings-autosave-note">只想换布局？在「外观」里切换可以保留当前草稿。</p>
         </div>
         <div v-else-if="settingsCategory === 'conversation'" class="settings-section">
           <AervoxSettingsHeading title="名字与称呼" description="用于当前设备上的对话和陪伴" />
@@ -538,8 +561,10 @@ async function onPluginChange(): Promise<void> {
         <ExtensionSlot v-else-if="settingsCategory === 'local-models'" name="settings:panel:local-models" wrapper-class="settings-section" />
         <ExtensionSlot v-else-if="settingsCategory === 'persona'" name="settings:panel:persona" wrapper-class="settings-section" />
         <div v-else-if="settingsCategory === 'notifications'" class="settings-section">
-          <AervoxSettingsHeading title="提醒" description="控制学习过程中的轻量通知与节奏提醒" />
-          <div class="settings-note"><Check :size="16" />设置会自动保存在当前设备</div>
+          <label class="settings-row settings-choice-row">
+            <span><strong>今日待处理提示点</strong><small>有待确认的请求或到期复习时显示</small></span>
+            <AervoxSwitch v-model="dailyReminder" aria-label="今日待处理提示点" @change="saveSettings(timerMinutes)" />
+          </label>
         </div>
         <div v-else-if="settingsCategory === 'voice'" class="settings-section">
           <AervoxSettingsHeading title="语音" description="多预设保存与切换本地或在线语音模型" />
@@ -547,18 +572,15 @@ async function onPluginChange(): Promise<void> {
         </div>
         <ExtensionSlot v-else-if="settingsCategory === 'plugins'" name="settings:panel:plugins" wrapper-class="settings-section" :context="{ onChange: onPluginChange }" />
         <ExtensionSlot v-else-if="settingsCategory === 'bots'" name="settings:panel:bots" wrapper-class="settings-section" />
-        <p v-if="settingsCategory === 'appearance' || settingsCategory === 'conversation' || settingsCategory === 'tools'" class="settings-autosave-note">
-          <Check :size="14" />更改会自动保存在当前设备
-        </p>
     </template>
   </AervoxNavDialog>
 
   <AervoxConfirmDialog
-    v-if="separateSurfacePage"
+    v-if="surfaceNavigation?.reloadsOnSelect"
     :model-value="!!pendingSurface"
     :title="'切换到' + (pendingSurface?.label ?? '') + '？'"
     :icon="ArrowUpRight"
-    message="应用会重新载入，请先复制未保存的草稿和共写内容。"
+    :message="reloadWarning"
     confirm-text="切换并重新载入"
     cancel-text="留在这里"
     @update:model-value="pendingSurface = undefined"

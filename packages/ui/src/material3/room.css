@@ -112,18 +112,19 @@ html:root[data-design-system="material3"] .proactive-companion[data-platform="mo
     border-radius: 20px;
     font: 500 14px/1.4 var(--md-ref-typeface-plain);
   }
-  & .pc-deck-dot::before {
-    display: grid;
-    place-items: center;
-    width: min(92%, 90px);
-    height: 36px;
-    background: transparent;
+  & .pc-deck-dot span {
+    display: grid; place-items: center; width: min(92%, 90px); height: 36px; border-radius: 20px;
   }
-  & .pc-deck-dot[aria-label="切换到对话"]::before { content: "对话"; }
-  & .pc-deck-dot[aria-label="切换到会话"]::before { content: "会话"; }
-  & .pc-deck-dot[aria-label="切换到工具"]::before { content: "工具"; }
-  & .pc-deck-dot[aria-label="切换到日记"]::before { content: "日记"; }
-  & .pc-deck-dot.is-active::before { background: var(--accent-soft); color: var(--win-gold); font-weight: 600; }
+  & .pc-deck-dot.is-active span { background: var(--accent-soft); color: var(--win-gold); font-weight: 600; }
+  & .pc-deck-box--tools > .pc-home-entry { color: var(--text-primary); background: var(--md-sys-color-surface-container); border: none; }
+  & .pc-deck-box--tools > .pc-home-entry small { color: var(--text-secondary); }
+  /* Older surfaces use empty tab buttons. */
+  & .pc-deck-dot:empty::before { display: grid; place-items: center; width: min(92%,90px); height: 36px; background: none; }
+  & .pc-deck-dot:empty[aria-label="切换到对话"]::before { content: "对话"; }
+  & .pc-deck-dot:empty[aria-label="切换到会话"]::before { content: "会话"; }
+  & .pc-deck-dot:empty[aria-label="切换到工具"]::before { content: "工具"; }
+  & .pc-deck-dot:empty[aria-label="切换到日记"]::before { content: "日记"; }
+  & .pc-deck-dot.is-active:empty::before { background: var(--accent-soft); color: var(--win-gold); font-weight: 600; }
   & .pc-whisper { padding-top: 17px; }
   & .pc-whisper-input { border-radius: 30px; }
   & .pc-whisper-input textarea { padding-block: 4px; }

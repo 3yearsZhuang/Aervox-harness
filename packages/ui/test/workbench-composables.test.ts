@@ -476,20 +476,17 @@ describe('Workbench Composables Logic', () => {
 
     try {
       const cards = useWorkbenchCards({
-        learning: useAervoxApi(),
+        learning: { ...useAervoxApi(), completeReview: vi.fn().mockRejectedValue(new Error('timeout')) },
         timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
         registry: createUIRegistry(),
       });
-
-      // 测试环境无后端：传输层必然失败。失败必须同时满足「留痕」与「用户可见」，
-      // 否则勾选保持选中会让用户误以为复习已记录（排期静默偏移）。
       await cards.completeReview('rv_probe', true);
 
       expect(warn).toHaveBeenCalled();
-      expect(cards.reviewError.value).toBe('复习结果没有保存，请使用相同结果重试。');
+      expect(cards.reviewError.value).toBe('复习结果尚未确认。');
       expect(cards.reviewBusyId.value).toBeNull();
     } finally {
     }
@@ -519,10 +516,11 @@ describe('Workbench Composables Logic', () => {
         registry,
       });
 
-      // 1. Initially uncustomized
       expect(cards.customQuickToolIds.value).toBeNull();
-      expect(cards.activeQuickCards.value.map((c) => c.id)).toEqual(['todo', 'timer', 'history', 'diary']);
-      expect(cards.availableQuickCards.value).toEqual([]);
+      expect(cards.activeQuickCards.value.map(c => c.id)).toEqual(['todo', 'timer']);
+      expect(cards.availableQuickCards.value.map(c => c.id)).toEqual(['history', 'diary']);
+      cards.addQuickTool('history');
+      cards.addQuickTool('diary');
 
       // 2. Remove 'timer'
       cards.removeQuickTool('timer');
@@ -546,7 +544,7 @@ describe('Workbench Composables Logic', () => {
       // 6. Reset to default
       cards.resetQuickTools();
       expect(cards.customQuickToolIds.value).toBeNull();
-      expect(cards.activeQuickCards.value.map((c) => c.id)).toEqual(['todo', 'timer', 'history', 'diary']);
+      expect(cards.activeQuickCards.value.map(c => c.id)).toEqual(['todo', 'timer']);
       expect(storage['aervox-quick-tools']).toBeUndefined();
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { value: origStorage, configurable: true });

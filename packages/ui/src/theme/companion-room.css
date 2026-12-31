@@ -354,3 +354,15 @@
 @media (max-width: 359px) {
   .aervox-workbench.mode-companion .message-panel-footer .aervox-btn { padding-inline: 6px; }
 }
+
+@media (max-width: 880px) {
+  /* Once the shared focus timer is active, keep the compact header focused on
+     the timer controls and leave the four destinations inside the menu. */
+  .mode-companion:has(.focus-control) .destinations-top { display: none; }
+  .mode-companion .floating-top-actions :is(.floating-settings, .floating-search) { display: none; }
+  .mode-companion .companion-tools span { position: absolute; clip-path: inset(50%); }
+}
+@media (max-width: 760px) {
+  .mode-companion .floating-top-actions .floating-history { display: none; }
+  .mode-companion .floating-top-actions :is(.aervox-btn,.companion-tools) { width: 44px; height: 44px; }
+}

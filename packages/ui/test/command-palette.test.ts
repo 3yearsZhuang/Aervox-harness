@@ -25,6 +25,7 @@ describe('CommandPalette.vue (CR-048 / W3)', () => {
         isDark: ref(true),
         toggleTheme: vi.fn(),
         openSettings: vi.fn(),
+        openRecords: vi.fn(),
       },
       sessions: {
         sessions: mockSessions,
@@ -79,7 +80,9 @@ describe('CommandPalette.vue (CR-048 / W3)', () => {
     await flushPromises();
 
     expect(selectProject).toHaveBeenCalledWith('proj_algo');
-    expect(fetchSessions).toHaveBeenCalledWith({ projectId: 'proj_algo' });
+    expect(fetchSessions).toHaveBeenCalledWith({ projectId: 'proj_algo', pageSize: 100, preserveSelection: true, includeActive: true });
+    expect(mockContext.layout.openRecords).toHaveBeenCalledOnce();
+    expect(switchSession).not.toHaveBeenCalled();
     expect(wrapper.emitted('update:open')?.[0]).toEqual([false]);
     wrapper.unmount();
   });

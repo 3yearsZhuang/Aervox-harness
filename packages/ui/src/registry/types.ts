@@ -108,6 +108,9 @@ export interface MessageTransformerRegistration {
 
 export interface WorkbenchCardContribution {
   id: string;
+  /** Optional local search vocabulary. The provider owns its labels and aliases. */
+  keywords?: readonly string[];
+  group?: string;
   label: string;
   description: string;
   icon: Component;

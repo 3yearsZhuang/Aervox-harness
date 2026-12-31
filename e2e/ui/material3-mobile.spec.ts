@@ -1,3 +1,4 @@
+import { companionTabs } from './companion-navigation';
 import { test, expect, openWorkbench } from './fixtures';
 
 test.use({ platform: 'mobile' });
@@ -23,13 +24,16 @@ test('phone tabs share the composer glass, stay reachable above the keyboard and
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect.poll(() => deck.evaluate(el => Math.round(el.scrollLeft / el.clientWidth))).toBeGreaterThan(0);
   await expect(tab('对话')).toHaveAttribute('aria-selected', 'false');
-  for (const name of ['会话', '工具', '日记', '对话']) {
+  const { current } = await companionTabs(page);
+  const order = current ? ['对话', '今日', '记录', '日记'] : ['对话', '会话', '工具', '日记'];
+  for (const name of [...order.slice(1), '对话']) {
     const target = tab(name);
     await expect(target).toBeInViewport({ ratio: 1 });
-    expect(await target.evaluate(el => getComputedStyle(el, '::before').content)).toContain(name);
+    if (current) await expect(target).toHaveText(name);
+    else expect(await target.evaluate(el => getComputedStyle(el, '::before').content)).toContain(name);
     expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await target.click();
-    const index = ['对话', '会话', '工具', '日记'].indexOf(name);
+    const index = order.indexOf(name);
     await expect.poll(() => deck.evaluate((el, i) => {
       const card = el.children[i]!;
       return Math.abs(card.getBoundingClientRect().left - el.getBoundingClientRect().left);
@@ -62,10 +66,12 @@ test('keeps the tablet character in the left third and the same glass deck and d
   await page.goto(servers.webUrl);
   const input = page.locator('.pc-whisper-input textarea');
   await input.fill('窗口变化后仍保留的草稿');
-  await page.getByRole('tab', { name: '切换到工具', exact: true }).click();
+  const { tabs, current } = await companionTabs(page);
+  const toolsTab = tabs.getByRole('tab', { name: current ? '切换到今日' : '切换到工具', exact: true });
+  await toolsTab.click();
   for (const viewport of [{ width: 1069, height: 620 }, { width: 668, height: 1040 }, { width: 731, height: 360 }]) {
     await page.setViewportSize(viewport);
-    await expect(page.getByRole('tab', { name: '切换到工具', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(toolsTab).toHaveAttribute('aria-selected', 'true');
     await expect(input).toHaveValue('窗口变化后仍保留的草稿');
     const stage = (await page.locator('.pc-stage').boundingBox())!;
     const deck = (await page.locator('.pc-deck-track').boundingBox())!;
@@ -74,7 +80,7 @@ test('keeps the tablet character in the left third and the same glass deck and d
     expect(deck.x).toBeGreaterThanOrEqual(stage.x + stage.width);
     expect(composer.x).toBeGreaterThanOrEqual(stage.x + stage.width);
     expect(deck.y + deck.height).toBeLessThanOrEqual(composer.y);
-    for (const button of await page.locator('.pc-deck-box--tools .pc-home-nav button').all()) {
+    for (const button of await page.locator('.pc-deck-box--tools .pc-home-entry').all()) {
       await button.scrollIntoViewIfNeeded();
       await expect(button).toBeInViewport({ ratio: 1 });
       expect(await button.evaluate(el => {
@@ -111,10 +117,12 @@ test('keeps rejected-message recovery inside the dialogue and the mobile compose
   }));
   await page.goto(servers.webUrl);
   await expect(page.locator('.pc-content > .pc-home-nav')).toHaveCount(0);
-  await page.getByRole('tab', { name: '切换到工具', exact: true }).click();
-  const homeActions = page.locator('.pc-deck-box--tools .pc-home-nav');
-  await expect(homeActions.getByRole('button')).toHaveCount(4);
-  for (const button of await homeActions.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
+  const { tabs, current } = await companionTabs(page);
+  const toolsTab = tabs.getByRole('tab', { name: current ? '切换到今日' : '切换到工具', exact: true });
+  await toolsTab.click();
+  const homeActions = page.locator('.pc-deck-box--tools .pc-home-entry');
+  await expect(homeActions).toHaveCount(current ? 1 : 4);
+  for (const button of await homeActions.all()) await expect(button).toBeInViewport({ ratio: 1 });
   await page.getByRole('tab', { name: '切换到对话', exact: true }).click();
   const draft = '保留这段未提交的多行草稿。\n连接恢复后再继续发送。\n第三行仍然属于原草稿。\n第四行也不能丢失。\n第五行需要在编辑框内滚动。\n最后一行保持完整。';
   const input = page.locator('.pc-whisper-input textarea');
@@ -261,7 +269,7 @@ test('keeps rejected-message recovery inside the dialogue and the mobile compose
     await page.evaluate(() => { localStorage.setItem('aervox-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect.poll(() => page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--md-sys-color-surface').trim())).not.toBe(lightSurface);
-    await expect.poll(() => page.locator('.pc-home-nav .pc-home-entry').nth(1).evaluate(el => {
+    await expect.poll(() => page.locator('.pc-today-learning, .pc-home-nav .pc-home-entry:nth-child(2)').first().evaluate(el => {
       // Compare against the computed token instead of merely "different from light".
       const expected = document.createElement('div');
       expected.style.backgroundColor = 'var(--md-sys-color-surface-container)';
@@ -294,7 +302,7 @@ test('follows the system theme until a user chooses an explicit theme', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: '打开设置' }).click();
   const settings = page.locator('md-dialog[data-aria-label="设置"]');
-  await settings.getByRole('button', { name: '通用', exact: false }).click();
+  await settings.getByRole('button', { name: '外观与布局', exact: false }).click();
   await settings.getByRole('button', { name: '外观', exact: true }).click();
   await expect(settings.getByRole('button', { name: '暗色', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
@@ -304,7 +312,7 @@ test('keeps a real Material switch controlled through existing settings handlers
   await openWorkbench(page, servers.webUrl);
   await page.getByRole('button', { name: '打开设置' }).click();
   const settings = page.locator('md-dialog[data-aria-label="设置"]');
-  await settings.getByRole('button', { name: '通用', exact: false }).click();
+  await settings.getByRole('button', { name: '外观与布局', exact: false }).click();
   await settings.getByRole('button', { name: '外观', exact: true }).click();
   for (const item of await settings.locator('.aervox-segmented button').all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const control = settings.locator('.settings-choice-row').filter({ hasText: '紧凑布局' }).locator('md-switch');

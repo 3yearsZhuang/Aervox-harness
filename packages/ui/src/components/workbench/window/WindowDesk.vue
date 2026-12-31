@@ -10,7 +10,10 @@ const props = defineProps<{ draft: WindowDraft; lines: StoryLine[] }>();
 const { layout, conversation, composer, timer } = useWorkbenchContext();
 const { studio, companionDisplayName } = layout;
 const editor = ref<HTMLTextAreaElement>();
-const selection = ref<[number, number]>();
+const selection = computed({
+  get: () => props.draft.selection,
+  set: value => { props.draft.selection = value; },
+});
 const showGuide = ref<HTMLButtonElement>();
 const hideGuide = ref<HTMLButtonElement>();
 const narrow = ref(false);
@@ -29,6 +32,7 @@ function onEscape(event: KeyboardEvent) {
 onMounted(() => {
   media = window.matchMedia?.('(max-width: 850px)');
   resize();
+  if (selection.value) editor.value?.setSelectionRange(...selection.value);
   media?.addEventListener('change', resize);
   document.addEventListener('keydown', onEscape);
 });
@@ -113,7 +117,7 @@ function startWriting() {
     <section class="window-paper" aria-label="我的稿纸" :inert="overlay">
       <div class="window-paper-head">
         <FilePenLine :size="16" />
-        <span>{{ writing ? '专注写作' : '随手记' }}</span>
+        <span>{{ writing ? '专注写作' : '随手写' }}</span>
         <span v-if="!writing" class="window-paper-note">仅本页保留</span>
         <button class="win-btn" type="button" :disabled="!draft.title && !draft.body" aria-label="复制稿件" title="复制稿件" @click="copyDraft"><Copy :size="16" /></button>
         <button v-if="!writing" class="win-btn" type="button" aria-label="收起稿件" @click="studio.home()"><X :size="17" /></button>
@@ -160,8 +164,8 @@ function startWriting() {
         </div>
       </template>
       <template v-else>
-        <h2>写下你的想法，<br />我们一起慢慢改。</h2>
-        <p>选中一段或写完整篇，再点「润色」放入输入框。只有你点发送，{{ companionDisplayName }}才会读到。</p>
+        <h2>想从哪一段开始？</h2>
+        <p>选中文字后可以润色选段。</p>
       </template>
     </aside>
   </div>

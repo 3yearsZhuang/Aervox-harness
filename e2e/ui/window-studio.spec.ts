@@ -16,7 +16,7 @@ function material(page: Page, selector: string) {
 }
 async function palette(page: Page) {
   await openMenu(page);
-  await page.getByRole('button', { name: /搜索会话/ }).click();
+  await page.locator('.window-menu .menu-search').click();
   await expect(page.getByLabel('搜索功能、项目或会话', { exact: true })).toBeInViewport();
 }
 
@@ -36,7 +36,7 @@ for (const width of [390, 1366]) {
     await expect(scene).toHaveAttribute('data-window-scene', 'home');
     const glass = await material(page, '.composer-dock');
     await expect(page.locator('.immersive-pet')).toHaveCount(0);
-    await expect(page.locator('.window-caption')).toContainText('陪你');
+    await expect(page.locator('.window-caption')).toContainText('小隅');
     await button(page, '调暗窗景').click();
     await expect(page.locator('.window-room')).toHaveClass(/room-dim/);
     const input = page.locator('#aervox-composer');
@@ -100,7 +100,7 @@ for (const width of [390, 1366]) {
     await button(page, '回到稿件').click();
     await expect(body).toHaveValue('手写稿');
     await button(page, '收起稿件').click();
-    await button(page, '接着聊聊').click();
+    await button(page, '接着聊').click();
     await expect(scene).toHaveAttribute('data-window-scene', 'chat');
     await button(page, '完整对话').click();
     expect(await material(page, '.window-chat')).toEqual(glass);
@@ -134,7 +134,7 @@ test('secondary surfaces follow the composer in both themes and honor reduced tr
   expect(glass.blur).toContain('blur(');
   await openMenu(page);
   expect(await material(page, '.window-menu')).toEqual(glass);
-  await button(page, '设置与外观').click();
+  await button(page, '设置').click();
   const settings = page.getByRole('dialog', { name: '设置' });
   await expect(settings).toBeVisible();
   const catDisplay = () => page.locator('.composer-dock').evaluate(el => getComputedStyle(el, '::before').display);
@@ -169,13 +169,22 @@ test('search, import, projects and switching sessions preserve only each session
   await input.fill('草稿甲');
   await palette(page);
   await page.locator('.palette-results button').filter({ hasText: '窗边乙' }).click();
+  const preview = page.getByRole('region', { name: '只读预览' });
+  await expect(preview).toContainText('窗边乙');
+  await expect(input).toHaveValue('草稿甲');
+  await expect(page.getByLabel('稿件正文')).toHaveValue('稿纸甲');
+  await preview.getByRole('button', { name: '接着聊' }).click();
   await expect(input).toHaveValue('');
+  await button(page, '回到窗边').click();
   await button(page, '随手写').click();
   await expect(page.getByLabel('稿件正文')).toHaveValue('');
   await palette(page);
   await page.getByLabel('搜索功能、项目或会话', { exact: true }).fill('窗边甲');
   await page.keyboard.press('Enter');
+  await expect(preview).toContainText('窗边甲');
+  await preview.getByRole('button', { name: '接着聊' }).click();
   await expect(input).toHaveValue('草稿甲');
+  await button(page, '回到窗边').click();
   await button(page, '接着写').click();
   await expect(page.getByLabel('稿件正文')).toHaveValue('稿纸甲');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/稿纸甲|草稿甲/);
@@ -227,12 +236,13 @@ test('creates and edits a project, then imports a real session without generatin
 test('window mode can be replaced with the standard workbench and restored after reload', async ({ page, servers }) => {
   await page.goto(servers.webUrl);
   await openMenu(page);
-  await button(page, '标准工作台').click();
+  await button(page, '标准').click();
   await expect(page.locator('.workbench-standard-sidebar')).toBeVisible();
-  await button(page, '回到窗边').click();
+  await button(page, '切换工作台布局').click();
+  await page.getByRole('menuitem', { name: '窗边', exact: true }).click();
   await expect(page.locator('.window-studio')).toBeVisible();
   await openMenu(page);
-  await button(page, '标准工作台').click();
+  await button(page, '标准').click();
   await page.reload();
   await expect(page.locator('.mode-standard.aervox-workbench')).toBeVisible();
   const glass = await material(page, '.composer-dock');
@@ -241,9 +251,9 @@ test('window mode can be replaced with the standard workbench and restored after
   await button(page, '回看历史记录').click();
   expect(await material(page, '.aervox-drawer-panel')).toEqual(glass);
   await page.keyboard.press('Escape');
-  await button(page, '系统设置').click();
-  const modes = page.getByRole('group', { name: '交互模式' });
-  await expect(modes.getByRole('button', { name: '标准工作台' })).toHaveAttribute('aria-pressed', 'true');
+  await button(page, '打开设置').click();
+  const modes = page.getByRole('group', { name: '工作台布局' });
+  await expect(modes.getByRole('button', { name: '标准' })).toHaveAttribute('aria-pressed', 'true');
   await expect(modes.locator('.mode-preview')).toHaveCount(3);
   for (const theme of ['暗色', '亮色']) {
     await button(page, theme).click();
@@ -257,9 +267,9 @@ test('window mode can be replaced with the standard workbench and restored after
   expect(await material(page, '.settings-dialog')).toEqual(solid);
   expect(await material(page, '.workbench-standard-sidebar')).toEqual(solid);
   await client.send('Emulation.setEmulatedMedia', { features: [] });
-  await button(page, '通用').click();
+  await button(page, '外观与布局').click();
   await page.getByText('外观', { exact: true }).first().click();
-  await page.getByText('窗边', { exact: true }).click();
+  await page.getByRole('group', { name: '工作台布局' }).getByRole('button', { name: '窗边', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.window-studio')).toBeVisible();
   await page.reload();
@@ -307,7 +317,7 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   await input.fill(draft);
   const glass = await material(page, '.composer-dock');
   await openMenu(page);
-  await button(page, '桌宠陪伴').click();
+  await button(page, '桌宠').click();
   await expect(page.locator('.mode-companion')).toBeVisible();
   await expect(page.locator('.aervox-live2d-pet[data-status="ready"]')).toBeVisible({ timeout: 20_000 });
   expect(await material(page, '.composer-dock')).toEqual(glass);
@@ -321,22 +331,18 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   await button(page, '展开发消息输入框').click();
   await expect(input).toHaveValue(draft);
   const shortcuts = page.locator('.message-panel-footer');
-  await shortcuts.getByRole('button', { name: '今日', exact: true }).click();
+  await button(page, '今日').click();
   const today = page.getByRole('dialog', { name: '今日', exact: true });
   await expect(today).toBeVisible();
-  expect(await material(page, '.companion-today')).toEqual(glass);
-  await today.getByRole('button', { name: '今日复习' }).click();
-  const review = page.getByRole('dialog', { name: '学习能力' });
-  await expect(review).toContainText('当前没有到期复习');
-  await expect(review).not.toContainText('部分学习记录暂时不可用');
-  await page.keyboard.press('Escape');
-  await expect(review).toBeHidden();
-  await today.getByRole('button', { name: '待办清单' }).click();
+  expect(await material(page, '.workbench-today')).toEqual(glass);
+  await expect(today).toContainText('今天没有待处理的事');
+  await today.getByRole('button', { name: '全部工具' }).click();
   await expect(today).toBeHidden();
-  const tools = page.getByRole('dialog', { name: '工具管理' });
-  await expect(tools).toBeVisible();
+  await button(page, '待办清单').click();
+  const todo = page.getByRole('dialog', { name: '待办清单', exact: true });
+  await expect(todo).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(tools).toBeHidden();
+  await expect(todo).toBeHidden();
   const requests: string[] = [];
   await page.route('**/v1/diaries**', async route => {
     const request = route.request();
@@ -349,8 +355,8 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   await page.setViewportSize({ width: 320, height: 568 });
   await shortcuts.getByRole('button', { name: '日记', exact: true }).click();
   await expect(button(page, '写今日日记')).toBeVisible();
-  const toolNav = tools.getByRole('navigation');
-  for (const tab of await toolNav.getByRole('button').all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  const tools = page.getByRole('dialog', { name: '日记', exact: true });
+  await expect(tools.getByRole('navigation')).toHaveCount(0);
   await tools.getByRole('button', { name: /秋天/ }).click();
   await expect(tools).toContainText('红叶飘下来。');
   await expect(button(page, '重写今天的日记')).toHaveCount(0);
@@ -360,12 +366,12 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   expect(requests.every(method => method === 'GET')).toBe(true);
   await page.keyboard.press('Escape');
   await expect(tools).toBeHidden();
-  await shortcuts.getByRole('button', { name: '会话', exact: true }).click();
-  await expect(page.getByLabel('搜索功能、项目或会话', { exact: true })).toBeInViewport();
+  await shortcuts.getByRole('button', { name: '记录', exact: true }).click();
+  await expect(page.getByLabel('搜索记录', { exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.workbench-palette')).toBeHidden();
+  await expect(page.locator('.workbench-records')).toBeHidden();
   await openMenu(page);
-  await button(page, '回到窗边').click();
+  await button(page, '窗边').click();
   await expect(page.locator('.window-studio')).toBeVisible();
   await expect(input).toHaveValue(draft);
 });
@@ -375,13 +381,14 @@ test('secondary surface choice warns before reload and opens the shared evening 
   const input = page.locator('#aervox-composer');
   await input.fill('草稿仍在');
   await openMenu(page);
-  await button(page, '设置与外观').click();
+  await button(page, '设置').click();
   const settings = page.locator('.room-settings');
   await expect(settings.locator('.aervox-nav-sidebar')).toHaveCSS('border-right-width', '0px');
   await expect(settings.locator('.el-dialog__header')).toHaveCSS('border-bottom-width', '0px');
   await expect(settings.locator('.settings-page-switcher')).toHaveCSS('border-bottom-width', '0px');
-  await button(page, '更多界面').click();
+  await button(page, '运行界面').click();
   await button(page, '思隅·主动陪伴').click();
+  await expect(page.getByText(/重新载入会清除未发送的内容/)).toBeVisible();
   await button(page, '留在这里').click();
   await expect(input).toHaveValue('草稿仍在');
   await button(page, '思隅·主动陪伴').click();
@@ -471,7 +478,7 @@ for (const mode of ['co-writing', 'companion']) {
       await page.goto(servers.webUrl);
       if (mode === 'companion') {
         await openMenu(page);
-        await button(page, '桌宠陪伴').click();
+        await button(page, '桌宠').click();
         await page.locator('.side-cards').evaluate(el => { el.scrollTop = el.scrollHeight; });
         await button(page, '工具卡片').click();
         await button(page, '收起对话区域').click();
@@ -535,12 +542,14 @@ test.describe('phone browser', () => {
   test('recall keeps the lamp and navigation reachable with a running timer', async ({ page, servers }) => {
     await page.setViewportSize({ width: 376, height: 505 });
     await page.goto(servers.webUrl);
-    await button(page, '回看').tap();
+    await openMenu(page);
+    await button(page, '全部工具').tap();
+    await button(page, '对话回看').tap();
     async function checkNavigation() {
       const nav = await page.locator('.window-nav').boundingBox();
       const header = await page.locator('.window-header').boundingBox();
       expect(nav!.x + nav!.width).toBeLessThanOrEqual(header!.x);
-      await expect(button(page, '随手记')).toBeInViewport({ ratio: 1 });
+      await expect(button(page, '随手写')).toBeInViewport({ ratio: 1 });
       await expect(button(page, '回到窗边')).toBeInViewport({ ratio: 1 });
     }
     await checkNavigation();
@@ -568,10 +577,10 @@ test.describe('phone browser', () => {
       return image.src;
     });
     await openMenu(page);
-    await button(page, '设置与外观').tap();
+    await button(page, '设置').tap();
     const nav = page.getByRole('navigation', { name: '设置分类' });
     const categories = nav.getByRole('button');
-    await expect(categories).toHaveCount(6);
+    await expect(categories).toHaveCount(5);
     for (const item of await categories.all()) await expect(item).toBeInViewport({ ratio: 1 });
     expect(await nav.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     await button(page, '模型服务').tap();
@@ -579,15 +588,17 @@ test.describe('phone browser', () => {
     await save.scrollIntoViewIfNeeded();
     const model = page.locator('.settings-dialog input').filter({ visible: true }).last();
     expect((await save.boundingBox())!.y).toBeGreaterThan((await model.boundingBox())!.y);
+    await button(page, '返回设置分类').tap();
     await button(page, '对话与陪伴').tap();
     await expect(page.locator('.room-settings .aervox-nav-detail')).toHaveJSProperty('scrollTop', 0);
-    await button(page, '通用').tap();
-    const modes = page.getByRole('group', { name: '交互模式' });
+    await button(page, '返回设置分类').tap();
+    await button(page, '外观与布局').tap();
+    const modes = page.getByRole('group', { name: '工作台布局' });
     await expect(modes.locator('.mode-preview')).toHaveCount(2);
     for (const preview of await modes.locator('.mode-preview').all()) {
       expect(await preview.evaluate(el => getComputedStyle(el).backgroundImage)).toContain(roomImage);
     }
-    await modes.getByRole('button', { name: '标准工作台' }).tap();
+    await modes.getByRole('button', { name: '标准' }).tap();
     await button(page, '关闭').tap();
     await button(page, '展开侧边栏').tap();
     expect(await material(page, '.workbench-standard-sidebar')).toEqual(glass);
@@ -596,6 +607,7 @@ test.describe('phone browser', () => {
     const input = page.locator('#aervox-composer');
     await input.fill('保留这条消息');
     await button(page, '打开设置').tap();
+    await button(page, '外观与布局').tap();
     await button(page, '打开引导').tap();
     const flow = page.locator('.window-onboarding');
     await expect(flow).toBeVisible();
@@ -624,17 +636,22 @@ test.describe('phone browser', () => {
       return box.y + box.height;
     }).toBeLessThanOrEqual(400);
   });
-  test('groups extensions under a labelled disclosure and restores menu focus', async ({ page, servers }) => {
+  test('keeps extensions in the tool directory and restores menu focus', async ({ page, servers }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(servers.webUrl);
     await openMenu(page);
-    const extensions = page.locator('.window-extensions');
-    await extensions.locator('summary').tap();
-    await expect(extensions).toHaveAttribute('open', '');
-    await expect(extensions.locator('.aervox-extension-slot .menu-item > span').first()).toBeVisible();
-    await expect(page.locator('.window-menu')).toBeInViewport({ ratio: 1 });
-    await extensions.locator('summary').press('Escape');
+    const menu = page.locator('.window-menu');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(menu.locator('[data-slot-name]')).toHaveCount(0);
+    await menu.getByRole('button', { name: '全部工具' }).press('Escape');
     await expect(button(page, '展开菜单')).toBeFocused();
+    await openMenu(page);
+    await button(page, '全部工具').tap();
+    await button(page, '扩展与小组件').tap();
+    const extensions = page.getByRole('dialog', { name: '扩展与小组件' });
+    await expect(extensions.locator('[data-slot-name="nav:menu-items"] .menu-item').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(extensions).toBeHidden();
   });
   test('tracks the keyboard viewport and restores focus when dismissing suggestions', async ({ page, servers }) => {
     await page.setViewportSize({ width: 390, height: 844 });

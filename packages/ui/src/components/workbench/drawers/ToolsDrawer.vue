@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { AervoxButton, AervoxCard, AervoxNavDialog } from '../../../primitives';
+import { AervoxButton, AervoxCard, AervoxDialog } from '../../../primitives';
 import {
   Check,
-  History,
+  BookOpen,
   NotebookPen,
   Pause,
   Play,
   Plus,
-  RotateCcw,
   TimerReset,
-  LayoutGrid,
 } from 'lucide-vue-next';
 import { useWorkbenchContext } from '../../../composables/workbench-context';
 import { todayLocalDate } from '../../../composables/useWorkbenchCards';
@@ -22,8 +20,6 @@ const {
   toolsOpen,
   activeToolView,
   toolsNavItems,
-  switchToolView,
-  historyOpen,
 } = layout;
 
 const {
@@ -70,31 +66,14 @@ const {
   diaryDisplayContent,
   generateDiaryNow,
   selectDiaryDate,
-  completeReview,
-  reviewBusyId,
-  reviewError,
 } = cards;
 
-function openHistoryView() {
-  toolsOpen.value = false;
-  historyOpen.value = true;
-}
 </script>
 
 <template>
-  <AervoxNavDialog
-    v-model="toolsOpen"
-    title="工具管理"
-    :icon="LayoutGrid"
-    :items="toolsNavItems"
-    :active-key="activeToolView"
-    :detail-key="activeToolView"
-    :content-centered="activeToolView === 'timer'"
-    nav-aria-label="工具导航"
-    custom-class="tools-dialog"
-    @update:active-key="switchToolView($event as any)"
-  >
-    <template #content>
+  <AervoxDialog v-model="toolsOpen" :title="toolsNavItems.find(item => item.id === activeToolView)?.label"
+    :icon="toolsNavItems.find(item => item.id === activeToolView)?.icon"
+    custom-class="workbench-tool" size="md">
       <template v-if="activeToolView === 'todo'">
 
           <form class="todo-form" @submit.prevent="addTodo">
@@ -137,23 +116,10 @@ function openHistoryView() {
                   </AervoxButton>
                 </div>
               </li>
-              <li v-for="item in cards.dueReviews.value" :key="item.id">
-                <label class="todo-item">
-                  <input class="aervox-checkbox"
-                    type="checkbox"
-                    :disabled="reviewBusyId === item.id"
-                    @change="completeReview(item.id, true)"
-                  />
-                  <span>复习：知识点 #{{ item.knowledgeId }} · 间隔 {{ item.intervalDays }} 天</span>
-                </label>
-                <div class="goal-actions">
-                  <AervoxButton variant="secondary" type="button" :disabled="reviewBusyId === item.id" @click="completeReview(item.id, false)">
-                    <RotateCcw :size="14" />忘了
-                  </AervoxButton>
-                </div>
+              <li v-if="syncReviewCount">
+                <AervoxButton variant="secondary" :icon="BookOpen" @click="layout.openTaskCenter()">到期复习 · {{ syncReviewCount }}</AervoxButton>
               </li>
             </ul>
-            <p v-if="reviewError" class="drawer-empty" role="alert">{{ reviewError }}</p>
           </div>
         </template>
 
@@ -237,17 +203,7 @@ function openHistoryView() {
           </div>
         </template>
 
-        <template v-else-if="activeToolView === 'history'">
-          <div class="diary-actions">
-            <AervoxButton variant="primary" type="button" class="diary-generate-btn" @click="openHistoryView">
-              <History :size="16" />
-              <span>查看对话记录</span>
-            </AervoxButton>
-          </div>
-        </template>
-
         <template v-else-if="activeToolView === 'diary'">
-          <p class="drawer-intro">{{ layout.companionDisplayName.value }}可以把今天的聊天、笔记和一起做过的事写成日记。</p>
           <div class="diary-actions">
             <AervoxButton v-if="diaryDate !== todayLocalDate()" variant="secondary" type="button" @click="openDiary">返回今天</AervoxButton>
             <AervoxButton v-if="diaryError && !viewingDiary" variant="secondary" type="button" @click="selectDiaryDate(diaryDate)">重新读取</AervoxButton>
@@ -282,7 +238,6 @@ function openHistoryView() {
             </ul>
           </div>
         </template>
-      </template>
-    </AervoxNavDialog>
-  </template>
+  </AervoxDialog>
+</template>
 

@@ -18,7 +18,7 @@ test('cancels and confirms plugin reset above Material settings and persists the
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openWorkbench(page, servers.webUrl);
   await page.getByRole('button', { name: '打开设置', exact: true }).click();
-  await page.getByRole('button', { name: /扩展插件/ }).click();
+  await page.getByRole('button', { name: /扩展与连接/ }).click();
   const card = page.locator('.plugin-card').filter({ hasText: pluginId });
   await card.getByRole('button', { name: '管理', exact: true }).click();
   const editor = page.locator('md-dialog').filter({ has: page.locator(`.avx-material-dialog-headline[aria-label="${pluginId} 插件能力与设置"]`) });

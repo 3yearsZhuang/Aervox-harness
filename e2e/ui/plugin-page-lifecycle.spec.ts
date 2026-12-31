@@ -103,7 +103,7 @@ async function openPluginPage(page: Page, pluginId: string): Promise<FrameLocato
   const settings = page.getByRole("dialog", { name: "设置", exact: true });
   await expect(settings).toBeVisible();
   await settings.getByRole("navigation", { name: "设置分类" })
-    .getByRole("button", { name: /^扩展插件/ }).click();
+    .getByRole("button", { name: /^扩展与连接/ }).click();
   const card = settings.locator(".plugin-card").filter({ has: page.getByText(pluginId, { exact: true }) });
   await expect(card).toBeVisible();
   await card.getByTitle("打开插件页面", { exact: true }).click();

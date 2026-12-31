@@ -1,5 +1,6 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { visitCompanion } from './companion-navigation';
 import { test, expect, openWorkbench } from './fixtures';
 
 test.use({ platform: 'mobile', loopProvider: 'replay' });
@@ -36,8 +37,7 @@ test.beforeEach(async ({ request, servers }) => {
   await write(request, servers.apiUrl, snapshot);
 });
 async function openToday(page: Page) {
-  await page.getByRole('tab', { name: '切换到工具', exact: true }).click();
-  await page.getByRole('navigation', { name: '首页入口' }).getByRole('button', { name: /^今日/ }).click();
+  await visitCompanion(page, '今日');
   await expect(page.getByRole('dialog', { name: '今日', exact: true })).toBeVisible();
   return page.locator('md-dialog[data-aria-label="今日"]');
 }
@@ -131,12 +131,13 @@ test('mobile manages a durable campus plan and shares its budget across tasks', 
   await page.keyboard.press('Escape');
   await openWorkbench(page, servers.webUrl);
   await page.getByRole('button', { name: '展开侧边栏', exact: true }).click();
-  await page.getByRole('button', { name: '任务中心', exact: true }).click();
-  const taskCenter = page.locator('md-dialog[data-aria-label="任务中心"]');
+  await page.getByRole('button', { name: '全部工具', exact: true }).click();
+  await page.getByRole('button', { name: '扩展与小组件', exact: true }).click();
+  const taskCenter = page.locator('md-dialog[data-aria-label="扩展与小组件"]');
   await expect(taskCenter.locator('.campus-home-card')).toBeVisible();
   await taskCenter.locator('.campus-home-card').getByRole('button', { name: '查看与管理', exact: true }).click();
   await expect(dialog).toBeVisible();
-  await expect(page.getByRole('dialog', { name: '任务中心', exact: true })).not.toBeVisible();
+  await expect(page.getByRole('dialog', { name: '扩展与小组件', exact: true })).not.toBeVisible();
 });
 
 test('editing a route preserves whole seconds through native form validation', async ({ page, request, servers }) => {

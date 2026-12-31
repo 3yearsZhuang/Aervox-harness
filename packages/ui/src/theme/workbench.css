@@ -1563,17 +1563,15 @@
   text-align: center;
 }
 
-.tools-dialog .aervox-nav-detail.content-centered { justify-content: safe center; }
-.tools-dialog .timer-panel { min-width: 0; max-width: 100%; flex-shrink: 0; }
+.workbench-tool .timer-panel { min-width: 0; max-width: 100%; flex-shrink: 0; }
 @media (max-width: 540px), (max-height: 590px) {
-  .tools-dialog .aervox-nav-detail.content-centered { padding: 10px; }
-  .tools-dialog .timer-panel { gap: 10px; padding-top: 0; }
-  .tools-dialog .timer-panel .aervox-segmented { flex-wrap: nowrap; gap: 1px; }
-  .tools-dialog .timer-panel .aervox-segmented button { padding-inline: 5px; font-size: 12px; }
+  .workbench-tool .timer-panel { gap: 10px; padding-top: 0; }
+  .workbench-tool .timer-panel .aervox-segmented { flex-wrap: nowrap; gap: 1px; }
+  .workbench-tool .timer-panel .aervox-segmented button { padding-inline: 5px; font-size: 12px; }
 }
 @media (max-height: 390px) and (min-width: 510px) {
-  .tools-dialog .timer-panel { grid-template-columns: auto 1fr; align-items: center; }
-  .tools-dialog .timer-dial-wrapper { grid-row: span 2; }
+  .workbench-tool .timer-panel { grid-template-columns: auto 1fr; align-items: center; }
+  .workbench-tool .timer-dial-wrapper { grid-row: span 2; }
 }
 .timer-dial-wrapper {
   position: relative;
@@ -3390,6 +3388,8 @@
   padding: 16px 14px 12px;
 }
 
+.workbench-standard-sidebar .sidebar-header-actions { display: flex; align-items: center; gap: 3px; }
+
 .workbench-standard-sidebar .brand-badge {
   display: flex;
   align-items: center;
@@ -3661,11 +3661,11 @@
 
 /* 导航链接区域 */
 .workbench-standard-sidebar .sidebar-nav-section {
+  display: flex;
   padding: 8px 8px 4px;
-  border-top: 1px solid var(--border);
 }
 
-.workbench-standard-sidebar .sidebar-nav-item { width: 100%; justify-content: flex-start; margin-bottom: 2px; }
+.workbench-standard-sidebar .sidebar-nav-item { flex: 1; min-width: 0; justify-content: flex-start; margin-bottom: 2px; }
 
 
 
@@ -3681,7 +3681,6 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border-top: 1px solid var(--border);
 }
 
 

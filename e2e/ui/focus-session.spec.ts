@@ -10,10 +10,14 @@ test('the short window menu fits and opens the same focus scene as the title bar
   await openWorkbench(page, servers.webUrl);
   await button(page, '展开菜单').click();
   const menu = page.locator('.window-menu');
-  await expect(menu.getByText('学习规划', { exact: true })).toBeVisible();
-  await expect(menu.locator('.window-menu-section-label')).toHaveText(['常用', '学习与工具', '工作区']);
+  await expect(menu.locator('.workbench-destinations button')).toHaveText(['对话', '今日', '记录', '日记']);
+  await expect(menu.getByRole('group', { name: '工作台布局' })).toBeVisible();
   expect(await menu.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  await menu.getByRole('button', { name: '专注', exact: true }).click();
+  await menu.getByRole('button', { name: '全部工具', exact: true }).click();
+  const input = page.getByLabel('搜索功能、项目或会话');
+  await input.fill('番茄钟');
+  await expect(page.locator('.palette-row')).toHaveCount(1);
+  await input.press('Enter');
   const focus = page.locator('.window-focus');
   await expect(focus).toHaveAttribute('data-status', 'idle');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -50,9 +54,13 @@ test('one round follows the learning card, narrow companion, standard and window
     localStorage.setItem('aervox-settings', JSON.stringify({ timerMinutes: 15 }));
   });
   await openWorkbench(page, servers.webUrl);
-  const mode = page.getByRole('switch', { name: /专注模式/ });
+  await button(page, '展开菜单').click();
+  await button(page, '全部工具').click();
+  await button(page, '扩展与小组件').click();
+  const mode = page.getByRole('switch', { name: /引导式学习|专注模式/ });
   await expect(mode).toBeVisible();
-  if (await mode.getAttribute('aria-label') === '开启专注模式') await mode.click();
+  if ((await mode.getAttribute('aria-label'))?.startsWith('开启')) await mode.click();
+  await page.keyboard.press('Escape');
   const study = page.locator('.focus-study-card-actions');
   const panel = page.locator('.timer-panel');
   const control = page.locator('.focus-control');
@@ -81,7 +89,7 @@ test('one round follows the learning card, narrow companion, standard and window
   await expect(panel).toHaveAttribute('data-status', 'running');
   await page.keyboard.press('Escape');
   await button(page, '展开菜单').click();
-  await button(page, '标准工作台').click();
+  await button(page, '标准').click();
   await advance(70);
   await expect(page.locator('.standard-topbar .focus-control')).toContainText('14:10');
   await button(page, '查看专注计时').click();
@@ -91,8 +99,10 @@ test('one round follows the learning card, narrow companion, standard and window
   await panel.getByRole('button', { name: '继续专注' }).click();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1366, height: 768 });
-  await button(page, '桌宠陪伴模式').click();
-  await button(page, '回到窗边').click();
+  await button(page, '切换工作台布局').click();
+  await page.getByRole('menuitem', { name: '桌宠', exact: true }).click();
+  await button(page, '展开菜单').click();
+  await button(page, '窗边').click();
   await advance(920);
   await expect(control).toHaveAttribute('data-status', 'complete');
   await button(page, '查看专注计时').click();
@@ -105,9 +115,10 @@ test('one round follows the learning card, narrow companion, standard and window
 test('the dial supports keyboard selection, drag and a reset without dropping the selected duration', async ({ page, servers }) => {
   await page.addInitScript(() => { localStorage.setItem('aervox-workbench-mode', 'standard'); });
   await openWorkbench(page, servers.webUrl);
-  await button(page, '任务中心').click();
-  await page.locator('.task-card-grid').getByRole('button', { name: '开始专注' }).click();
+  await button(page, '专注').click();
   const panel = page.locator('.timer-panel');
+  await expect(panel).toHaveAttribute('data-status', 'idle');
+  await panel.getByRole('button', { name: '开始专注' }).click();
   await expect(panel).toHaveAttribute('data-status', 'running');
   await panel.getByRole('button', { name: '重置' }).click();
   const dial = panel.getByRole('slider', { name: '专注时长' });

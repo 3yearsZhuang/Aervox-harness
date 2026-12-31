@@ -5,6 +5,7 @@ type Scene = 'home' | 'chat' | 'thread' | 'recall' | 'desk' | 'writing' | 'focus
 export interface WindowDraft {
   title: string;
   body: string;
+  selection?: [number, number];
   undo?: { before: string; after: string; source: string | number; text: string };
 }
 
@@ -33,7 +34,7 @@ export function undoSuggestion(draft: WindowDraft) {
 export function useWindowStudio() {
   // This map belongs to one workbench lifetime. No saved transcript or writing
   // text is put in local storage, and switching views never submits a draft.
-  const drafts = new Map<string, WindowDraft>();
+  const drafts = reactive(new Map<string, WindowDraft>());
   function draftFor(sessionId: string) {
     let draft = drafts.get(sessionId);
     if (!draft) {
@@ -50,6 +51,9 @@ export function useWindowStudio() {
     returnFromRecall: 'home' as Scene,
     returnFromFocus: 'home' as Scene,
     draftFor,
+    get hasDrafts() {
+      return [...drafts.values()].some(draft => draft.title.trim() || draft.body.trim());
+    },
     home() {
       state.guideOpen = false;
       state.scene = 'home';

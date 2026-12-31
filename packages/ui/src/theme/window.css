@@ -186,50 +186,41 @@
   line-height: 1.5;
   letter-spacing: .06em;
 }
-.window-menu-section > .aervox-extension-slot { display: contents; }
-.window-menu-section :is(.menu-item, .window-menu-item):focus-visible { outline: 2px solid var(--win-gold); outline-offset: -2px; }
-.window-menu-section .window-menu-item svg { opacity: .88; }
-.window-extensions:not(:has(.aervox-extension-slot)) { display: none; }
-.window-extensions { min-width: 0; }
-.window-extensions[open] { grid-column: 1 / -1; }
-.window-extensions:not([open]) summary span { display: none; }
-.window-extensions[open] summary span { margin-left: -9px; }
-.window-extensions summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 14px;
-  list-style: none;
+:is(.mode-window, .mode-companion) .window-menu .window-menu-item.menu-search {
+  background: #0d1d313d;
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
 }
-.window-extensions summary.window-menu-item { width: 100%; }
-.window-extensions summary::-webkit-details-marker { display: none; }
-.window-extensions summary:hover { background: #fff2; }
-.window-extensions summary > svg:last-child { margin-left: auto; }
-.window-extensions[open] summary > svg:last-child { rotate: 180deg; }
-.window-extensions .aervox-extension-slot {
+.window-menu .window-menu-section-label { margin-top: 10px; padding-bottom: 6px; }
+.window-layout-choices {
   display: flex;
-  flex-wrap: wrap;
+  background: var(--bg-input);
+  border-radius: 16px;
+  padding: 4px;
+}
+:is(.mode-window, .mode-companion) .window-layout-choices button {
+  display: flex;
   align-items: center;
+  justify-content: center;
+  min-height: 40px;
   gap: 6px;
-  margin-top: 6px;
-}
-.window-extensions .aervox-extension-slot > label {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 9px 12px;
-  gap: 8px;
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   border: 0;
+  background: none;
   border-radius: 12px;
-  background: #ffffff0c;
-  color: var(--win-cream);
+  padding-inline: 4px;
+  font-size: 14px;
 }
-.window-extensions .aervox-extension-slot > label > :last-child { margin-left: auto; }
-:is(.mode-window, .mode-companion) .window-extensions .menu-item { display: flex; opacity: 1; color: inherit; padding: 10px 12px; }
-:is(.mode-window, .mode-companion) .window-extensions :is(.menu-item, label) > span { display: inline-flex; }
+.window-menu .window-layout-choices button:hover { background: var(--bg-hover); }
+.window-menu .window-layout-choices button[aria-pressed="true"] { background: #ffffff25; font-weight: 600; }
+.window-menu :is(button,.window-menu-item):focus-visible { outline: 2px solid var(--win-gold); outline-offset: -2px; }
+.window-header .win-today i { width: 5px; height: 5px; background: var(--win-gold); border-radius: 50%; }
+@media (max-width: 760px), (pointer: coarse) {
+  :is(.mode-window,.mode-companion) .window-menu :is(.window-menu-item, .window-layout-choices button) { min-height: 44px; }
+}
 @media (max-width: 620px), (pointer: coarse) {
   .window-menu { left: 0; }
   .window-menu kbd { display: none; }
@@ -308,7 +299,6 @@
 @media (max-width: 850px) {
   .aervox-workbench.mode-window { --win-hero: 7vw; --win-frame: 5vw; --win-top: 74px; --win-bottom: max(6vh, env(safe-area-inset-bottom)); }
   .mode-window .window-header .win-btn { padding-inline: 10px; }
-  .mode-window .window-header .win-settings { display: none; }
   .mode-window .window-header .win-clock { font-size: 16px; gap: 5px; }
   .window-nav, .window-header { gap: 0; }
   /* Keep the transparent edge of the text scroller off the lamp switch. */
@@ -332,7 +322,7 @@
   .mode-window .window-nav .window-brand { gap: 6px; font-size: 16px; padding-inline: 0 6px; }
   .mode-window .window-nav .window-back { width: 44px; height: 44px; padding: 0; gap: 0; font-size: 0; }
   .mode-window .window-nav .window-back::before { display: none; }
-  .mode-window .window-nav .window-back span { font-size: 18px; }
+  .mode-window .window-nav .window-back span { display: none; }
   .mode-window .window-header .win-btn { font-size: 13px; gap: 6px; padding-inline: 8px; }
   .mode-window .window-header .win-clock { font-size: 15px; }
   .window-cat-asleep { width: 33px; }
@@ -345,7 +335,7 @@
   .mode-window .window-recall .win-btn:not(.win-round) { padding-inline: 9px; gap: 6px; font-size: 14px; }
 }
 @media (max-width: 365px) {
-  .mode-window .window-header:has(.focus-control) > .win-btn:first-child { width: 44px; height: 44px; gap: 0; font-size: 0; }
+  .mode-window .window-header:has(.focus-control) .win-today { padding-inline: 4px; }
   .mode-window .window-recall .win-btn:not(.win-round) svg { display: none; }
 }
 @media (max-width: 340px) {
