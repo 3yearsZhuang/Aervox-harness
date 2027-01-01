@@ -73,9 +73,25 @@ async function probe(entry, format, scenario) {
       const expected = files.filter(file => !file.startsWith('b/')).sort();
       assert.deepEqual(api.globSync('**/*.txt', options).sort(), expected);
       assert.deepEqual((await api.glob('**/*.txt', options)).sort(), expected);
-      assert.deepEqual(await collect(api.globStream('**/*.txt', options)), expected);
-      assert.deepEqual(await collect(api.globStreamSync('**/*.txt', options)), expected);
+      assert.deepEqual((await collect(api.globIterate('**/*.txt', options))).sort(), expected);
+      assert.deepEqual([...api.globIterateSync('**/*.txt', options)].sort(), expected);
       assert.deepEqual(api.globSync('*.txt', { cwd, dot: true }).sort(), ['.hidden.txt', 'f.txt']);
+      // GHSA-ph72-6qx5-m2gq / GHSA-w4g8-mp59-hhc3: verify includeChildMatches: false
+      // ignores literal and bracketed directory prefixes without leaking children or suppressing siblings.
+      const bracketDir = path.join(cwd, 'dir[1]');
+      fs.mkdirSync(bracketDir, { recursive: true });
+      fs.writeFileSync(path.join(bracketDir, 'child.txt'), 'fixture');
+      const ignoreRes = await api.glob('**', {
+        cwd,
+        nodir: true,
+        posix: true,
+        includeChildMatches: false,
+        ignore: ['a/**', 'dir\\[1\\]/**'],
+      });
+      assert.equal(ignoreRes.some(p => p.startsWith('a/')), false, 'literal ignore prefix leaked children');
+      assert.equal(ignoreRes.some(p => p.startsWith('dir[1]/')), false, 'bracketed ignore prefix leaked children');
+      assert.equal(ignoreRes.includes('f.txt'), true, 'ignore suppressed unrelated sibling');
+      assert.equal(ignoreRes.some(p => p.startsWith('b/')), true, 'ignore suppressed sibling directory');
       assert.equal(api.hasMagic('**/*.txt'), true);
       assert.equal(api.hasMagic('f.txt'), false);
     } else if (scenario === 'async-abort') {
@@ -89,51 +105,28 @@ async function probe(entry, format, scenario) {
       const walk = countedFilesystem();
       assert.throws(() => api.globSync('**', walk.options), error => error === walk.reason);
       assert.equal(walk.count.calls, 1);
-      const streamWalk = countedFilesystem();
-      const stream = api.globStreamSync('**', streamWalk.options);
-      await new Promise((resolve, reject) => {
-        stream.once('error', error => {
-          if (error === streamWalk.reason) resolve();
-          else reject(error);
-        });
-        stream.resume();
-      });
-      await delay(25);
-      assert.equal(streamWalk.count.calls, 1, 'aborted synchronous stream kept reading');
+      const iterWalk = countedFilesystem();
+      const iter = api.globIterateSync('**', iterWalk.options);
+      assert.throws(() => { for (const _ of iter) {} }, error => error === iterWalk.reason);
+      assert.equal(iterWalk.count.calls, 1, 'aborted synchronous iterator kept reading');
     } else if (scenario === 'pause-resume') {
-      // Upstream regression: let pending reads fill and pause the stream before
-      // consuming it. Dropped resume callbacks would leave this iterator hung.
-      const stream = api.globStream('**/*.txt', { cwd, nodir: true, posix: true });
+      // Trigger read-ahead buffering in glob@15's async iterator, pause before
+      // consuming the rest, and ensure draining completes without hanging.
+      const iter = api.globIterate('**/*.txt', { cwd, nodir: true, posix: true });
+      const first = await iter.next();
+      assert.equal(first.done, false);
       await delay(50);
-      assert.deepEqual(await collect(stream), files.sort());
-    } else if (scenario === 'aborted-resume-callback') {
-      // An already-aborted walker must still release completion work scheduled
-      // through onResume. Exercise its real walkCB callback, without filesystem
-      // I/O. Restoring only onResume's early return drops this completion.
+      const rest = await collect(iter);
+      assert.deepEqual([first.value, ...rest].sort(), files.sort());
+    } else if (scenario === 'pre-aborted-iterator') {
+      // glob@15 removed internal walker.onResume/Minipass stream wrappers. Verify
+      // pre-aborted iterators and glob() reject/throw immediately with zero reads.
       const walk = countedFilesystem();
-      const glob = new api.Glob('**', walk.options);
-      const walkerEntry = new URL('./walker.js', entry);
-      const { GlobWalker } = format === 'cjs'
-        ? createRequire(import.meta.url)(fileURLToPath(walkerEntry))
-        : await import(walkerEntry.href);
-      const walker = new GlobWalker(glob.patterns, glob.scurry.cwd, glob);
       walk.controller.abort(walk.reason);
-      let callbacks = 0;
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('aborted walker dropped its resume completion callback')), 200);
-        try {
-          walker.onResume(() => walker.walkCB(glob.scurry.cwd, glob.patterns, () => {
-            callbacks++;
-            clearTimeout(timeout);
-            resolve();
-          }));
-        } catch (error) {
-          clearTimeout(timeout);
-          reject(error);
-        }
-      });
-      assert.equal(callbacks, 1);
-      assert.equal(walk.count.calls, 0, 'completed aborted walker must not read directories');
+      await assert.rejects(api.globIterate('**', walk.options).next(), error => error === walk.reason);
+      assert.throws(() => api.globIterateSync('**', walk.options).next(), error => error === walk.reason);
+      await assert.rejects(api.glob('**', walk.options), error => error === walk.reason);
+      assert.equal(walk.count.calls, 0, 'pre-aborted walker must not read directories');
     } else {
       throw new Error(`Unknown glob probe: ${scenario}`);
     }
@@ -184,7 +177,7 @@ if (process.argv[2] === '--probe') {
     "--experimental-import-meta-resolve", "--input-type=module", "-e", code,
   ], { cwd: root, encoding: "utf8", timeout: 10_000 }));
 
-  const globPatch = "patches/glob@14.0.9.patch";
+  const globPatch = "patches/glob@15.0.21.patch";
   const globHash = createHash("sha256").update(fs.readFileSync(path.join(root, globPatch))).digest("hex");
   const tempPatch = "patches/temp@0.9.4.patch";
   const tempHash = createHash("sha256").update(fs.readFileSync(path.join(root, tempPatch))).digest("hex");
@@ -192,12 +185,12 @@ if (process.argv[2] === '--probe') {
   test("upstream glob and temp compatibility patches are installed before audit", () => {
     const workspace = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
     const lock = fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8");
-    for (const [name, v, patch, hash] of [["glob", "14.0.9", globPatch, globHash], ["temp", "0.9.4", tempPatch, tempHash]]) {
+    for (const [name, v, patch, hash] of [["glob", "15.0.21", globPatch, globHash], ["temp", "0.9.4", tempPatch, tempHash]]) {
       assert.ok(workspace.includes(name + "@" + v + ": " + patch));
       assert.ok(lock.includes(name + "@" + v + ": " + hash));
       assert.ok(lock.includes(name + "@" + v + "(patch_hash=" + hash + ")"));
     }
-    assert.doesNotMatch(lock, /^  glob@(7\.2\.0|13\.0\.6):/m);
+    assert.doesNotMatch(lock, /^  glob@(7\.2\.0|13\.0\.6|14\.0\.9):/m);
     const scripts = readRootScripts(root);
     assertScriptRunsAll(assert, scripts["check:dependency-audit"], ["scripts/check-glob-patch.test.mjs"], "check:dependency-audit");
     assertScriptRunsAll(assert, scripts["check:dependency-audit"], ["scripts/check-dependency-audit.mjs"], "check:dependency-audit");
@@ -206,20 +199,24 @@ if (process.argv[2] === '--probe') {
   for (const consumer of resolved) {
     test(consumer.label + " uses fixed glob with external minimatch in CJS and ESM", () => {
       const manifest = JSON.parse(fs.readFileSync(consumer.manifest, "utf8"));
-      assert.equal(manifest.version, "14.0.9");
+      assert.equal(manifest.version, "15.0.21");
       assert.equal(manifest.license, "BlueOak-1.0.0");
       for (const { entry, minimatch, format } of consumer.entries) {
         const target = fileURLToPath(entry);
-        assert.equal(path.relative(path.dirname(consumer.manifest), target).split(path.sep).join("/"),
-          "dist/" + (format === "cjs" ? "commonjs" : "esm") + "/index.js");
-        assert.ok(fs.realpathSync(target).split(path.sep).includes("glob@14.0.9_patch_hash=" + globHash));
+        const rel = path.relative(path.dirname(consumer.manifest), target).split(path.sep).join("/");
+        // glob@15 places `module-sync` ahead of `require`, so Node 24 resolves both
+        // conditions to dist/esm/index.js (older runtimes use dist/commonjs/index.js).
+        const allowed = format === "cjs" ? ["dist/esm/index.js", "dist/commonjs/index.js"] : ["dist/esm/index.js"];
+        assert.ok(allowed.includes(rel), `${format} resolved to unexpected entry: ${rel}`);
+        assert.equal(rel.endsWith(".min.js"), false, `${format} resolved to bundled minified entry: ${rel}`);
+        assert.ok(fs.realpathSync(target).split(path.sep).includes("glob@15.0.21_patch_hash=" + globHash));
         const version = JSON.parse(fs.readFileSync(minimatch, "utf8")).version;
         const [major, minor, patch] = version.split(".").map(Number);
-        assert.ok(major > 11 || (major === 11 && (minor > 0 || patch >= 8)), version);
+        assert.ok(major > 11 || (major === 11 && (minor > 0 || patch >= 25)), version);
       }
     });
     for (const { specifier, entry, format } of consumer.entries) {
-      for (const scenario of ["matching", "async-abort", "sync-abort", "pause-resume", "aborted-resume-callback"]) {
+      for (const scenario of ["matching", "async-abort", "sync-abort", "pause-resume", "pre-aborted-iterator"]) {
         test([consumer.label, specifier,format,scenario].join(" "), () => {
           const child = spawnSync(process.execPath, [self, "--probe", entry, format, scenario], {
             cwd: root, encoding: "utf8", timeout: 8_000, maxBuffer: 1024 * 1024,
