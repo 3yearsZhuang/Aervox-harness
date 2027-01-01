@@ -12,7 +12,7 @@ const { find } = useWorkbenchNavigation();
 
 <template>
   <WindowHeader v-if="layout.workbenchMode.value === 'window'" />
-  <div v-else class="floating-top-actions">
+  <div v-else class="floating-top-actions" :inert="layout.menuOpen.value" :aria-hidden="layout.menuOpen.value">
     <button v-if="layout.workbenchMode.value === 'companion'" class="win-btn companion-tools" type="button"
       aria-controls="companion-cards" :aria-expanded="layout.companionCardsOpen.value || Boolean(conversation.activeQuestion.value)"
       :disabled="Boolean(conversation.activeQuestion.value)"

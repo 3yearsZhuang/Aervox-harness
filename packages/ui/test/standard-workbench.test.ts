@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { ElDropdown } from 'element-plus/es/components/dropdown/index.mjs';
 import { ref, computed, defineComponent } from 'vue';
 import { useWorkbenchLayout } from '../src/composables/useWorkbenchLayout';
 import { WORKBENCH_CONTEXT_KEY, type WorkbenchContext } from '../src/composables/workbench-context';
@@ -155,8 +156,10 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
     expect(items[1].find('.session-select').attributes('aria-current')).toBe('page');
 
     // 从品牌栏切换工作台布局
-    await wrapper.find('[aria-label="切换工作台布局"]').trigger('click');
-    expect(wrapper.find('[aria-label="切换工作台布局"]').exists()).toBe(true);
+    const picker = wrapper.getComponent(ElDropdown);
+    expect(picker.find('[aria-label="切换工作台布局"]').exists()).toBe(true);
+    picker.vm.$emit('command', 'companion');
+    expect(switchWorkbenchMode).toHaveBeenCalledWith('companion');
   });
 
   it('sidebar shows a loading skeleton instead of the empty state, then the composed empty state', async () => {

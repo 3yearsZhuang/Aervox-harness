@@ -49,10 +49,12 @@ export function useWorkbenchProactive(options: {
   const proactiveAutostart = ref(true);
   const proactiveBackground = ref(true);
   const proactiveBusy = ref(false);
+  const refreshing = ref(false);
   const proactiveError = ref<string | null>(null);
   const proactiveNotice = ref<string | null>(null);
   const proactiveDashboard = ref<ProactiveIntelligenceDashboard | null>(null);
-  const proactiveView = ref<'overview' | 'integrations'>('overview');
+  const claimsAvailable = ref(false);
+  let refreshId = 0;
 
   const homeAssistantForm = ref({ displayName: '家庭', endpoint: 'http://homeassistant.local:8123', accessToken: '' });
   const xiaomiHealthForm = ref({
@@ -71,6 +73,17 @@ export function useWorkbenchProactive(options: {
   const homeAssistantConnections = computed(() => proactiveDashboard.value?.connections.filter((item) => item.provider === 'home_assistant') ?? []);
   const xiaomiHealthConnections = computed(() => proactiveDashboard.value?.connections.filter((item) => item.provider === 'xiaomi_health') ?? []);
   const homeAssistantEntities = computed(() => proactiveDashboard.value?.homeEntities ?? []);
+  const proactiveGrantedCapabilities = computed(() => proactiveStatus.value?.capabilities.filter((item) => item.osStatus === 'granted').length ?? 0);
+  const proactiveSummary = computed(() => {
+    const dashboard = proactiveDashboard.value;
+    if (options.isWeb.value || !proactiveStatus.value || !dashboard) return [];
+    return [
+      { label: '本地观察', value: dashboard.timeline.length },
+      { label: '主动触发', value: dashboard.triggers.length },
+      ...(claimsAvailable.value ? [{ label: '画像记忆', value: proactiveClaims.value.length }] : []),
+      { label: '外部来源', value: dashboard.connections.length },
+    ];
+  });
 
   const proactiveIntelligenceCapabilities = computed(() => {
     const dashboard = proactiveDashboard.value;
@@ -110,26 +123,37 @@ export function useWorkbenchProactive(options: {
     }[status];
   }
 
-  function capabilityStatusClass(status: ProfileCapabilityState['osStatus']): string {
-    return `is-${status}`;
+  function capabilityHint(capability: ProfileCapabilityState): string {
+    if (capability.osStatus === 'granted') return '';
+    switch (capability.reason) {
+      case 'user_revoked': return '已撤销，可重新授权。';
+      case 'accessibility_permission_required':
+      case 'accessibility_permission_denied': return '请在系统设置中允许辅助功能。';
+      case 'platform_permission_probe_unimplemented': return '当前系统暂不支持验证。';
+      case 'source_adapter_not_connected':
+      case 'renderer_observation_adapter_not_connected': return '此来源尚未接入。';
+      case 'full_profile_action_grant_required':
+      case 'user_consent_required': return '需要在授权时确认。';
+      default: return '';
+    }
   }
 
   function proactiveStateLabel(status: ProactiveProfileStatus | null): string {
-    if (!status) return options.isWeb.value ? '桌面端可用' : '未连接本地 Host';
+    if (!status) return refreshing.value ? '正在读取本机状态' : '未连接本机服务';
+    if (status.desiredState === 'paused') return '已暂停观察';
     return profileStatusLabel(status.effectiveState);
   }
 
   function proactiveSuspendHint(status: ProactiveProfileStatus | null): string {
     if (!status || (status.effectiveState !== 'suspended' && status.effectiveState !== 'limited')) return '';
     if (status.host?.reason === 'unsigned_development_host') {
-      return '未签名的开发构建默认不受信任；使用 ./aervox dev（已自动设置 AERVOX_TRUST_LOCAL_DEV_HOST=1）或手动设置该变量后重新打开。';
+      return '当前开发版本未通过本机信任验证，观察已暂停。';
     }
     const reasonLabel: Record<string, string> = {
       tool_mode: '请先在输入区开启「完全访问」。',
-      user_paused: '你已手动暂停观察，可点击「恢复观察」。',
-      local_unavailable: '本地 API 不可达或 Host 未受信，请确认 API 已在本机运行。',
-      os_permission: '存在未授予的必需系统权限，请在下方列表逐项授权。',
-      lease_expired: '激活租约已过期，刷新状态即可续期。',
+      local_unavailable: '请检查本机服务是否运行并受信任。',
+      os_permission: '请在「权限与来源」中确认所需权限。',
+      lease_expired: '授权已过期，请刷新状态。',
       watermark: '授权快照与服务端不一致，请重新确认授权。',
       policy_mismatch: '授权版本与服务端策略不一致，请重新确认授权。',
       source_revision_changed: '画像授权修订已变化，请重新确认授权。',
@@ -137,31 +161,50 @@ export function useWorkbenchProactive(options: {
     return status.suspendReason ? reasonLabel[status.suspendReason] ?? '' : '';
   }
 
+  function clearSnapshot() {
+    proactiveStatus.value = null;
+    proactiveClaims.value = [];
+    claimsAvailable.value = false;
+    proactiveDashboard.value = null;
+    homeEntityOpsDrafts.value = {};
+  }
+
   async function refreshProactiveStatus() {
+    const id = ++refreshId;
     const bridge = proactiveBridge();
     if (options.isWeb.value || !bridge) {
-      proactiveStatus.value = null;
+      clearSnapshot();
+      refreshing.value = false;
+      proactiveError.value = null;
+      proactiveNotice.value = null;
       return;
     }
+    const previous = proactiveStatus.value;
+    refreshing.value = true;
     try {
       const [status, claims, dashboard] = await Promise.all([
         bridge.getStatus(options.toolApprovalMode.value),
-        bridge.listClaims().catch(() => []),
+        bridge.listClaims().catch(() => null),
         bridge.getIntelligenceDashboard().catch(() => null),
       ]);
-      proactiveStatus.value = status;
-      proactiveClaims.value = claims;
+      if (id !== refreshId) return;
+      // An IPC push or a completed permission change takes priority over a pending read.
+      if (proactiveStatus.value === previous) proactiveStatus.value = status;
+      claimsAvailable.value = claims !== null;
+      proactiveClaims.value = claims ?? [];
       proactiveDashboard.value = dashboard;
       if (dashboard) {
         homeEntityOpsDrafts.value = Object.fromEntries(
           dashboard.homeEntities.map((entity) => [entity.id, entity.allowedOps.join(', ')]),
         );
       }
-      proactiveAutostart.value = proactiveStatus.value.persistence.autostart;
-      proactiveBackground.value = proactiveStatus.value.persistence.background;
       proactiveError.value = null;
     } catch (error) {
+      if (id !== refreshId || proactiveStatus.value !== previous) return;
+      clearSnapshot();
       proactiveError.value = error instanceof Error ? error.message : '无法读取主动智能状态';
+    } finally {
+      if (id === refreshId) refreshing.value = false;
     }
   }
 
@@ -399,8 +442,6 @@ export function useWorkbenchProactive(options: {
     proactiveError.value = null;
     try {
       proactiveStatus.value = await bridge.setPersistence(update, options.toolApprovalMode.value);
-      proactiveAutostart.value = proactiveStatus.value.persistence.autostart;
-      proactiveBackground.value = proactiveStatus.value.persistence.background;
     } catch (error) {
       proactiveError.value = error instanceof Error ? error.message : '常驻设置更新失败';
     } finally {
@@ -438,6 +479,7 @@ export function useWorkbenchProactive(options: {
     proactiveNotice.value = null;
     try {
       proactiveStatus.value = await bridge.deleteSource(capability.id, options.toolApprovalMode.value);
+      await refreshProactiveStatus();
       proactiveNotice.value = `已撤销并清理 ${capability.label}`;
     } catch (error) {
       proactiveError.value = error instanceof Error ? error.message : '来源撤销与删除失败';
@@ -476,7 +518,6 @@ export function useWorkbenchProactive(options: {
     if (inputEl.checked) {
       await requestProactiveCapability(capability);
     } else if (capability.id === 'background.persistent') {
-      proactiveBackground.value = false;
       await setProactivePersistence({ background: false });
     } else {
       await deleteProactiveSource(capability);
@@ -518,10 +559,11 @@ export function useWorkbenchProactive(options: {
     proactiveAutostart,
     proactiveBackground,
     proactiveBusy,
+    refreshing,
     proactiveError,
     proactiveNotice,
     proactiveDashboard,
-    proactiveView,
+    claimsAvailable,
     homeAssistantForm,
     xiaomiHealthForm,
     homeEntityOpsDrafts,
@@ -529,10 +571,12 @@ export function useWorkbenchProactive(options: {
     homeAssistantConnections,
     xiaomiHealthConnections,
     homeAssistantEntities,
+    proactiveGrantedCapabilities,
+    proactiveSummary,
     proactiveIntelligenceCapabilities,
     recordProactiveActivity,
     capabilityStatusLabel,
-    capabilityStatusClass,
+    capabilityHint,
     proactiveStateLabel,
     proactiveSuspendHint,
     refreshProactiveStatus,

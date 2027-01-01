@@ -12,6 +12,7 @@ body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standar
   --win-song: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
   --win-glass: linear-gradient(120deg, #d7eeff24, #fbf6ed21), #1d29353d;
   --win-blur: blur(22px) saturate(115%);
+  --room-overlay-blur: blur(5px);
   --win-rim: 1px solid #fff5;
   --win-shadow: inset 0 1px 1px #fffffe15, 0 9px 32px #05122225;
   --win-scrim: #0715239e;
@@ -30,6 +31,7 @@ body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standar
   body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]), .onboarding.window-onboarding {
     --win-glass: #283b4c;
     --win-blur: none;
+    --room-overlay-blur: none;
   }
 }
 
@@ -131,13 +133,12 @@ body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standar
   }
 }
 
-/* The overlay dims the scene. Blurring it would isolate the panel from the
-   light behind it, so only the glass itself filters the room. */
+/* Keep text behind an open surface quiet while preserving the room light. */
 body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) {
   & :is(.el-overlay, .aervox-drawer-overlay) {
     background: var(--win-scrim);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    -webkit-backdrop-filter: var(--room-overlay-blur);
+    backdrop-filter: var(--room-overlay-blur);
   }
   & :is(.el-dialog, .el-message-box, .el-popper.is-light) {
     /* Element Plus and the shared dialog primitive set important surfaces. */
@@ -198,6 +199,19 @@ body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standar
     box-shadow: var(--win-shadow), inset 0 0 0 100vmax #0a192a88 !important;
   }
   & .el-popper.is-light .el-popper__arrow::before { background: #364957 !important; }
+}
+
+/* The active tab already names the panel. Keep any heading actions and the
+   panel's semantic heading, without a second row of introductory copy. */
+:is(.room-settings [data-slot-name^="settings:panel:"]:not([data-slot-name="settings:panel:voice"], [data-slot-name="settings:panel:bots"]) > *,
+    .room-settings .is-single-pane [data-slot-name="settings:panel:bots"] > *,
+    .el-dialog.mobile-settings-dialog :is(#mobile-settings-panel-model, #mobile-settings-panel-persona) > *)
+  > .settings-heading:first-of-type {
+  justify-content: flex-end;
+  &:not(:has(.settings-heading-actions)) { margin: 0; padding: 0; min-height: 0; }
+  & .settings-heading-copy {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
 }
 
 /* Supplementary questions and permission requests share room colors in all

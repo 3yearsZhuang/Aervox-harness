@@ -5,29 +5,22 @@ import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus/es/comp
 import { aervoxConfirm } from '../../primitives/feedback/confirm-service';
 import {
   Check,
-  ChevronDown,
-  Grid2X2,
   Download,
   Edit2,
   Ellipsis,
   Folder,
   MessageSquare,
-  Moon,
   PanelLeft,
-  PanelsTopLeft,
   Pin,
   Plus,
   Search,
-  Settings,
-  Sparkles,
-  Sun,
   Trash2,
   X,
 } from 'lucide-vue-next';
 import WorkbenchDestinations from './WorkbenchDestinations.vue';
+import WorkbenchMenuActions from './WorkbenchMenuActions.vue';
 import { useWorkbenchSessions } from '../../composables/useWorkbenchSessions';
-import { useWorkbenchNavigation } from '../../composables/useWorkbenchNavigation';
-import AervoxBrandMark from '../AervoxBrandMark.vue';
+import WorkbenchLayoutPicker from './WorkbenchLayoutPicker.vue';
 import { useRoomViewport } from '../../composables/useRoomViewport';
 import { useWorkbenchContext } from '../../composables/workbench-context';
 import type { SessionItem } from '@aervox/contracts';
@@ -41,13 +34,6 @@ const {
   openImportSession,
   openCommandPalette,
 } = useWorkbenchContext();
-const modeChoices = computed(() => [
-  { id: 'window', label: '窗边', icon: PanelsTopLeft },
-  { id: 'standard', label: '标准', icon: Grid2X2 },
-  ...(!layout.isMobile?.value ? [{ id: 'companion', label: '桌宠', icon: Sparkles }] : []),
-]);
-
-const { find } = useWorkbenchNavigation();
 const searchQuery = ref('');
 const editingSessionId = ref<string | null>(null);
 const editingTitle = ref('');
@@ -222,9 +208,6 @@ async function handleDeleteSession(sessionId: string) {
   }
 }
 
-function toggleTheme() {
-  layout.setTheme(layout.isDark.value ? 'light' : 'dark');
-}
 </script>
 
 <template>
@@ -240,24 +223,7 @@ function toggleTheme() {
     @keydown="handleSidebarKeydown"
   >
     <div class="sidebar-header">
-      <div class="brand-badge">
-        <AervoxBrandMark :size="22" />
-        <span class="brand-title">Aervox 思隅</span>
-      </div>
-      <div class="sidebar-header-actions">
-        <ElDropdown trigger="click" @command="layout.switchWorkbenchMode($event as 'window' | 'standard' | 'companion')">
-          <AervoxButton variant="ghost" icon-only type="button" aria-label="切换工作台布局" title="切换工作台布局">
-            <ChevronDown :size="16" />
-          </AervoxButton>
-          <template #dropdown>
-            <ElDropdownMenu>
-              <ElDropdownItem v-for="mode in modeChoices" :key="mode.id" :command="mode.id" :disabled="layout.workbenchMode.value === mode.id">
-                <component :is="mode.icon" :size="15" />{{ mode.label }}
-              </ElDropdownItem>
-            </ElDropdownMenu>
-          </template>
-        </ElDropdown>
-      </div>
+      <WorkbenchLayoutPicker dropdown />
       <AervoxButton variant="ghost" icon-only
         type="button"
         class="sidebar-action-btn"
@@ -270,223 +236,184 @@ function toggleTheme() {
       </AervoxButton>
     </div>
 
-    <!-- 新建对话按钮 -->
-    <div class="sidebar-new-chat-wrap">
-      <AervoxButton variant="primary"
-        type="button"
-        class="new-chat-btn"
-        title="新建对话 (⌘N)"
-        :disabled="sessionLocked"
-        @click="handleCreateSession"
-      >
-        <Plus :size="16" />
-        <span>新对话</span>
-        <kbd class="shortcut-kbd">⌘N</kbd>
-      </AervoxButton>
-    </div>
-
     <WorkbenchDestinations v-if="layout.windowAvailable || openCommandPalette" placement="sidebar" />
-
-    <div class="sidebar-project-bar">
-      <!-- 当前项目过滤状态与切换 -->
-      <AervoxButton variant="ghost"
-        type="button"
-        class="project-filter-pill"
-        :class="{ 'is-active': Boolean(activeProject) }"
-        :title="activeProject ? `当前项目：${activeProject.name}（点击管理）` : '全部项目（点击管理）'"
-        @click="openProjectManager?.()"
-      >
-        <span
-          class="project-dot"
-          :style="{ backgroundColor: activeProject?.color || 'var(--text-muted)' }"
-        />
-        <span>{{ activeProject ? activeProject.name : '全部会话' }}</span>
-      </AervoxButton>
-
-      <div class="sidebar-quick-tools">
-        <AervoxButton variant="ghost" icon-only
-          v-if="activeProject"
+    <div class="sidebar-library">
+      <!-- 新建对话按钮 -->
+      <div class="sidebar-new-chat-wrap">
+        <AervoxButton variant="primary"
           type="button"
-          class="sidebar-mini-icon-btn"
-          title="清除项目筛选"
-          aria-label="清除项目筛选"
-          @click="handleSelectProjectFilter(null)"
-        >
-          <X :size="13" />
-        </AervoxButton>
-        <AervoxButton variant="ghost" icon-only
-          type="button"
-          class="sidebar-mini-icon-btn"
-          title="项目管理"
-          aria-label="项目管理"
-          @click="openProjectManager?.()"
-        >
-          <Folder :size="13" />
-        </AervoxButton>
-        <AervoxButton variant="ghost" icon-only
-          type="button"
-          class="sidebar-mini-icon-btn"
-          title="导入外部会话"
-          aria-label="导入外部会话"
-          @click="openImportSession?.()"
-        >
-          <Download :size="13" />
-        </AervoxButton>
-      </div>
-    </div>
-
-    <!-- 搜索筛选 -->
-    <div class="sidebar-search-wrap">
-      <Search :size="14" class="search-icon" />
-      <input
-        v-model="searchQuery"
-        type="text"
-        placeholder="搜索对话…"
-        class="aervox-field sidebar-search-input"
-        aria-label="搜索历史会话"
-      />
-      <AervoxButton variant="ghost" icon-only
-        v-if="searchQuery"
-        type="button"
-        class="search-clear-btn"
-        aria-label="清空搜索"
-        @click="searchQuery = ''"
-      >
-        <X :size="12" />
-      </AervoxButton>
-    </div>
-
-    <!-- 会话列表 -->
-    <div class="sidebar-sessions-scroll" role="navigation" aria-label="会话历史" :aria-busy="sessions.loading.value ? 'true' : undefined">
-      <p v-if="sessionLocked" class="sidebar-error" role="status">当前请求仍属于这段对话，处理后可切换；回看记录不会改变执行。</p>
-      <p v-if="sessionError || sessions.error.value" class="sidebar-error" role="alert">{{ sessionError || '会话列表加载失败，请稍后重试。' }}</p>
-      <div v-if="sessions.loading.value && sessions.sessions.value.length === 0" class="sidebar-sessions-skeleton" aria-hidden="true">
-        <span v-for="row in 3" :key="row" class="sidebar-sessions-skeleton-row" />
-      </div>
-      <div v-else-if="!sessions.loading.value && !sessions.error.value && groupedSessions.length === 0" class="empty-sessions">
-        <span class="empty-sessions-icon" aria-hidden="true"><MessageSquare :size="16" /></span>
-        <strong>{{ searchQuery ? '没有匹配的对话' : '还没有对话' }}</strong>
-        <AervoxButton v-if="searchQuery" variant="ghost" @click="searchQuery = ''">清空搜索</AervoxButton>
-        <AervoxButton variant="ghost"
-          v-if="!searchQuery"
-          type="button"
-          class="empty-sessions-action"
+          class="new-chat-btn"
+          title="新建对话 (⌘N)"
           :disabled="sessionLocked"
           @click="handleCreateSession"
         >
-          <Plus :size="14" />新建对话
+          <Plus :size="16" />
+          <span>新对话</span>
+          <kbd class="shortcut-kbd">⌘N</kbd>
         </AervoxButton>
       </div>
 
-      <div
-        v-for="group in groupedSessions"
-        :key="group.key"
-        class="session-group"
-      >
-        <div class="session-group-title">{{ group.label }}</div>
-        <ul class="session-group-list">
-          <li
-            v-for="s in group.items"
-            :key="s.id"
-            class="session-item"
-            :class="{ 'is-active': s.id === sessions.activeSessionId.value }"
+      <div class="sidebar-project-bar">
+        <!-- 当前项目过滤状态与切换 -->
+        <AervoxButton variant="ghost"
+          type="button"
+          class="project-filter-pill"
+          aria-label="项目管理"
+          :class="{ 'is-active': Boolean(activeProject) }"
+          :title="activeProject ? `当前项目：${activeProject.name}（点击管理）` : '全部项目（点击管理）'"
+          @click="openProjectManager?.()"
+        >
+          <Folder v-if="!activeProject" :size="15" />
+          <span v-else
+            class="project-dot"
+            :style="{ backgroundColor: activeProject?.color || 'var(--text-muted)' }"
+          />
+          <span>{{ activeProject ? activeProject.name : '全部会话' }}</span>
+        </AervoxButton>
+
+        <div class="sidebar-quick-tools">
+          <AervoxButton variant="ghost" icon-only
+            v-if="activeProject"
+            type="button"
+            class="sidebar-mini-icon-btn"
+            title="清除项目筛选"
+            aria-label="清除项目筛选"
+            @click="handleSelectProjectFilter(null)"
           >
-            <!-- 编辑标题模式 -->
-            <div v-if="editingSessionId === s.id" class="session-rename-form" @click.stop>
-              <input
-                :ref="(el) => { editInputRef = el as HTMLInputElement | null; }"
-                v-model="editingTitle"
-                type="text"
-                class="aervox-field session-rename-input"
-                aria-label="会话名称"
-                @keydown.enter.prevent="saveRename(s.id)"
-                @keydown.esc.prevent="cancelRename"
-                @blur="saveRename(s.id)"
-              />
-              <AervoxButton variant="ghost" icon-only
-                type="button"
-                class="rename-action-btn"
-                title="保存"
-                @mousedown.prevent
-                @click="saveRename(s.id)"
-              >
-                <Check :size="13" />
-              </AervoxButton>
-            </div>
-
-            <!-- 常规标题模式 -->
-            <template v-else>
-              <button
-                type="button"
-                class="session-select"
-                :aria-current="s.id === sessions.activeSessionId.value ? 'page' : undefined"
-                :title="s.title"
-                :disabled="sessionLocked && s.id !== sessions.activeSessionId.value"
-                @click="handleSelectSession(s.id)"
-              >
-                <span class="session-leading-icon">
-                  <Pin v-if="s.isPinned" :size="14" class="pin-icon" />
-                  <MessageSquare v-else :size="14" />
-                </span>
-                <span
-                  v-if="s.projectId && getProjectColor(s.projectId)"
-                  class="session-project-indicator"
-                  :style="{ backgroundColor: getProjectColor(s.projectId) }"
-                  :title="getProjectName(s.projectId)"
-                />
-                <span class="session-title" :title="s.title">{{ s.title }}</span>
-              </button>
-              <ElDropdown trigger="click" placement="bottom-end" @command="(command: string) => command === 'rename' ? startRename(s) : handleDeleteSession(s.id)">
-                <AervoxButton variant="ghost" icon-only type="button" class="session-more-btn" :aria-label="`更多操作：${s.title}`">
-                  <Ellipsis :size="17" />
-                </AervoxButton>
-                <template #dropdown>
-                  <ElDropdownMenu>
-                    <ElDropdownItem command="rename"><Edit2 :size="14" />重命名会话</ElDropdownItem>
-                    <ElDropdownItem command="delete" class="danger-item"><Trash2 :size="14" />删除会话</ElDropdownItem>
-                  </ElDropdownMenu>
-                </template>
-              </ElDropdown>
-            </template>
-          </li>
-        </ul>
+            <X :size="13" />
+          </AervoxButton>
+          <AervoxButton variant="ghost" icon-only
+            type="button"
+            class="sidebar-mini-icon-btn"
+            title="导入外部会话"
+            aria-label="导入外部会话"
+            @click="openImportSession?.()"
+          >
+            <Download :size="13" />
+          </AervoxButton>
+        </div>
       </div>
-      <AervoxButton v-if="sessions.hasMore?.value" variant="ghost" type="button"
-        :disabled="sessions.loading.value" @click="sessions.loadMoreSessions()">加载更多会话</AervoxButton>
-    </div>
 
-    <!-- 导航菜单 -->
-    <div class="sidebar-nav-section">
-      <AervoxButton variant="ghost"
-        type="button"
-        class="sidebar-nav-item"
-        v-if="openCommandPalette" @click="find('tools')"
-      >
-        <Grid2X2 :size="16" />
-        <span>全部工具</span>
-      </AervoxButton>
+      <!-- 搜索筛选 -->
+      <div class="sidebar-search-wrap">
+        <Search :size="14" class="search-icon" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="搜索对话…"
+          class="aervox-field sidebar-search-input"
+          aria-label="搜索历史会话"
+        />
+        <AervoxButton variant="ghost" icon-only
+          v-if="searchQuery"
+          type="button"
+          class="search-clear-btn"
+          aria-label="清空搜索"
+          @click="searchQuery = ''"
+        >
+          <X :size="12" />
+        </AervoxButton>
+      </div>
 
-      <AervoxButton variant="ghost"
-        type="button"
-        class="sidebar-nav-item"
-        @click="layout.openSettings()"
-      >
-        <Settings :size="16" />
-        <span>设置</span>
-      </AervoxButton>
-    </div>
+      <!-- 会话列表 -->
+      <div class="sidebar-sessions-scroll" role="navigation" aria-label="会话历史" :aria-busy="sessions.loading.value ? 'true' : undefined">
+        <p v-if="sessionLocked" class="sidebar-error" role="status">当前请求仍属于这段对话，处理后可切换；回看记录不会改变执行。</p>
+        <p v-if="sessionError || sessions.error.value" class="sidebar-error" role="alert">{{ sessionError || '会话列表加载失败，请稍后重试。' }}</p>
+        <div v-if="sessions.loading.value && sessions.sessions.value.length === 0" class="sidebar-sessions-skeleton" aria-hidden="true">
+          <span v-for="row in 3" :key="row" class="sidebar-sessions-skeleton-row" />
+        </div>
+        <div v-else-if="!sessions.loading.value && !sessions.error.value && groupedSessions.length === 0" class="empty-sessions">
+          <span class="empty-sessions-icon" aria-hidden="true"><MessageSquare :size="16" /></span>
+          <strong>{{ searchQuery ? '没有匹配的对话' : '还没有对话' }}</strong>
+          <AervoxButton v-if="searchQuery" variant="ghost" @click="searchQuery = ''">清空搜索</AervoxButton>
+          <AervoxButton variant="ghost"
+            v-if="!searchQuery && !layout.windowAvailable"
+            type="button"
+            class="empty-sessions-action"
+            :disabled="sessionLocked"
+            @click="handleCreateSession"
+          >
+            <Plus :size="14" />新建对话
+          </AervoxButton>
+        </div>
 
-    <!-- 底部功能栏 -->
-    <div class="sidebar-footer">
-      <AervoxButton variant="ghost" icon-only
-        type="button"
-        class="sidebar-action-btn theme-toggle-btn"
-        :title="layout.isDark.value ? '切换为明亮模式' : '切换为暗色模式'"
-        @click="toggleTheme"
-      >
-        <Sun v-if="layout.isDark.value" :size="16" />
-        <Moon v-else :size="16" />
-      </AervoxButton>
+        <div
+          v-for="group in groupedSessions"
+          :key="group.key"
+          class="session-group"
+        >
+          <div class="session-group-title">{{ group.label }}</div>
+          <ul class="session-group-list">
+            <li
+              v-for="s in group.items"
+              :key="s.id"
+              class="session-item"
+              :class="{ 'is-active': s.id === sessions.activeSessionId.value }"
+            >
+              <!-- 编辑标题模式 -->
+              <div v-if="editingSessionId === s.id" class="session-rename-form" @click.stop>
+                <input
+                  :ref="(el) => { editInputRef = el as HTMLInputElement | null; }"
+                  v-model="editingTitle"
+                  type="text"
+                  class="aervox-field session-rename-input"
+                  aria-label="会话名称"
+                  @keydown.enter.prevent="saveRename(s.id)"
+                  @keydown.esc.prevent="cancelRename"
+                  @blur="saveRename(s.id)"
+                />
+                <AervoxButton variant="ghost" icon-only
+                  type="button"
+                  class="rename-action-btn"
+                  title="保存"
+                  @mousedown.prevent
+                  @click="saveRename(s.id)"
+                >
+                  <Check :size="13" />
+                </AervoxButton>
+              </div>
+
+              <!-- 常规标题模式 -->
+              <template v-else>
+                <button
+                  type="button"
+                  class="session-select"
+                  :aria-current="s.id === sessions.activeSessionId.value ? 'page' : undefined"
+                  :title="s.title"
+                  :disabled="sessionLocked && s.id !== sessions.activeSessionId.value"
+                  @click="handleSelectSession(s.id)"
+                >
+                  <span class="session-leading-icon">
+                    <Pin v-if="s.isPinned" :size="14" class="pin-icon" />
+                    <MessageSquare v-else :size="14" />
+                  </span>
+                  <span
+                    v-if="s.projectId && getProjectColor(s.projectId)"
+                    class="session-project-indicator"
+                    :style="{ backgroundColor: getProjectColor(s.projectId) }"
+                    :title="getProjectName(s.projectId)"
+                  />
+                  <span class="session-title" :title="s.title">{{ s.title }}</span>
+                </button>
+                <ElDropdown trigger="click" placement="bottom-end" @command="(command: string) => command === 'rename' ? startRename(s) : handleDeleteSession(s.id)">
+                  <AervoxButton variant="ghost" icon-only type="button" class="session-more-btn" :aria-label="`更多操作：${s.title}`">
+                    <Ellipsis :size="17" />
+                  </AervoxButton>
+                  <template #dropdown>
+                    <ElDropdownMenu>
+                      <ElDropdownItem command="rename"><Edit2 :size="14" />重命名会话</ElDropdownItem>
+                      <ElDropdownItem command="delete" class="danger-item"><Trash2 :size="14" />删除会话</ElDropdownItem>
+                    </ElDropdownMenu>
+                  </template>
+                </ElDropdown>
+              </template>
+            </li>
+          </ul>
+        </div>
+        <AervoxButton v-if="sessions.hasMore?.value" variant="ghost" type="button"
+          :disabled="sessions.loading.value" @click="sessions.loadMoreSessions()">加载更多会话</AervoxButton>
+      </div>
     </div>
+    <WorkbenchMenuActions class="sidebar-nav-section" />
   </aside>
 </template>

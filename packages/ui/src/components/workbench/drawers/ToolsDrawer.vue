@@ -12,6 +12,7 @@ import {
 import { useWorkbenchContext } from '../../../composables/workbench-context';
 import { todayLocalDate } from '../../../composables/useWorkbenchCards';
 import { renderMarkdown } from '../../../utils/markdown';
+import WorkbenchSummary from '../WorkbenchSummary.vue';
 import FocusPresets from '../FocusPresets.vue';
 import { DIAL_RADIUS, DIAL_CIRCUMFERENCE } from '../../../composables/useWorkbenchTimer';
 
@@ -81,16 +82,17 @@ const {
             <input class="aervox-field" id="new-todo" v-model="newTodo" placeholder="添加一件小事" />
             <AervoxButton variant="ghost" icon-only type="submit" aria-label="添加待办"><Plus :size="20" /></AervoxButton>
           </form>
-          <div class="todo-summary">
-            已完成 {{ completedTodoCount }} 件 · 待完成 {{ unfinishedTodos.length + syncedTodoCount }} 件（含学习同步）
-          </div>
+          <WorkbenchSummary v-if="todos.length || syncedTodoCount" class="todo-summary" label="待办进度" :items="[
+            { label: '待完成', value: unfinishedTodos.length + syncedTodoCount },
+            { label: '已完成', value: completedTodoCount },
+          ]" />
           <div class="todo-list">
             <label v-for="todo in todos" :key="todo.id" class="todo-item" :class="{ done: todo.done }">
               <input class="aervox-checkbox" v-model="todo.done" type="checkbox" />
               <span>{{ todo.text }}</span>
               <Check v-if="todo.done" :size="18" />
             </label>
-            <p v-if="todos.length === 0" class="drawer-empty">暂无待办</p>
+            <p v-if="todos.length === 0 && !syncedTodoCount" class="drawer-empty">暂无待办</p>
           </div>
 
           <!-- 学习同步：进行中目标 + 到期复习 -->

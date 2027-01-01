@@ -6,7 +6,6 @@ import {
   Bot,
   BrainCircuit,
   Clock3,
-  Bell,
   Cpu,
   Heart,
   LayoutGrid,
@@ -36,11 +35,11 @@ export type ToolId = 'todo' | 'timer' | 'history' | 'diary' | 'task_center';
 export type PaletteScope = 'all' | 'tools' | 'sessions' | 'settings';
 
 export const settingCategories = [
-  { id: 'appearance', label: '外观与布局', description: '主题、布局与固定工具', group: '常用设置', icon: Settings, categories: ['appearance', 'tools', 'surfaces'] },
-  { id: 'conversation', label: '对话与陪伴', description: '输入、人格与声音', group: '常用设置', icon: MessageCircle, categories: ['conversation', 'persona', 'voice'] },
-  { id: 'model', label: '模型服务', description: '服务连接与本地运行', group: '常用设置', icon: Bot, categories: ['model', 'local-models'] },
-  { id: 'plugins', label: '扩展与连接', description: '插件、技能与机器人', group: '扩展与权限', icon: Puzzle, categories: ['plugins', 'bots'] },
-  { id: 'proactive', label: '提醒与权限', description: '主动智能与授权', group: '扩展与权限', icon: Bell, categories: ['proactive', 'notifications'] },
+  { id: 'appearance', label: '外观与布局', description: '主题、布局与固定工具', icon: Settings, categories: ['appearance', 'tools', 'surfaces'] },
+  { id: 'conversation', label: '对话与陪伴', description: '输入、人格与声音', icon: MessageCircle, categories: ['conversation', 'persona', 'voice'] },
+  { id: 'model', label: '模型服务', description: '服务连接与本地运行', icon: Bot, categories: ['model', 'local-models'] },
+  { id: 'plugins', label: '扩展与连接', description: '插件、技能与机器人', icon: Puzzle, categories: ['plugins', 'bots'] },
+  { id: 'proactive', label: '主动智能', description: '观察、授权与提醒', icon: BrainCircuit, categories: ['proactive'] },
 ] as const;
 
 export const settingPages = [
@@ -55,7 +54,6 @@ export const settingPages = [
   { value: 'plugins', label: '扩展插件', icon: Puzzle },
   { value: 'bots', label: '机器人连接', icon: Link2 },
   { value: 'proactive', label: '主动智能', icon: BrainCircuit },
-  { value: 'notifications', label: '提醒', icon: Bell },
 ] as const;
 
 export function useWorkbenchLayout(props: {
@@ -82,12 +80,13 @@ export function useWorkbenchLayout(props: {
   // Mobile browsers keep the web surface. Explicit Material hosts and compact
   // surfaces use their own layouts without changing the full surface preference.
   const materialMobile = isMobile.value && (!hasInjectionContext() || useMaterial3());
+  const canUseCompanion = !isMobile.value && props.variant !== 'compact';
   const windowAvailable = props.variant !== 'compact' && !materialMobile;
   let initialWorkbenchMode: WorkbenchMode = windowAvailable ? 'window' : 'standard';
   try {
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem('aervox-workbench-mode');
-      if (stored === 'standard' || (stored === 'companion' && !isMobile.value && props.variant !== 'compact')) {
+      if (stored === 'standard' || (stored === 'companion' && canUseCompanion)) {
         initialWorkbenchMode = stored;
       }
     }
@@ -144,7 +143,7 @@ export function useWorkbenchLayout(props: {
 
   // 设置弹窗
   const settingsOpen = ref(false);
-  const settingsCategory = ref<'tools' | 'appearance' | 'surfaces' | 'conversation' | 'model' | 'local-models' | 'persona' | 'notifications' | 'voice' | 'plugins' | 'bots' | 'proactive'>(
+  const settingsCategory = ref<typeof settingPages[number]['value']>(
     windowAvailable ? 'appearance' : 'conversation',
   );
   const settingsTargeted = ref(false);
@@ -235,9 +234,9 @@ export function useWorkbenchLayout(props: {
     settingsOpen.value = true;
   }
 
-  function openSettingsCategory(category: typeof settingsCategory.value) {
+  function openSettingsCategory(category: typeof settingsCategory.value | 'notifications') {
     openSettings();
-    settingsCategory.value = category;
+    switchSettingsCategory(category);
     settingsTargeted.value = true;
   }
 
@@ -246,13 +245,13 @@ export function useWorkbenchLayout(props: {
     quietStartup.value = enabled;
   }
 
-  function switchSettingsCategory(category: typeof settingsCategory.value) {
-    settingsCategory.value = category;
+  function switchSettingsCategory(category: typeof settingsCategory.value | 'notifications') {
+    settingsCategory.value = category === 'notifications' ? 'proactive' : category;
   }
 
   function switchWorkbenchMode(mode: WorkbenchMode) {
     if (!windowAvailable && mode === 'window') return;
-    if (mode === 'companion' && (isMobile.value || props.variant === 'compact')) return;
+    if (mode === 'companion' && !canUseCompanion) return;
     if (workbenchMode.value === mode) return;
     menuOpen.value = false;
     studio.home();
@@ -345,6 +344,7 @@ export function useWorkbenchLayout(props: {
     desktopCompanionEnabled,
     showCompanionEnabled,
     windowAvailable,
+    canUseCompanion,
     returnMode,
     studio,
     workbenchMode,

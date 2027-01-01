@@ -30,24 +30,17 @@ body:has(.proactive-companion[data-platform]) {
     overflow: hidden;
     max-height: min(680px, calc(100dvh - 96px)) !important;
   }
-  & .mobile-settings-tabs {
-    margin: 0 var(--panel-edge) 6px;
-    gap: 4px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  & .mobile-settings-tabs { flex: none; margin: 0 var(--panel-edge) 6px; }
+  & .mobile-settings-tabs .aervox-segmented {
+    width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; border: 0;
   }
-  & .mobile-settings-tabs button {
-    padding-inline: 2px;
-    background: transparent;
-    border-radius: 14px;
-    border: 0;
-    font-size: 14px;
-    color: var(--text-secondary);
+  & .mobile-settings-tabs .aervox-segmented button {
+    min-height: 44px; padding-inline: 4px; border: 0; border-radius: 12px; color: var(--text-secondary); font-size: 14px;
   }
-  & .mobile-settings-tabs button:hover { background: var(--bg-hover); }
-  & .mobile-settings-tabs button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
-  & .mobile-first-run-setup { order: 1; padding: 9px var(--panel-edge) 12px; font-size: 13px; color: var(--text-muted); }
+  & .mobile-settings-tabs .aervox-segmented button.active { color: var(--accent); background: var(--accent-soft); }
   & .mobile-settings-panel {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 10px var(--panel-edge) 14px;
@@ -73,12 +66,4 @@ body:has(.proactive-companion[data-platform]) {
   & .advanced-toggle { min-height: 48px; font-size: 14px; text-align: left; }
   & .advanced-content { margin: 0; gap: 0; }
   & .persona-header { flex-wrap: wrap; padding-bottom: 0; }
-}
-@media (max-height: 520px) {
-  .el-dialog.aervox-dialog.mobile-settings-dialog .aervox-dialog-body {
-    display: block;
-    overflow-y: auto;
-    & .mobile-settings-panel { overflow-y: visible; }
-    & .mobile-first-run-setup { padding-block: 0; }
-  }
 }

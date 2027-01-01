@@ -1,5 +1,5 @@
 import { computed, nextTick } from 'vue';
-import { History, MessageCircle, NotebookPen, Sun } from 'lucide-vue-next';
+import { Heart, History, LayoutGrid, MessageCircle, NotebookPen, PanelsTopLeft, Sun } from 'lucide-vue-next';
 import { useWorkbenchContext } from './workbench-context';
 import type { PaletteScope } from './useWorkbenchLayout';
 
@@ -10,6 +10,21 @@ export const destinations = [
   { id: 'diary', label: '日记', icon: NotebookPen },
 ] as const;
 export type Destination = typeof destinations[number]['id'];
+
+const workbenchModes = [
+  { value: 'window', label: '窗边', icon: PanelsTopLeft },
+  { value: 'standard', label: '标准', icon: LayoutGrid },
+  { value: 'companion', label: '桌宠', icon: Heart },
+] as const;
+
+export function useWorkbenchModes() {
+  const { layout } = useWorkbenchContext();
+  return computed(() => workbenchModes.filter(mode => {
+    if (mode.value === 'window') return layout.windowAvailable;
+    if (mode.value === 'companion') return !layout.isMobile?.value && layout.canUseCompanion !== false;
+    return true;
+  }));
+}
 
 export function useWorkbenchNavigation() {
   const { layout, cards, composer, conversation, openCommandPalette } = useWorkbenchContext();

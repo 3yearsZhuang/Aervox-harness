@@ -35,11 +35,15 @@
     margin: 0;
     width: min(320px, calc(100% - 48px));
   }
-  & .sidebar-backdrop { background: var(--win-scrim); }
+  & .sidebar-backdrop {
+    background: var(--win-scrim);
+    -webkit-backdrop-filter: var(--room-overlay-blur);
+    backdrop-filter: var(--room-overlay-blur);
+  }
   & .sidebar-backdrop ~ main .composer-dock::before { display: none; }
-  &.is-mobile .shortcut-kbd { display: none; }
+  &.is-mobile .shortcut-kbd, & .is-overlay .shortcut-kbd { display: none; }
   & .sidebar-header { padding: 16px 18px 17px 21px; }
-  & .brand-badge { cursor: default; opacity: 1; }
+  & .brand-badge { color: var(--win-cream); }
   & .brand-title { font: 600 18px/1.4 var(--win-song); letter-spacing: .035em; }
   & .sidebar-new-chat-wrap { padding-inline: 15px; }
   & .new-chat-btn {
@@ -85,9 +89,7 @@
   & .session-select:disabled { opacity: .68; cursor: default; }
   & .session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .sidebar-nav-section { margin-inline: 13px; padding: 10px 0; }
-  & .sidebar-nav-item { padding-inline: 10px; min-height: 38px; border-radius: 12px; font-size: 14px; }
-  & .sidebar-footer { padding: 11px 15px; }
-  & .mode-switch-btn, & .sparkles-icon { color: var(--win-gold); }
+  & .sidebar-sessions-scroll { min-height: 0; }
   & .aervox-btn.is-icon-only { border-radius: 50%; }
 
   & .standard-topbar {
@@ -226,11 +228,18 @@
   }
 }
 @media (max-height: 590px) {
-  .workbench-standard-sidebar.with-room {
-    overflow-y: auto;
-    & > * { flex-shrink: 0; }
-    & .sidebar-sessions-scroll { flex: none; overflow: visible; }
-    & .sidebar-header { padding-block: 6px; }
+  .aervox-workbench .workbench-standard-sidebar.with-room:not(.is-collapsed) {
+    & > :not(.sidebar-library) { flex-shrink: 0; }
+    & .sidebar-header { padding: 5px 14px; }
+    & .sidebar-new-chat-wrap { padding-bottom: 6px; }
+    & .sidebar-project-bar { margin-bottom: 3px; }
+    & .sidebar-nav-section { padding: 4px 0 8px; }
+    & .destinations-sidebar {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 0 10px 4px;
+    }
+    & .destinations-sidebar button { justify-content: center; flex-direction: column; font-size: 13px; gap: 4px; padding: 5px 0; }
+    & .empty-sessions { padding: 10px 0; gap: 6px; }
   }
   .aervox-workbench:has(.workbench-standard-sidebar.with-room) {
     --room-edge: 8px;
@@ -240,6 +249,12 @@
     & .composer-expanded { padding-block: 8px; gap: 2px; }
     & .composer-expanded textarea { min-height: 32px; }
     & .standard-composer-wrap { padding-bottom: 0; }
+  }
+}
+@media (max-height: 455px) {
+  .aervox-workbench .workbench-standard-sidebar.with-room:not(.is-collapsed) {
+    & .sidebar-library { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    & .sidebar-sessions-scroll { overflow: visible; }
   }
 }
 @media (prefers-reduced-transparency: reduce) {

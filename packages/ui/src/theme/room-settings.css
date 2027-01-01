@@ -2,19 +2,26 @@
 .el-dialog.settings-dialog.room-settings {
   --settings-gutter: clamp(20px, 3vw, 36px);
   & .el-dialog__header { padding: 11px 18px 11px 24px; }
+  &:has(.is-single-pane):not(:has(.nav-back)) { --room-settings-height: 394px; }
+  &:has(.nav-back) .el-dialog__header { padding: 6px 10px 6px 8px; }
+  &:has(.nav-back) .dialog-close-btn { width: 44px; height: 44px; }
+  &:has(.proactive-web):not(:has(.is-single-pane)) { --room-settings-height: 356px; }
+  &:has(.nav-back):has(.proactive-web) { --room-settings-height: 300px; }
   & .header-text strong { font-size: 21px; }
   & .aervox-nav-layout { grid-template-columns: 192px minmax(0, 1fr); }
-  & .aervox-nav-sidebar { padding: 18px 12px; gap: 6px; }
-  & .nav-sidebar-item { min-height: 45px; padding: 10px 14px; gap: 11px; }
+  & .aervox-nav-sidebar { padding: 16px 12px; gap: 6px; }
+  & .nav-sidebar-item { flex-shrink: 0; min-height: 45px; padding: 10px 14px; gap: 11px; }
   & .nav-sidebar-item:hover { background: var(--bg-hover); }
   & .nav-sidebar-item.active { background: var(--accent-soft); color: var(--win-gold); }
   & .nav-item-text strong { font-size: 14px; }
   & .nav-item-icon { width: 17px; height: 17px; }
-  & .aervox-nav-detail { min-width: 0; padding: 24px var(--settings-gutter); overscroll-behavior: contain; }
-  & .settings-page-switcher { margin: -9px 0 24px; }
+  & .aervox-nav-detail { min-width: 0; padding: 18px var(--settings-gutter) 26px; overscroll-behavior: contain; }
+  & .settings-page-switcher { margin: 0 0 20px; flex-wrap: wrap; }
   & .settings-page-switcher button { min-height: 42px; font-size: 14px; }
   & .settings-page-switcher button svg { display: block; }
   & .settings-heading { margin-bottom: 14px; }
+  & .settings-related-page { min-height: 42px; color: var(--accent); padding: 6px 12px; }
+  & .plugin-manager > .aervox-segmented.is-tabs { margin-top: 0; }
   & .settings-subheading { font: 600 18px/1.45 var(--win-song); }
   & .settings-alternatives, & .quick-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: 10px; }
   & .settings-alternatives button, & .quick-tools button {
@@ -105,7 +112,8 @@
 @media (max-width: 680px) {
   .el-dialog.settings-dialog.room-settings {
     --settings-gutter: clamp(12px,4vw,21px);
-    --room-settings-height: 770px;
+    --room-settings-height: 720px;
+    & .settings-related-page { padding-inline: 6px; min-height: 44px; }
     & .el-dialog__header { padding: 4px 10px 4px var(--settings-gutter); }
     & .header-text strong { font-size: 18px; }
     & .aervox-nav-layout { grid-template: auto minmax(0,1fr) / minmax(0,1fr); }
@@ -121,7 +129,7 @@
     & .nav-item-text { flex: none; }
     & .nav-item-text strong { font-size: 12px; }
     & .aervox-nav-detail { padding-block: 12px 20px; }
-    & .settings-page-switcher { margin: -4px 0 16px; flex-wrap: nowrap; }
+    & .settings-page-switcher { margin: 0 0 16px; flex-wrap: nowrap; }
     & .settings-page-switcher.is-tabs button { padding-inline: 6px; flex: 1; white-space: nowrap; }
     & .settings-page-switcher button { font-size: 13px; }
     & .settings-page-switcher button svg { display: none; }
@@ -144,6 +152,8 @@
 }
 @media (max-width: 380px) {
   .el-dialog.settings-dialog.room-settings {
+    & .settings-related-page .btn-icon { display: none; }
+    & .aervox-dialog-header:has(.settings-related-page), & .header-actions:has(.settings-related-page) { gap: 4px; }
     & .nav-item-icon { display: none; }
     & .appearance-settings .settings-theme-row .aervox-segmented svg { display: none; }
     & .settings-mode-row > span { gap: 5px; }
@@ -175,10 +185,5 @@
   & .nav-item-text strong { font-size: 16px; font-weight: 500; }
   & .nav-item-text small { display: none; }
   & .nav-sidebar-item > svg:last-child { opacity: .65; }
-  & .nav-back {
-    display: flex; align-items: center; gap: 8px; align-self: flex-start; flex: none;
-    border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
-    padding-inline: var(--settings-gutter); min-height: 44px;
-  }
-  & .aervox-nav-detail { flex: 1; min-height: 0; padding-top: 8px; }
+  & .aervox-nav-detail { flex: 1; min-height: 0; padding-top: 10px; }
 }

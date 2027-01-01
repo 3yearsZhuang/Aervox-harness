@@ -93,8 +93,13 @@ export function useWorkbenchDirectory(scope: Ref<PaletteScope>, query: Ref<strin
       for (const group of groups.value) {
         const { pages } = group;
         const match = term && pages.find(page => page.label.toLowerCase().includes(term));
-        const aliases = group.id === 'appearance' ? ['通用', '主题', '工具布局', '更多界面']
-          : group.id === 'conversation' ? ['称呼', '角色', '名字', '回车'] : [];
+        const aliases = {
+          appearance: ['通用', '主题', '工具布局', '更多界面'],
+          conversation: ['称呼', '角色', '名字', '回车'],
+          proactive: ['权限', '提醒与权限', '今日提示', '今日待处理提示点', '设备授权', '本机观察', '数据管理'],
+          model: ['模型配置', '服务地址', 'API Key'],
+          plugins: ['插件集市', 'MCP'],
+        }[group.id];
         const target = match ? match.value : group.first;
         list.push({
           id: 'settings-' + group.id, title: match ? match.label : group.label, icon: match ? match.icon : group.icon,

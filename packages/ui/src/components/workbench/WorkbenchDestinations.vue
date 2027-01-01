@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { destinations, useWorkbenchNavigation } from '../../composables/useWorkbenchNavigation';
+import WorkbenchMenuItem from './WorkbenchMenuItem.vue';
 
 defineProps<{ placement: 'top' | 'menu' | 'sidebar' }>();
 const { active, showDot, visit } = useWorkbenchNavigation();
@@ -7,37 +8,23 @@ const { active, showDot, visit } = useWorkbenchNavigation();
 
 <template>
   <div class="workbench-destinations" :class="'destinations-' + placement" role="group" aria-label="主要入口">
-    <button v-for="entry in destinations" :key="entry.id" type="button"
-      :class="{ 'window-menu-item': placement === 'menu' }"
-      :aria-current="active === entry.id ? 'page' : undefined" @click="visit(entry.id)">
-      <component v-if="placement !== 'top'" :is="entry.icon" :size="17" />
-      {{ entry.label }}
+    <WorkbenchMenuItem v-for="entry in destinations" :key="entry.id" :icon="placement === 'top' ? undefined : entry.icon"
+      :label="entry.label" :current="active === entry.id" @click="visit(entry.id)">
       <i v-if="entry.id === 'today' && showDot" class="destination-dot" aria-hidden="true" />
-    </button>
+    </WorkbenchMenuItem>
   </div>
 </template>
 
 <style scoped>
-.workbench-destinations { display: flex; align-items: center; gap: 4px; }
-.workbench-destinations button {
-  border: none; display: inline-flex; align-items: center; gap: 8px;
-  background: transparent; color: inherit; cursor: pointer; font: inherit;
-  min-height: 40px; padding: 0 15px; border-radius: 24px; white-space: nowrap;
-}
-.workbench-destinations button:hover { background: var(--bg-hover, #fff2); }
-.workbench-destinations button[aria-current] { background: #ffffff21; font-weight: 600; }
-.destinations-top { margin-left: 14px; font-size: 14px; }
-.destinations-menu,.destinations-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
-.destinations-sidebar { padding: 0 12px 12px; gap: 3px; }
-.destinations-sidebar button { padding: 0 11px; min-height: 38px; border-radius: 12px; font-size: 14px; }
-.destinations-sidebar button[aria-current] { background: var(--accent-soft); color: var(--accent); }
-.destination-dot { display: inline-block; width: 6px; height: 6px; background: var(--win-gold, var(--accent)); border-radius: 50%; }
-.destinations-sidebar .destination-dot { background: var(--accent); }
+.workbench-destinations { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.destinations-top { margin-left: 14px; grid-template-columns: repeat(4, auto); }
+.destinations-top button { border-radius: 24px; padding-inline: 15px; white-space: nowrap; }
+.destinations-top button[aria-current] { background: #ffffff21; color: inherit; }
+.destinations-menu button { justify-content: center; flex-direction: column; gap: 6px; padding: 9px 2px; }
+.destinations-sidebar { padding: 0 12px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.destination-dot { display: inline-block; vertical-align: top; margin: 2px -8px 0 2px; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
 @media (max-width: 1020px) {
   .destinations-top { margin-left: 4px; gap: 0; }
   .destinations-top button { padding-inline: 10px; }
-}
-@media (max-width: 760px), (pointer: coarse) {
-  .workbench-destinations button { min-height: 44px; }
 }
 </style>

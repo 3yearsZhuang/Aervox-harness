@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { ArrowRight, BookOpen, Check, CircleAlert, Grid2X2, MessagesSquare, RefreshCw, Sun } from 'lucide-vue-next';
 import { AervoxButton, AervoxDialog } from '../../../primitives';
+import WorkbenchDisclosure from '../WorkbenchDisclosure.vue';
 import WorkbenchExtensions from '../WorkbenchExtensions.vue';
 import { useWorkbenchContext } from '../../../composables/workbench-context';
 import { useWorkbenchNavigation } from '../../../composables/useWorkbenchNavigation';
@@ -97,14 +98,13 @@ function returnToRequest() {
           <p v-else-if="!attention && !receipt" role="status">{{ hasHidden ? '到期复习已收起' : '今天没有待处理的事' }}</p>
           <AervoxButton v-if="hasHidden" variant="ghost" @click="showAll">重新显示已收起的复习</AervoxButton>
         </template>
-        <details v-if="recent.length && !selected">
-          <summary>最近复习</summary>
+        <WorkbenchDisclosure v-if="recent.length && !selected" title="最近复习" :icon="BookOpen">
           <div v-for="item in recent" :key="item.id" class="today-row">
             <div>{{ item.completionIsCorrect === true ? '记得' : item.completionIsCorrect === false ? '还需复习' : '未记录自评' }}
               <small v-if="item.updatedAt">{{ when(item.updatedAt) }} 复习</small></div>
             <small v-if="item.nextReview">下次 · {{ when(item.nextReview.dueAt, item.nextReview.timezoneSnapshot) }}</small>
           </div>
-        </details>
+        </WorkbenchDisclosure>
       </template>
       <AervoxButton v-if="openCommandPalette && !selected" class="today-more" variant="ghost" :icon="Grid2X2"
         @click="find('tools')">全部工具</AervoxButton>
@@ -114,9 +114,8 @@ function returnToRequest() {
 
 <style scoped>
 .today-list { display: flex; flex-direction: column; gap: 13px; font-size: 14px; color: var(--text-primary); }
-.today-list h3,.today-list small,.today-list summary { color: var(--text-secondary); font-size: 13px; margin: 0; font-weight: 400; }
+.today-list h3,.today-list small { color: var(--text-secondary); font-size: 13px; margin: 0; font-weight: 400; }
 .today-list small { display: block; line-height: 1.65; margin-top: 3px; }
-.today-list summary { cursor: pointer; padding-block: 10px; }
 .today-list > p { text-align: center; margin: 22px 0; color: var(--text-secondary); }
 .today-row,.today-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .today-row { border-radius: 16px; padding: 14px; background: var(--bg-main); }

@@ -69,6 +69,8 @@ it('blocks form submission while busy and describes voice preparation to the inp
 
 it('keeps run details available when the dialogue is collapsed', async () => {
   const collapsed = ref(true);
+  const narrowSidebar = ref(true);
+  const historyOpen = ref(false);
   const wrapper = mount(ConversationConsole, {
     global: {
       stubs: {
@@ -76,7 +78,7 @@ it('keeps run details available when the dialogue is collapsed', async () => {
         TurnDiagnostics: defineComponent({ props: ['turnId'], template: '<button class="diagnostic-test">运行详情</button>' }),
       },
       provide: { [WORKBENCH_CONTEXT_KEY as symbol]: {
-        layout: { companionDisplayName: ref('小隅'), historyOpen: ref(false) },
+        layout: { companionDisplayName: ref('小隅'), historyOpen, narrowSidebar },
         conversation: {
           turnState: ref({status:'idle'}), retryAvailable: ref(false),
           consoleCollapsed: collapsed, collapsedSummaryText: ref('已完成'), storyViewport: ref(null),
@@ -92,5 +94,10 @@ it('keeps run details available when the dialogue is collapsed', async () => {
   collapsed.value = false;
   await nextTick();
   expect(wrapper.find('.diagnostic-test').exists()).toBe(true);
-  expect(wrapper.find('.message-history-entry').exists()).toBe(true);
+  await wrapper.get('[aria-label="回看完整对话"]').trigger('click');
+  expect(historyOpen.value).toBe(true);
+  narrowSidebar.value = false;
+  await nextTick();
+  expect(wrapper.find('.message-history-entry').exists()).toBe(false);
+  expect(wrapper.find('.diagnostic-test').exists()).toBe(true);
 });

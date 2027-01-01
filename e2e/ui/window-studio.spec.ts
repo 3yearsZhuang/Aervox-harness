@@ -330,7 +330,7 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   await expect(button(page, '展开发消息输入框')).toContainText(draft);
   await button(page, '展开发消息输入框').click();
   await expect(input).toHaveValue(draft);
-  const shortcuts = page.locator('.message-panel-footer');
+  const shortcuts = page.locator('.window-menu');
   await button(page, '今日').click();
   const today = page.getByRole('dialog', { name: '今日', exact: true });
   await expect(today).toBeVisible();
@@ -353,6 +353,7 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
     return route.fulfill({ headers: cors, status: 404, json: {} });
   });
   await page.setViewportSize({ width: 320, height: 568 });
+  await openMenu(page);
   await shortcuts.getByRole('button', { name: '日记', exact: true }).click();
   await expect(button(page, '写今日日记')).toBeVisible();
   const tools = page.getByRole('dialog', { name: '日记', exact: true });
@@ -366,6 +367,7 @@ test('companion keeps the draft and has read-only shortcuts without the tool she
   expect(requests.every(method => method === 'GET')).toBe(true);
   await page.keyboard.press('Escape');
   await expect(tools).toBeHidden();
+  await openMenu(page);
   await shortcuts.getByRole('button', { name: '记录', exact: true }).click();
   await expect(page.getByLabel('搜索记录', { exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');

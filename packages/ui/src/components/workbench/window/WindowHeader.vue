@@ -14,8 +14,8 @@ const quiet = computed(() => studio.scene === 'focus' || studio.scene === 'writi
 </script>
 
 <template>
-  <header class="window-header" aria-label="窗边快捷操作">
-    <button v-if="narrowSidebar && studio.scene === 'home'" type="button" class="win-btn win-today"
+  <header class="window-header" aria-label="窗边快捷操作" :inert="layout.menuOpen.value" :aria-hidden="layout.menuOpen.value">
+    <button v-if="narrowSidebar && !layout.menuOpen.value && studio.scene === 'home'" type="button" class="win-btn win-today"
       @click="visit('today')">今日<i v-if="showDot" aria-hidden="true" /></button>
     <button v-else-if="openCommandPalette && !narrowSidebar && !quiet" type="button"
       class="win-btn" title="查找" aria-label="查找会话、工具和设置" @click="find()">
@@ -30,7 +30,7 @@ const quiet = computed(() => studio.scene === 'focus' || studio.scene === 'writi
       <Moon :size="17" />专注
     </button>
     <SeaSound v-if="quiet" />
-    <button v-else-if="!narrowSidebar" class="win-btn win-settings" type="button" aria-label="打开设置" title="打开设置"
+    <button v-else-if="layout.isWeb.value && !narrowSidebar" class="win-btn win-settings" type="button" aria-label="打开设置" title="打开设置"
       @click="layout.openSettings()">
       <Settings :size="18" />
     </button>

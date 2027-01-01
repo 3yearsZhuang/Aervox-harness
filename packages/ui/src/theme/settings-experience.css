@@ -52,6 +52,7 @@
 .settings-dialog :is(.llm-preset-actions, .voice-preset-actions) { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
 .settings-dialog :is(.plugin-card-icon, .skill-card-icon, .tool-card-icon) { background: transparent; border-radius: 0; color: var(--text-secondary); }
 .settings-dialog :is(.llm-preset-active-badge, .voice-preset-active-badge, .active-badge) { padding: 0; background: transparent; border: 0; color: var(--accent); font-size: var(--avx-font-size-xs); }
+.settings-dialog .quick-tools-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .settings-dialog .quick-tools { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .settings-dialog .quick-tools button { padding: var(--avx-space-7) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .settings-dialog .control-center-item { gap: var(--avx-space-6); border-radius: 0; background: transparent; }

@@ -139,9 +139,19 @@
     text-shadow: 0 1px 6px #06192db3;
   }
   & .pc-whisper-input input { padding-left: 4px; }
-  & .pc-home-entry { background: #e1f1ff12; gap: 4px; font-size: 14px; }
-  & .pc-home-entry span { color: var(--win-gold); font-weight: 500; }
-  & .pc-home-nav { gap: 9px; }
+  & .pc-home-nav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px;
+    background: var(--bg-input); border-radius: 20px; box-sizing: border-box;
+  }
+  & .pc-home-nav .pc-home-entry {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px 2px; border: none; background: transparent; color: var(--text-primary); gap: 6px;
+    border-radius: 14px; font-size: 14px; line-height: 1.4; text-align: center;
+  }
+  & .pc-home-nav .pc-home-entry:not(:disabled):hover { color: var(--win-gold); background: var(--bg-hover); }
+  & .pc-home-nav .btn-icon { width: 17px; height: 17px; }
+  & .pc-home-nav .btn-text { min-width: 0; }
+  & .pc-home-nav small { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; }
   & .pc-interaction { padding: 16px; }
   & .pc-feedback { font-size: 14px; }
   & > .pc-mobile-session-feedback { color: var(--danger); }
@@ -205,16 +215,17 @@
     & .pc-pet-wrap { width: 100%; height: clamp(366px, 82dvh, 890px); }
     & .pc-pet-wrap canvas { touch-action: pan-y pinch-zoom !important; }
     & .pc-dialogue { margin: 0; }
-    & .pc-home-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
     & .pc-dialogue-box:not(.pc-dialogue-box--notice) { max-height: 22dvh; }
-    & .pc-home-entry { padding: 9px 14px; }
   }
 }
 @media (max-height: 520px), (max-width: 360px) {
   :root .proactive-companion[data-platform]:not([data-design-system]) {
-    & .pc-home-nav { grid-template-columns: 1.42fr repeat(3,1fr); gap: 4px; }
-    & .pc-home-entry { align-items: center; padding: 4px; min-height: 44px; font-size: 13px; }
-    & .pc-home-entry small { display: none; }
+    & .pc-home-nav .pc-home-entry { padding-inline: 0; font-size: 13px; gap: 4px; }
+  }
+}
+@media (max-height: 400px) {
+  :root .proactive-companion[data-platform]:not([data-design-system]) {
+    & .pc-home-nav .pc-home-entry { min-height: 44px; flex-direction: row; }
   }
 }
 @media (max-height: 520px) {

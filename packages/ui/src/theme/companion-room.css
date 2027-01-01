@@ -47,11 +47,7 @@
   }
   & .aervox-companion-avatar.has-binding-notice .aervox-live2d-pet__status { top: 80px; }
   & :is(.window-nav, .floating-top-actions) { top: var(--room-inset); height: var(--win-top); }
-  & .window-menu { max-height: calc(100dvh - var(--room-inset) - var(--win-top) - 8px); }
-  & .window-menu .companion-return { display: none; }
-  & .window-menu .menu-item { height: auto; font-weight: 400; }
-  & .window-menu .menu-item::before { display: none; }
-  & .window-menu .menu-item span { display: inline; }
+  & .window-menu { max-height: calc(100dvh - var(--room-inset) - var(--menu-offset) - max(8px, env(safe-area-inset-bottom))); }
   & .floating-top-actions {
     right: var(--win-frame);
     gap: 9px;
@@ -278,7 +274,6 @@
     & .window-brand { gap: 6px; font-size: 16px; }
     & .window-mark { width: 25px; height: 25px; }
     & .window-back { display: none; }
-    & .window-menu .companion-return { display: flex; }
     & .companion-tools { width: 37px; height: 37px; padding: 0; }
     & .companion-tools span { position: absolute; clip-path: inset(50%); }
     & .side-card { --control-card-padding: 12px; }
@@ -356,9 +351,6 @@
 }
 
 @media (max-width: 880px) {
-  /* Once the shared focus timer is active, keep the compact header focused on
-     the timer controls and leave the four destinations inside the menu. */
-  .mode-companion:has(.focus-control) .destinations-top { display: none; }
   .mode-companion .floating-top-actions :is(.floating-settings, .floating-search) { display: none; }
   .mode-companion .companion-tools span { position: absolute; clip-path: inset(50%); }
 }

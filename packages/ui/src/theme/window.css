@@ -70,7 +70,7 @@
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   line-height: 1.55;
 }
-:is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.window-menu .window-menu-item,.window-menu .menu-item,.win-link) {
+:is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.win-link) {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -87,11 +87,11 @@
   cursor: pointer;
   transition: background .18s, color .18s, transform .18s;
 }
-:is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.window-menu .window-menu-item,.window-menu .menu-item,.win-link) svg {
+:is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.win-link) svg {
   flex-shrink: 0;
   stroke-width: 1.7;
 }
-:is(.mode-window, .mode-companion) :is(.win-btn,.window-menu .window-menu-item,.window-menu .menu-item):hover:enabled { background: #fff2; }
+:is(.mode-window, .mode-companion) :is(.win-btn):hover:enabled { background: #fff2; }
 :is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.win-link):active:enabled { transform: translateY(1px); }
 :is(.mode-window, .mode-companion) :is(.win-btn,.win-link):disabled { opacity: .56; cursor: default; }
 :is(.mode-window, .mode-companion) :is(.win-btn,.window-brand,.window-moment,.win-link,.window-lamp):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -144,95 +144,57 @@
   background: #ffbe73;
   mask: url("../assets/brand/sleeping-cat.svg") center / contain no-repeat;
 }
+.aervox-workbench:is(.mode-window, .mode-companion):has(.window-brand[aria-expanded="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: #081b2c54;
+  -webkit-backdrop-filter: var(--room-overlay-blur);
+  backdrop-filter: var(--room-overlay-blur);
+}
 .window-menu {
+  --menu-offset: max(var(--win-top) - 6px, var(--win-top) / 2 + 30px);
   position: absolute;
   left: -8px;
-  top: calc(100% - 6px);
-  width: min(340px, 90vw);
-  max-height: calc(var(--win-visible-height, 100dvh) - var(--win-top) - env(safe-area-inset-top) - 10px);
-  padding: 10px;
+  top: var(--menu-offset);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(330px, calc(100vw - 2 * var(--win-frame)));
+  max-height: calc(var(--win-visible-height, 100dvh) - var(--menu-offset) - env(safe-area-inset-top) - max(10px, env(safe-area-inset-bottom)));
+  padding: 11px;
   border-radius: var(--win-radius);
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: #fff5 transparent;
   overscroll-behavior: contain;
 }
-:is(.mode-window, .mode-companion) .window-menu { box-shadow: var(--win-shadow), inset 0 0 0 100vmax #0a1a2d57; }
-:is(.mode-window, .mode-companion) .window-menu :is(.window-menu-item,.menu-item) {
-  justify-content: flex-start;
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  min-height: 42px;
-  gap: 9px;
-  border-radius: 12px;
-  font-size: 14px;
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.window-menu kbd { margin-left: auto; font-size: 12px; opacity: .7; }
-.window-menu-section {
+:is(.mode-window, .mode-companion) .window-menu { box-shadow: var(--win-shadow), inset 0 0 0 100vmax #0a1a2d66; }
+.window-menu .workbench-menu-item.menu-search { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-secondary); }
+.window-menu .workbench-menu-item.menu-search:hover { background: var(--bg-hover); }
+.window-menu kbd { margin-left: auto; font-size: 12px; opacity: .8; white-space: nowrap; }
+.window-menu .window-layout-choices {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 4px;
-}
-.window-menu-section + .window-menu-section { margin-top: 12px; }
-.window-menu-section-label {
-  grid-column: 1 / -1;
-  padding: 2px 10px 4px;
-  color: #e0e6ed;
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: .06em;
-}
-:is(.mode-window, .mode-companion) .window-menu .window-menu-item.menu-search {
-  background: #0d1d313d;
-  border: 1px solid var(--border);
-  margin-bottom: 8px;
-}
-.window-menu .window-menu-section-label { margin-top: 10px; padding-bottom: 6px; }
-.window-layout-choices {
-  display: flex;
-  background: var(--bg-input);
-  border-radius: 16px;
-  padding: 4px;
-}
-:is(.mode-window, .mode-companion) .window-layout-choices button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  gap: 6px;
-  flex: 1;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  box-sizing: border-box;
   border: 0;
-  background: none;
-  border-radius: 12px;
-  padding-inline: 4px;
-  font-size: 14px;
+  background: var(--bg-input);
 }
-.window-menu .window-layout-choices button:hover { background: var(--bg-hover); }
-.window-menu .window-layout-choices button[aria-pressed="true"] { background: #ffffff25; font-weight: 600; }
-.window-menu :is(button,.window-menu-item):focus-visible { outline: 2px solid var(--win-gold); outline-offset: -2px; }
+.window-menu .window-layout-choices button { min-width: 0; min-height: 40px; padding: 6px 2px; font-size: 14px; }
+.window-menu .window-layout-choices button.active { border-color: transparent; }
 .window-header .win-today i { width: 5px; height: 5px; background: var(--win-gold); border-radius: 50%; }
 @media (max-width: 760px), (pointer: coarse) {
-  :is(.mode-window,.mode-companion) .window-menu :is(.window-menu-item, .window-layout-choices button) { min-height: 44px; }
-}
-@media (max-width: 620px), (pointer: coarse) {
   .window-menu { left: 0; }
+  .window-menu .window-layout-choices button { min-height: 44px; }
   .window-menu kbd { display: none; }
 }
-@media (max-width: 370px) {
-  :is(.mode-window,.mode-companion) .window-menu :is(.window-menu-item, .menu-item) { padding-inline: 7px; font-size: 13px; gap: 7px; }
-}
-@media (max-height: 590px) {
-  .window-menu { padding: 8px; }
-  .window-menu-section { row-gap: 0; }
-  .window-menu-section + .window-menu-section { margin-top: 5px; }
-  .window-menu-section-label { padding-block: 2px; }
+@media (max-height: 420px) {
+  .window-menu { padding: 8px; gap: 3px; }
+  .window-menu .destinations-menu button { gap: 3px; padding-block: 5px; }
 }
 .aervox-workbench.mode-window .immersive-console {
   position: absolute;

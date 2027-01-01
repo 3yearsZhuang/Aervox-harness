@@ -4,7 +4,7 @@ import ConversationHistoryStatus from './ConversationHistoryStatus.vue';
 import WindowStudio from './window/WindowStudio.vue';
 import { AervoxButton, AervoxCard } from '../../primitives';
 import { computed, ref, watch } from 'vue';
-import { CalendarDays, ChevronDown, ChevronRight, ChevronUp, History, MessagesSquare, MoreHorizontal, NotebookPen } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight, ChevronUp, History, MoreHorizontal } from 'lucide-vue-next';
 import ExtensionSlot from '../extension/ExtensionSlot.vue';
 import ToolApprovalCard from './ToolApprovalCard.vue';
 import TurnDiagnostics from './TurnDiagnostics.vue';
@@ -121,20 +121,9 @@ watch(() => sessions?.activeSession?.value?.id, () => { recordsOpen.value = fals
     </div>
 
     <footer v-if="!consoleCollapsed" class="companion-panel-footer message-panel-footer" aria-label="陪伴快捷操作">
-      <AervoxButton v-if="!isGreeting" variant="ghost" size="sm" class="message-history-entry" type="button" aria-label="回看完整对话" @click="historyOpen = true">
+      <AervoxButton v-if="!isGreeting && layout.narrowSidebar?.value" variant="ghost" size="sm" class="message-history-entry" type="button" aria-label="回看完整对话" @click="historyOpen = true">
         <History :size="15" />回看
       </AervoxButton>
-      <template v-if="layout.narrowSidebar?.value">
-        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openTaskCenter()">
-          <CalendarDays :size="15" />今日
-        </AervoxButton>
-        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openRecords()">
-          <MessagesSquare :size="15" />记录
-        </AervoxButton>
-        <AervoxButton variant="ghost" size="sm" type="button" @click="layout.openTool('diary')">
-          <NotebookPen :size="15" />日记
-        </AervoxButton>
-      </template>
       <AervoxButton v-if="conversation.historyEnabled || latestAssistantLine?.turnId" variant="ghost" icon-only type="button"
         class="companion-saved-toggle" aria-label="对话详情" title="保存记录与运行详情"
         :aria-expanded="Boolean(showRecords)" aria-controls="companion-records"
