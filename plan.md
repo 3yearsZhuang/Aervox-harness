@@ -26,66 +26,29 @@
 
 同一缺口只在对应 ITER 维护；上表用于导航。已有切片、未完成设计、外部环境验收和正式发布分别陈述；不设未经确认的日期、平台顺序或采购承诺。
 
-**本轮接续验证：** `fix/plan-safety-contract-continuation` 的新 `./aervox ci all` 退出 0，构建 32、类型 56 个任务及守卫、OpenAPI 兼容、HLS、删除故障、Native Search/Runtime 与 文档门禁通过；API 947、仓储 742、Worker 161、Host Runtime 306、Core 501、Host Agent 121、客户端 218、Panels 157、工作台 11 项通过，1 项既有真实模型跳过保留、不计通过。相关 Chromium 3 项和依赖审计另验通过（0 未审阅、2 既有审阅路径、0 过时例外）。全量先捕获 OpenAPI 预算，再捕获工作台旧简化插件夹具造成的 8 项失败；分别通过组件复用和完整响应夹具修复，重新全量通过。随后仅补验证记录并复验文档，新提交远端结果由接续 PR 保存；负载演练的 NOT CLEAN、真实环境及全计划未闭合项仍按各条保留。
-
-<a id="core-repository-migration"></a>
-
-### ITER-035 接续 · 已移交：Core 独立仓库与必需子模块
-
-维护者已授权将 `packages/core` 迁至 `Aervox-agent` 组织下的公开 [Aervox-core](https://github.com/Aervox-agent/Aervox-core)，再以固定提交的 Git submodule 接回原路径，沿用 [ADR-021](docs/reference/adr/ADR-021-aervox-core-standalone-package.md#仓库分离与主仓集成) 与 ITER-035/037，不分配并行编号。
-
-**结果：** Core 保留路径过滤历史、真人提交者与 Apache-2.0；生产源码与公共 API 兼容；主仓经 workspace 消费，业务 Schema 类型兼容证明留在宿主。首次安装与 CI 精确初始化必需 Core，缺失或版本失配明确失败；`reference/` 保持可选，仅完整门禁按需初始化 DSH 夹具。独立仓库与主仓分别核对冷检出、冻结安装、构建/类型/测试与公开远端 gitlink。冷克隆验证了缺 Core 明确拒绝，`mise tasks run install` 只初始化 Core 并冻结安装根依赖，8 个参考子模块保持未初始化。
-
-**边界：** 源码迁移不代表公开 npm 发行或产品发布。精确提交的远端检查与合入状态由 [PR #348](https://github.com/3yearsZhuang/Aervox-harness/pull/348)、[Core PR #1](https://github.com/Aervox-agent/Aervox-core/pull/1)、[PR #2](https://github.com/Aervox-agent/Aervox-core/pull/2) 保存。
-
-<a id="iter-073"></a>
-
-### ITER-073 · 已移交：第一方插件组织集合仓与固定接入
-
-维护者已接受在 `Aervox-agent` 建立 `Aervox-plugins` 集合仓，整体以固定提交 submodule 挂载到 `plugins/`，保留包名、接口与默认产品组成。决定见 [ADR-031](docs/reference/adr/ADR-031-first-party-plugin-repositories.md)，同步修订 ADR-016 与 ITER-026 的源码托管限制。
-
-**结果：** 3 个有代码插件与 6 个声明式插件（71 个受跟踪文件）保留目录过滤历史、真人作者与原许可；集合仓在固定宿主内由根工具链和根锁编排，不在插件目录单独安装。产品子模块准入、受跟踪扫描与清理保护扩展到集合仓；真实 Git 回归覆盖缺失、错 SHA、冲突索引、包名漂移、嵌套 gitlink、凭据漏扫与忽略子模块配置。
-
-**边界：** 本批不等待或捎带 FlowCampus 的并行工作；该工作后续重基到集合仓与主仓集成边界，不从开发分支或未提交工作树提取。交付见 [PR #349](https://github.com/3yearsZhuang/Aervox-harness/pull/349)。
-
-<a id="iter-074"></a>
-
-### ITER-074 · 已移交：UI Surfaces 第一方根界面表面包迁入 Aervox-plugins
-
-第一方根界面表面包迁入集合仓的 `plugins/surfaces/`，主仓以 workspace 消费，保留包名与受信 surface 装配。迁移后根界面与设置面板的发布随集合仓走，主仓只固定 gitlink。
-
-**边界：** 本次迁移不改变界面行为、布局或既有验收结论；表面包的独立构建、分发与装机验证随集合仓 CI 保存。
+**本轮接续验证：** 各切片的构建、类型、测试、守卫、依赖审计及远端检查结果由对应 PR 与 CI 保存；负载演练 `NOT CLEAN`、真实环境及全计划未闭合项按各条保留。
 
 <a id="iter-075"></a>
 
 ### ITER-075 · 规范已实施，声明工具的实际执行接线待补
 
-维护者已要求按集合仓原 PR #2 完成命名、七分类目录、版本、Registry 与发布门禁的实际实现，决定见 [ADR-032](docs/reference/adr/ADR-032-plugin-ecosystem-standard.md)。依赖已移交的 ITER-073/074；不捎带仍待重组的主仓 #346/#347。
+维护者已要求按集合仓原 PR #2 完成命名、七分类目录、版本、Registry 与发布门禁的实际实现，决定见 [ADR-032](docs/reference/adr/ADR-032-plugin-ecosystem-standard.md)。依赖已移交的 ITER-073/074。
 
-- 集合仓恢复目标规范并迁移九个插件源码和标识，保留现有包名与受信 surfaces；宿主同步 Contracts、发现、工作区、打包、市场与消费者。
-- Registry 只登记校验过的真实发布，发布与破坏性检查复用共享合同和根锁；没有发布时保持空索引。
-- 维护者已选择显式离线身份迁移工具：停写、备份、staging、校验、原子换目录和回滚包；本次只实现和测试工具，不操作用户业务数据。不可变历史和撤权证据不重写为新授权。
-- [集合 PR #4](https://github.com/Aervox-agent/Aervox-plugins/pull/4) 已保留历史合入 `85f002f4223cba5e0b3d9eccdd89ff7c10621525`，文件树与已验证候选一致；[主仓 PR #352](https://github.com/3yearsZhuang/Aervox-harness/pull/352) 固定该实际合并提交并交付宿主实现。维护者已授权两仓合并，主仓按最终 gitlink 复验及当前提交远端检查通过后合入。
-- 两仓本地全量与远端冷检出检查已通过；主仓 8/8，包括 API E2E 45/45、Chromium UI E2E 37/37 和三平台原生合同。集合作者门禁验证九个身份和可重现分发包，迁移 CLI 30 项及真实完整 Schema 用例通过。没有执行业务库迁移或首次真实发布，相关实际操作继续单独验收。
+- **已交付：** [集合 PR #4](https://github.com/Aervox-agent/Aervox-plugins/pull/4) 与 [主仓 PR #352](https://github.com/3yearsZhuang/Aervox-harness/pull/352) 完成目标规范、九个插件迁移、宿主契约/发现/市场/打包同步与空索引 Registry。显式离线身份迁移工具已实现并验证，未操作用户业务库或执行首次真实发布。
+- **首个只读工具切片：** `anki_list_providers` 与 `diary_list_styles` 已通过 [集合 PR #14](https://github.com/Aervox-agent/Aervox-plugins/pull/14) 与 [主仓 PR #368](https://github.com/3yearsZhuang/Aervox-harness/pull/368) 配对合入，复用 Core `HostToolRuntime` 与组合 SQL 快照读取真实元数据；不创建 Turn、审批或外部请求。权限按 SQL 快照时点观察，存在并发窗口，不承诺墙钟即时强撤权。
 
-**声明兑现接续：** `c1af1099` 下，以下 5 个声明式插件共 8 个工具只有 Manifest/SKILL 声明，未找到对应执行 handler。[安装服务](packages/host-runtime/src/modules/ecosystem/plugins/service.ts)只登记工具定义，[Core 工具运行时](packages/core/src/host-tool-runtime.ts)过滤未绑定工具并拒绝直接调用；包安装、配置校验或名字出现在清单中不构成工具可用证据。保留上述已交付的生态规范与迁移结果，本条接续声明到受信执行的兑现，不重新实现另一套运行时。
+**声明兑现接续：** 仍有 6 个声明工具未找到执行 handler，[安装服务](packages/host-runtime/src/modules/ecosystem/plugins/service.ts)只登记定义，[Core 工具运行时](packages/core/src/host-tool-runtime.ts)过滤未绑定工具并拒绝直接调用：
 
 | 插件声明 | 尚缺执行接线的精确工具名 | 已有能力与保留边界 |
 |---|---|---|
-| [Anki](plugins/plugins/tool/anki-sync/plugin.manifest.json) | `anki_import_deck` | `anki_list_providers` 已接到真实题库注册表与 HostToolRuntime（集合 PR #14 已合入、主仓 PR #368 最终配对）；CSV/TSV/JSON 已有宿主导入入口，本地导入不等于 OAuth、增量同步、冲突及撤权闭环 |
+| [Anki](plugins/plugins/tool/anki-sync/plugin.manifest.json) | `anki_import_deck` | `anki_list_providers` 已接线；CSV/TSV/JSON 本地导入不等于 OAuth、增量同步、冲突及撤权闭环 |
 | [OCR](plugins/plugins/tool/multimodal-ocr/plugin.manifest.json) | `ocr_parse_attachment` | 实际附件解析由 ITER-076 闭合，不能接到 Mock 后宣称完成 |
-| [日记风格](plugins/plugins/workflow/diary-distillers/plugin.manifest.json) | `diary_generate_styled` | `diary_list_styles` 已接到真实风格注册表与 HostToolRuntime（集合 PR #14 已合入、主仓 PR #368 最终配对）；生成继续使用已有 `styleId` 入口，不另写日记事实 |
-| [Home Assistant](plugins/plugins/tool/home-assistant/plugin.manifest.json) | `homeassistant_call_service`、`homeassistant_get_state` | 已有另名 `ha_*` 内置工具，明确受信映射与参数差异，真实平台验收仍保留 |
+| [日记风格](plugins/plugins/workflow/diary-distillers/plugin.manifest.json) | `diary_generate_styled` | `diary_list_styles` 已接线；生成复用已有 `styleId` 入口，不另写日记事实 |
+| [Home Assistant](plugins/plugins/tool/home-assistant/plugin.manifest.json) | `homeassistant_call_service`、`homeassistant_get_state` | 已有另名 `ha_*` 内置工具，须明确受信映射与参数差异；真实平台验收仍保留 |
 | [小米健康](plugins/plugins/sync/xiaomi-health/plugin.manifest.json) | `xiaomi_health_sync_daily` | 已有 `health_get_*` 只读工具；同步写入、厂商账号资格和副本删除须分别取证 |
 
-- **首个工具切片（2026-11-06，本地实施）：** 两个插件的受信 `/server` 包与 Manifest/SKILL/README 统一为 `1.1.0`，通过可选 catalog 窄口读取真实元数据；宿主出厂发现同步登记 Manifest 工具，按同版 Manifest 与安装 version/checksum 绑定精确 ID，只读 handler 复用 Core HostToolRuntime。直接调用和模型入口共用纯判定与一次组合 SELECT，入场固定生命周期及授权 ID，返回快照按原身份复验；相关有效授权最多 256 行，超预算拒绝，NUL 文本与整数身份精确往返。权限按 SQL 快照读取时点观察，取得快照至调用方收到结果之间仍有并发窗口，不承诺墙钟即时强撤权。缺端口不贡献工具，缺配置仍可读，不创建 Turn、审批、业务事实或外部网络请求。
-- **本地证据：** Node `24.21.0` 子进程下，[直接/模型组合快照回归](packages/host-runtime/test/plugin-runtime-catalogs.test.ts) 33 项及既有绑定/审批合计 84 项通过，两插件 8 项通过；[真实 API 同源调用](apps/api/test/plugin-runtime-catalogs.test.ts) 与相关 API 36 项通过，最终精确调用复验通过。Repositories、Host Plugin API、Host Runtime、API 构建/类型检查、20 项分发/子模块/可移除回归、边界/纯净/工作区覆盖、插件作者可重现打包、文档与 frozen install 均通过。独立源码复审、33 项回归及最后模型快照前改权限的反例单独复验通过。配对 PR、最终 gitlink、远端冷检出和正式发布验收仍待完成，本条未关闭。
-- **联合终审（2026-11-06 至 2026-11-07）：** 最终组合为宿主 `255e671c` 与插件 gitlink `b06e9720`，已合入宿主主线 `7886042f` 和插件主线 `86ea6995`；可选插件合同、资源探针、冷检出守卫与删除账本诊断均进入组合。`./aervox ci all` 全部通过，覆盖 Host Runtime 365、API 1027、Repositories 962、Worker 177 项测试，以及删除故障、Rust 原生和 文档门禁；DSH 真实模型与未构建参考库产物的两个条件分支跳过，不作为本切片验收证据。首次联合门禁在 `07863b0b` 发现新插件缺架构归属、会话总出口形成运行时依赖环，未通过；已有声明准备、scope 与进程修订函数原样抽到共享叶文件，精确登记两插件对 Core/Host Plugin API 的依赖，未增加环豁免或执行器，`0539bdd8` 独立差量复审和此前完整门禁通过。配对 PR、公开宿主 SHA 对应的插件 CI pin 和远端冷检出仍待验证。
-- **首页组合复验（2026-11-07）：** [主仓 PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362) 已按精确提交 `85e1d8ae` 的 10 项远端成功检查合入 `4ae535c7`，固定首页集合 `bad07ef7`。只读工具候选吸收这组已审主线，宿主 `585c791b` 与集合 `fcfc4aa4` 的 frozen install、`./aervox ci all`、当时 10 个插件分发包和全部插件预检通过，覆盖 API 1029、Repositories 964、Host Runtime 365、Worker 177 项；手机/Web 两个 Chromium 首页回归通过，DSH 两个既有条件跳过保留。[集合 PR #14](https://github.com/Aervox-agent/Aervox-plugins/pull/14) 与 [主仓 PR #368](https://github.com/3yearsZhuang/Aervox-harness/pull/368) 继续按公开兼容 Host、集合先合入、主仓固定最终 gitlink 的顺序交付；旧候选 `bdce8a8c` 的 10 项远端检查不能替代新组合检查。
-- **最终配对（2026-11-07）：** 集合 PR #14 的精确 head `5e024d89` 在公开兼容 Host `529fac9c` 完成冷检出全量门禁、文档/工作区及依赖审计后合入 `b494c421edb97764e6397fb2d0f6e03a67fcc9b7`，与已审候选文件树相同；主仓 `529fac9c` 的 10 项远端检查通过。主仓固定该实际集合合并 SHA，frozen install、33 项直接/模型消费者与 10 个分发包复验通过；首次并行复验被构建产物重建与未登记最终 gitlink 拒绝，未执行产品测试，登记 gitlink 并串行后通过。最终主仓 head 远端检查继续取证；两个只读工具交付不关闭余下 6 项声明或正式发布。
-- **余下声明：** 本切片后保留 6 个未接线工具；按个人助手场景逐个补写，不关闭整项。插件目前的 desktop/web/cli 声明不等于 mobile 可用，新增 mobile 目标须有实际组合根接线和兼容版本决定。
-- **实施与依赖：** 逐个确定声明到现有领域/受信 handler 的映射，统一 Manifest、SKILL、配置、参数和结果；未接通时显示实际不可用并纠正支持说明。依赖 ITER-071 工具身份与审批代际、ITER-006/013 权限和撤权、ITER-003 数据删除；不靠开放任意第三方代码补齐第一方工具。
-- **退出条件：** 8 个声明分别提供真实调用结果或明确的暂缓/取消决定；实现缺席不得虚报可用。已接通项验证实际结果与持久副作用、失败/取消、重复请求，以及停用/换代/撤权后旧调用拒绝。以宿主内置入口可用替代精确声明兑现时，须同步清单与兼容决定，不能静默重命名或重复注册。
+- **实施与依赖：** 按个人助手场景逐个补写，未接通时显示实际不可用并纠正支持说明。插件 `desktop/web/cli` 声明不等于 `mobile` 可用，新增 mobile 目标须有组合根接线与兼容决定。依赖 ITER-071 工具身份与审批代际、ITER-006/013 权限和撤权、ITER-003 数据删除；不靠开放任意第三方代码补齐第一方工具。
+- **退出条件：** 8 个声明分别提供真实调用结果或明确的暂缓/取消决定；已接通项验证实际结果与持久副作用、失败/取消、重复请求，以及停用/换代/撤权后旧调用拒绝。以宿主内置入口替代时须同步清单与兼容决定，不能静默重命名或重复注册。
 
 <a id="iter-071"></a>
 
@@ -112,44 +75,25 @@
 
 ### ITER-076 · 拒绝防线已实现，真实附件扫描与 OCR 仍待接线
 
-CAP-012/025、FR-EXT-001/002。`c1af1099` 的[内容模块装配](packages/host-runtime/src/modules/knowledge/content/index.ts)未注入真实解析器；[默认 OCR](packages/host-runtime/src/modules/knowledge/content/parser-port.ts)忽略附件，返回固定数学题与随机置信度；[附件路由](packages/host-runtime/src/modules/knowledge/content/routes.ts)的元数据/二进制上传直接写 `scanStatus=clean`，解析再把 Mock 结果持久为 `completed` 或 `low_confidence`。此为实现缺口，不能以现有上传、解析记录和纠正接口的测试视为真实扫描或 OCR 完成。
+CAP-012/025、FR-EXT-001/002。生产[内容模块装配](packages/host-runtime/src/modules/knowledge/content/index.ts)未注入真实解析器；旧[默认 OCR](packages/host-runtime/src/modules/knowledge/content/parser-port.ts)返回 Mock 结果，上传曾直接写 `scanStatus=clean`。
 
-- **先闭合扫描准入：** 首个切片先移除上传直接写 `clean` 和生产默认 Mock 回退，不等待真实 Provider 选型。按 [AC-FR-EXT-001-02](docs/reference/SRS.md#fr-ext-001-附件上传与用途声明) 接入真实扫描结果和状态转换；扫描未完成、失败、不可用或未知时阻断解析与模型使用，只有实际通过结果可写 `clean`。两个上传入口复用同一准入，不在重试或恢复时绕过；先拒绝虚假通过，再验证扫描能力。
-- **首个拒绝切片：** `fix/iter-076-attachment-admission` 的上传保持 `pending`，生产 ParserRegistry 不装配 Mock 或不支持格式回退；模型附件引用统一返回 `ATTACHMENT_SCAN_UNVERIFIED`，在接单和会话创建前拒绝，输入框保留草稿并提示纯文本继续。解析/删除在写者事务内核对来源，迟到结果不复活已删附件。已知附件回执及损坏回执关联的消息、Memory、FTS、Embedding 与日记来源拒绝模型使用；用户历史保留，未关联/缺失历史来源不补造证明。原语法拒绝候选 `4fd48d49` 的 Node 24 仓储 48、API 45、输入框 1 项最终回归、独立复审及 `./aervox ci all`（退出 0）已通过，后续同步主线仅更新提交元数据。有效 JSON 的损坏意图/消息结构拒绝修复已独立审查并提交为 `d2e0ce9d`；追加摘要差量须重新独立复审和完整门禁，不沿用旧代码的通过证据。
-- **回执摘要追加候选：** 实际 SQLite 反例确认，把规范历史附件回执的附件数组改为空但保留旧哈希会开放来源；当前差量在模型来源读取和派生写者快照内，以宿主同步 SHA-256 重算选中回执原文的规范意图摘要。每条原文有界读取 256 KiB，超限拒绝；原生来源标识经 JSON 引用保留完整 NUL 身份。FTS 写入/重建在写者快照逐条验收，排序命中仍回读当前来源；每次模型上下文构建重新读取历史与记忆。生产自动召回的最后正文快照同时核对本机 `memory_long/auto_recall` 未撤销授权，迟到授权回调不能代替真实授权表。旧哈希、工具步骤间缓存、授权检查期间来源变更和本机授权撤销反例已有红/绿证据，API 42 与原生上下文/日记 12 项综合回归通过。SQL 到模型请求/投递仍有观察窗口；泛化外部授权、遗失/未链接历史来源仍独立待验。真实扫描、持久扫描证明、兼容迁移、OCR 和未知来源责任按本条接续，不以拒绝防线关闭整个能力。
-- **再接真实解析：** 评审允许格式、扫描/解析 Provider、本地与出网边界、许可和预算；生产装配读取实际附件，未配置或失败明确不可用，Mock 只用于显式测试/演示。保留来源、解析版本、置信度、人工纠正与幂等；低置信识别不得自动计分或更新掌握度。公式/实体抽取的支持声明须逐项有真实输出，不随普通 OCR 自动兑现。
-- **依赖：** 与 ITER-075 协同确定 OCR 工具合同；真实扫描/解析独立通过后，由 ITER-075 接线并验收调用。对应共享 API/Schema 由 ITER-064 承接，原图及派生删除依赖 ITER-003，资源/取消门槛依赖 ITER-013。Provider 或出网责任差量先更新对应合同，重大决定进入 ADR。CAP-024 的完整文献阅读另由 ITER-077 裁决，不由 OCR 替代。
-- **退出条件：** 不同真实附件产生对应解析结果；待扫描、恶意/失败样本、缺 Provider、超限/超时、取消、重试/回执丢失、低置信纠正与来源删除有可复现证据。未通过扫描的附件不进入模型，迟到扫描/解析结果不得复活已删除内容；夹具与真实 Provider、代码门禁与目标环境验收分别记录。
+- **拒绝防线（已实现）：** 上传保持 `pending`，生产 `ParserRegistry` 移除 Mock 与不支持格式回退；模型附件引用返回 `ATTACHMENT_SCAN_UNVERIFIED` 并在接单前拒绝。解析/删除在写者事务内核对来源，已知及损坏附件回执关联的消息、Memory、FTS、Embedding 与日记拒绝模型使用（保留用户历史）。规范回执原文以有界 256 KiB 重算 SHA-256 摘要，FTS 与自动召回最后快照同步核对本机 `memory_long/auto_recall` 未撤销授权。SQL 到模型请求/投递仍有观察窗口；泛化外部授权、遗失/未链接历史来源仍独立待验，详证见关联 PR。
+- **再接真实解析：** 评审允许格式、扫描/解析 Provider、本地与出网边界、许可和预算；生产装配读取实际附件，未配置或失败明确不可用，Mock 仅用于显式测试/演示。低置信识别不得自动计分或更新掌握度。
+- **依赖与退出条件：** 联动 ITER-075 工具合同、ITER-064 API/Schema、ITER-003 删除与 ITER-013 资源/取消；CAP-024 文献阅读归 ITER-077。退出须覆盖真实附件、待扫描/恶意/失败、缺 Provider、超限/超时、取消、重试、低置信纠正及来源删除；未通过扫描的附件不进入模型，迟到结果不复活已删内容。
 
 <a id="iter-003"></a>
 
 ### ITER-003 · 切片已交付，全链删除与隐私仍待闭合
 
-Memory 清理、独立验证、迟到写拒绝、召回资格及用途闸门已由 [PR #268](https://github.com/3yearsZhuang/Aervox-harness/pull/268)、[PR #258](https://github.com/3yearsZhuang/Aervox-harness/pull/258)、[PR #259](https://github.com/3yearsZhuang/Aervox-harness/pull/259)交付；ARC-06/08、CAP-005/013/027/033。将未完成责任从历史切片恢复到活动计划，不将有限 Memory 研究推为全链证明。
+Memory 清理、独立验证、迟到写拒绝、召回资格及用途闸门已由 [PR #268](https://github.com/3yearsZhuang/Aervox-harness/pull/268)、[PR #258](https://github.com/3yearsZhuang/Aervox-harness/pull/258)、[PR #259](https://github.com/3yearsZhuang/Aervox-harness/pull/259)交付；ARC-06/08、CAP-005/013/027/033。
 
-- **已补切片：** PR #324 接续将 ContextManifest 新写入投影为白名单请求元数据，Core 仅在进程内保留完整输入；另补首输入恢复资格、执行检查点及 SSE 当前来源读取，具体记录与范围见 ITER-071。不自动改写历史行或清洗 Outbox/派生副本。
-- **手机恢复历史反例（2026-11-06）：** 主线 `5a97a960` 的恢复准入只查 `deletion_requests`，而[会话删除](packages/repositories/src/repositories/sqlite/conversation/session-store-neutral.ts)硬删会话却不写删除事实。隔离真实 SQLite/Transport 探针确认：保存带正文会话→导出→实际 DELETE 后，会话/消息版本/删除请求均为 0；导入旧备份成功后会话恢复 1、原消息版本恢复 3，重开后公共历史再次返回已删正文。原回归手动插入删除请求，只证明已有记录会拒绝恢复，未覆盖真实删除链路；这是修复前的失败证据，不能作为当前候选行为。
-- **恢复拒绝防线已合入：** [PR #359](https://github.com/3yearsZhuang/Aervox-harness/pull/359) 的 `836af760` 删除恢复写入路径，所有安装的 [importBackup](apps/web/src/mobile/native-runtime.ts) 在解析、准入与原生 SQL 前统一返回 `409 BACKUP_RESTORE_HISTORY_UNVERIFIED`，界面禁用恢复并说明原因，保留导出、现有数据和普通读写。真实 Transport 回归执行导出→实际 DELETE（删除记录仍为空）→旧备份拒绝→退休并重新初始化，证明拒绝不增加原生 SQL 请求、已删会话与正文不返回、其他会话及后续读写保留；定向 3 文件 88 项、当次 `./aervox ci all` 和独立复核通过；当次门禁的子进程版本证据以下方运行时更正为准。完整门禁后仅补通用 Transport 注释，精确提交远端结果由 PR 保存；这是 SQLite/Transport 夹具生命周期证据，不等同物理手机或完整跨进程杀停。PR #359 已合入主线（`c7ccc736`），完整删除与恢复责任仍开放。此前本地门禁通过，但子进程 Node 版本证据需按下方运行时更正复验。
-- **后续删除事实切片：** 让实际开放删除路径与无正文 deny/tombstone 在同一写者事务提交，记录不随业务删除或备份恢复消失。恢复必须检查该真实来源；删除后重开、回执丢失、重复操作、迟到写及旧备份反例不复活正文，并保留其他会话。历史硬删已经丢失事实，不能补造；旧安装在缺可信历史边界时仍拒绝恢复，不以仅补新删除记录关闭本项。字段、准入和版本兼容按现有合同评审；当前候选仅交付拒绝防线，不代表 ADR-013 独立账本与完整恢复已完成。
-- **本轮接续：** 在 `fix/plan-safety-contract-continuation` 修复删除请求只按幂等键重放、忽略 scope/owner/targets 的反例；同意图按完整去重目标集合返回原回执，异意图 409 且不改原请求、目标或进度。与 ITER-010 共用 21 项控制意图回归，旧实现 18 项失败；修复后仓储相关 33、真实 API 13 项及类型检查通过，整体验证另验。不扩 Worker 的 Memory owner 范围或宣称全链删除已完成。
-- **身份完整性补修：** 独立复核发现 HTTP 的 NUL 分隔元组可碰撞，原生驱动又截断文本的 NUL 后缀，未知删除身份可能被当成受支持前缀。现去重归仓储单一命令所有，JSON 转义覆盖删除请求/目标的全部读取和 RETURNING，以及账本回执；不截短、清洗或收窄合法字符串。新增仓储 2、真实 API 4、Worker 5 项反例先红；修复后控制意图 23、真实 API 4 文件 25、Worker 删除 20 项通过，后续完整集成另验。
-- **完成判据接续：** 临时 SQLite 反例确认，未知 scope、请求/目标 owner 或目标类型的历史 completed 记录，仅带当前 Memory verifier 就会错误解除阻断且不进入重试。`fix/deletion-completion-owner` 让统一删除阻断与重试 SQL 同时核对实际支持的 `memory` 范围、请求 owner、全部目标 type/owner 及非空身份；比较在 SQL 内完成，NUL 后缀不退化为受支持前缀。十项新反例先全部失败，修复后与控制意图、零召回和 Memory 验证共 53 项、Worker 删除 20 项通过；真实构建产物反例中的四种未知完成记录均恢复阻断并进入重试。`dc60c28c` 获独立审查 PASS，控制意图 33 项独立复验通过。不增加删除 owner、不改变清理证明版本，也不将已存在的完成记录视为独立账本证明。
-- **完成判据验证收口：** 吸收已审主线后的 `9c1dab80` 在 Node 24.21.0 / pnpm 11.22.0 下新鲜 `./aervox ci all` 退出 0：构建 35、类型 62、测试 63 个任务以及守卫、依赖审计、HLS、删除故障、Native 和 文档门禁通过，API 1073、仓储 1089、Host Runtime 389、Worker 177 项通过；Host Agent 128 项通过、2 项既有条件跳过不计通过。首次同版全量因漏初始化固定 DSH 参考子模块而有 4 项失败，补齐原 gitlink 后原文件 7 项通过、2 项既有跳过，再重新全量通过，未改产品或断言。随后吸收上下文传播 PR #376 的实际主线 `9428ff15`，产品与测试 blob 保持独审版本，`c63bfb2d` 重建仓储后 7 文件 96 项、Worker 删除 20 项及仓储类型通过；两组删除切片的精确提交远端组合继续随 PR 验收，恢复仍拒绝，不提高整体删除或发布状态。
-- **Worker 完成竞态候选：** `fix/deletion-attempt-finalize` 从实际合入主线接续，在两次真实删除 cycle 的四种时序中先复现旧轮虚报完成、重复审计、清空新证明及重做目标；回归 4 项先红。队列 Port 现必填领取回执的 `attemptCount`，目标开始/结果和请求失败均核对当前请求状态及代际，空回执弃轮；仓储在同一写者事务内复验全部证明、CAS 完成并写审计，提交成功才计数。扩展检查另发现领取条件的裸 OR 越过请求身份，两个普通请求及普通/NUL 后缀请求均先红；给共享判据整体加括号后互不污染，不归为驱动截断。最终 Worker 3 文件 35 项、仓储 3 文件 55 项、消费图构建 23 与类型 45 个任务通过，涵盖同代际唯一完成、审计失败整事务回滚、失败重试和精确 NUL 完成。冻结 `6dc643e4` 获独立源码复审 PASS，独立实际复跑 Worker 35 与仓储 55 项通过；同版真实源码的 2 个竞争及 3 个旧回写探针通过，原红证据保留。完整门禁与 PR 仍待接续；重领不建立租约、不扩大清理 owner、证明版本或恢复责任。
-- **完成竞态分支整合（2026-11-18）：** 保留上述反例与首次研究失败证据，`0949b9c3` 修订真实崩溃探针以观察原子 finalize 事务，未放宽 SIGKILL 或顺序断言；独立研究复验 20/20、无跳过，覆盖 12 个 SIGKILL、5 个调度与 3 个规模场景、24 次写入。接入依赖安全修复后的 `08e4c106` 新鲜 `./aervox ci all` 退出 0，包测试、原生、删除故障与 文档门禁通过，Host Agent 两项既有条件跳过保留。源码已独立审查；本条只闭合尝试代际与原子完成切片，最终 PR 检查与合入另取证，恢复与全链删除门槛仍开放。
-- **下一步：** 继续闭合其余来源→派生传播及 grant 修订绑定，显式覆盖消息/工具结果、事件、摘要、Memory、日记、附件、缓存和错误副本。已关联历史 ContextManifest 清理见下条；未关联历史行、跨会话关系与其余派生类别仍须逐项验证，不能以新写入最小化或诊断 UI 不显示正文代替全链验证。
-- **上下文删除传播候选：** `fix/deletion-context-propagation` 在会话/消息身份/消息版本删除的原事务内，以持久 Session→Turn→Attempt→ModelRun 关系清空同会话历史 ContextManifest 的快照、自由文本 selection reason 和 permission snapshot；SQL 内完成身份匹配，不将 NUL 后缀经驱动截成另一会话。`turn:history` 占位引用的新写入仅保留白名单请求计数，不保存两个自由文本注释。真实 SQLite 首轮 5 项反例全部失败；独立复核另发现旧版已软删身份的提前返回跳过清理，现重试清理后仍返回原 null 语义、不改旧删除时间。最终连同平台/消息编辑/FTS 4 文件 43 项通过，涵盖所有删除入口清理失败回滚、软删撤销不重建诊断正文、独立来源证明及其他会话保留；仓储类型、静态守卫和独立复审通过。冻结 `b6356695` 的新 `./aervox ci all` 在 Node 24.21.0 / pnpm 11.22.0 下退出 0：构建 35、类型 62、测试 63 个任务及守卫、依赖审计、HLS、删除故障、Native 和 文档门禁通过；API 1055、仓储 1086、Host Runtime 365、Worker 177 项通过，Host Agent 2 项既有条件跳过不计通过。随后只补本条记录并复验文档，精确提交远端结果随 PR 验收。未关联旧行、跨会话无来源关系、其余派生及账本先行仍开放，恢复继续拒绝。
-- **依赖与验收：** 联动 ITER-071 写者门禁、ITER-013 逐帧撤权及 ITER-010 deny 账本；数据库级唯一 sequence 约束经 ITER-011 演练。撤权/删除立即阻断用途，迟到写、重试、备份恢复均不复活；独立验证无召回、无越权动作，失败/未知 owner 不返回完成。权威边界见[隐私合同](docs/reference/DATA_PRIVACY.md#privacy-deletion-sla)及[当前限制](docs/reference/REQUIREMENTS_TRACEABILITY.md#42-证据与适用限制)。
-- **Hook 写者准入候选：** 临时 SQLite 审计确认，有效插件代际与 Running Attempt 可在来源软删后继续写入核心 delta，而安全片段写者已拒绝。`fix/deletion-hook-body-admission` 在现有 Hook 写者事务内复用来源检查，校验通过前不分配序号或插入正文；不改原插件代际、全局删除和 fencing 判断。七个删除后可写反例先失败，修复后历史/流式仓储 2 文件 67 项与真实 Hook 生命周期/取消 API 2 文件 19 项通过，其他 Turn 和回滚失败的删除仍保持原写入资格。独立源码复审与探针通过；吸收主线 `9428ff15` 后生产/测试源码不变，冻结 `2fcdbf0c` 的新 `./aervox ci all` 退出 0，构建 35、类型 62、测试 63 个任务及守卫、依赖审计、HLS、删除故障、Native 和 文档门禁全部通过，Host Agent 两项既有条件跳过不计通过。随后只补本条并复验文档，精确提交远端结果随 PR 验收；普通错误载荷、旧事件/片段清理、非首版本物理删除的披露证明及 Outbox 副本继续开放。
-- **Worker 轮次组合复验：** 吸收持久问答实际主线 `c20c1be1` 后，`70aae844` 的新 `./aervox ci all` 退出 1；构建 35、类型 62、测试 63 个任务均通过，其中 Worker 190、仓储 1122、API 1076 项通过，Host Agent 两项既有条件跳过保留。失败位于删除研究探针：旧接口拦截未能到达 `before-target-proof`，原研究 20 项中 19 项通过。现仅将故障拦截接到真实轮次结果与原子 finalize 回执，保留事务参数及全部 12 个 SIGKILL、5 个并发时序、3 个独立规模和 24 个写入样本；固定 Node 24.21.0 下原三文件 20 项重新通过、无跳过，产品源码及原验证判据不变。首次全量失败仍保留，不计通过；补修独立审查、新组合全量与精确提交 PR 继续验收。
-- **审计定位：** `c1af1099` 的[删除 Worker](apps/worker/src/deletion-worker.ts)仍只接受 Memory 范围；通用来源→派生、grant 修订及历史诊断正文清理沿本条接续，以逐 owner/派生类别的删除与迟到写反例关闭，不扩大有限 Memory 测试的完成声明。
-- **终态载荷准入候选：** `fix/deleted-source-terminal-payload` 修复来源删除后普通 fenced `done/error` 与原子终态写者仍持久自由正文的反例。沿同一写者来源/删除判据将新终态投影为固定无正文元数据，保留实际 Attempt 状态、终态 CAS 和水位；查询失败仍回滚，未失去资格的其他 Turn 保留原载荷。首轮真实 SQLite 24 项中 20 项因正文仍被持久化而失败；补齐来源读取失败回滚及固定安全回复兼容后，仓储 5 文件 93 项、真实 API 取消/Hook/错误 4 文件 30 项及 23 个构建任务、仓储类型、守卫和 文档检查通过。吸收实际主线 `fa30ddc7` 后同组仓储 101 项通过；冻结 `a5c9c673` 的独立源码复审、另组 108 项及真实 SQLite/执行 Store/广播桥探针通过，普通事件追加仍保持原 Running 状态，原子终态保留实际状态并将不可用载荷标为未完成。全量和 PR 交付仍待验收。旧正文清洗、未 fenced 兼容写者、原始进程内广播、非首版本硬删来源与完整下游派生资格仍开放，恢复拒绝不变。
-
-- **终态候选整合复验：** 完整吸收来源授权审计 ID 修复后，`ea010597` 的首次全量退出 1：Host Runtime 八项仍期待旧持久原因，其他状态与执行次数断言通过。独立复审确认来源失效后的固定投影应为 `source_unavailable`；仅对应删除场景更新为精确四字段载荷与真实 Turn 水位，来源仍可写的 Core 原因和固定求助回复保留，17 项策略回归通过。协议明确此投影例外；诊断白名单仅接纳两个固定安全常量，真实 SQLite 两项原因丢失先红，修后连同未知正文过滤及终态回归 32 项通过，独立复验通过。新全量和精确提交 PR 检查继续验收，原失败证据保留。
-
-- **终态 HTTP 兼容回归：** `6a12e324` 的新全量退出 1，Host Runtime 389 项通过，API 1073 项通过、1 项仍要求全局待处理删除时的旧持久原因。实际数据库删除闸门同样需要固定无正文终态；该 HTTP 回归改为精确控制字段与真实 Turn 水位，保留零模型/工具产出、唯一终态及 Interrupted 状态，Core 裁决和假 gate 回归不变。实际主线 `6b326c67` 已接入，文件树与预整合的来源审计修复一致；新组合全量继续验收，不将失败计作通过。
-
-- **终态最终组合全量：** 此后完整整合已审持久问答候选 `b7b774dc`，固定 Core `93351196`、插件集合 `fa532343` 与 Schema v2；共享插入原语继续接收来源判据计算后的终态载荷，冲突解决经独立审查。冻结 `e35b4a487b5ac07b90d59e605a3962a43a4cd07e` 的新鲜 `./aervox ci all` 实际退出 0，构建 35、类型 62、测试 63 个任务通过，API 1076、Repositories 1152、Host Runtime 389、Worker 177 项及依赖审计、删除故障、Rust 原生和 文档门禁完成；Host Agent 130 项通过、两项既有环境跳过保留。该结果完成本候选的新组合本地全量，前述两次失败不计通过；终态 PR 必须在持久问答实际合入主线后排除其并行变更，再按精确提交远端检查交付，旧正文、未 fenced 路径及完整删除/恢复门槛继续保留。
+- **已闭合切片：**
+  - **恢复拒绝防线已合入：** [PR #359](https://github.com/3yearsZhuang/Aervox-harness/pull/359) 移除了恢复写入路径；所有安装的 [importBackup](apps/web/src/mobile/native-runtime.ts) 在解析、准入与原生 SQL 前统一返回 `409 BACKUP_RESTORE_HISTORY_UNVERIFIED`，界面禁用恢复并保留导出与普通读写。旧版硬删会话不写删除事实，缺可信历史边界的安装仍须拒绝恢复。
+  - **最小化与删除控制切片：** ContextManifest 新写入仅保留白名单请求元数据（[PR #324](https://github.com/3yearsZhuang/Aervox-harness/pull/324)）；删除请求按完整去重目标集合重放、异意图返回 409，JSON 转义覆盖 NUL 身份；完成判据核对受支持的 `memory` 范围、请求/目标 owner 与非空身份。
+  - **Worker 尝试代际与原子完成：** 领取回执必填 `attemptCount`，目标更新与请求失败核对当前状态及代际，仓储在同一写者事务内复验全部证明、CAS 完成并写审计，故障注入验证保留。
+  - **来源传播与写者准入：** 会话/消息删除同事务清空关联历史 ContextManifest 快照与自由文本原因；Hook 核心 delta 写者事务复用来源检查；来源失效后的普通 fenced `done/error` 与原子终态写者投影为固定无正文元数据（`source_unavailable`），保留实际 Attempt 状态与终态水位。
+- **剩余缺口与审计定位：** [删除 Worker](apps/worker/src/deletion-worker.ts) 仍只接受 Memory 范围；未关联历史 ContextManifest 行、跨会话无来源关系、其余派生类别（摘要、日记、附件、缓存、Outbox 与错误副本）、旧事件/正文清洗、未 fenced 兼容写者、非首版本物理删除披露证明及独立账本先行仍开放，恢复继续拒绝。
+- **依赖与验收：** 联动 ITER-071 写者门禁、ITER-013 逐帧撤权、ITER-010 deny 账本与 ITER-011 迁移演练；实际开放删除须与无正文 deny/tombstone 同事务提交且不随恢复消失。权威边界见[隐私合同](docs/reference/DATA_PRIVACY.md#privacy-deletion-sla)及[当前限制](docs/reference/REQUIREMENTS_TRACEABILITY.md#42-证据与适用限制)。
 
 <a id="iter-006"></a>
 
@@ -196,16 +140,10 @@ ARC-09、CAP-027。ITER-071 已撤旧快照原地恢复、由 Schema 编译目�
 
 ARC-05/12、FND-05/06/09，CAP-007/018。依赖 ITER-002/008 必要切片，与 ITER-071 生命周期和配置收口协同；先观测后定参数，跨进程通知/新隔离边界先 ADR。
 
-- **已交付：** [PR #316](https://github.com/3yearsZhuang/Aervox-harness/pull/316) 单读取/写入执行者、Hub 唤醒合并、终态/高水位同快照及分页重放；页最多 256 行/256 KiB data 前缀，保留至少一条超预算事件，单事件/元数据/JSON 内存仍可超预算。write=false 等 drain 最多 30 秒，连接总限 10 分钟从重放起计；断连不取消 Turn、不造终态，旧 Attempt 不截断续跑。[PR #317](https://github.com/3yearsZhuang/Aervox-harness/pull/317) 从首信号共享默认 20 秒 Worker 关闭预算，前序释放成功才显式关库；超时/异常非零，数据库关闭可能部分成功。
-- **逐帧删除切片：** PR #324 在建流和逐帧发送前查询当前来源状态与持久事件，删除后不继续发送缓存页，空闲轮询也关闭观察；真实 API/独立 SQLite 进程及背压反例见 ITER-071。只覆盖首输入缺失和现存同 Turn 身份软删，完整授权/脱敏、非首输入物理删除传播及网络原子撤权不在完成声明内。
-- **Home Assistant 读取接续：** [PR #369](https://github.com/3yearsZhuang/Aervox-harness/pull/369) 已实现迟到 HTTP 结果的单次许可与条件缓存写入，绑定原连接/实体策略、来源及必需来源版本和原租约 ID/epoch；实体禁用/白名单调整、连接删除/同 ID 重建、来源撤销后重授、画像暂停后恢复、同 epoch 租约复用和心跳权限失去后恢复均不能重新准入旧读取。连接内部代际由写者生成，策略变更与代际轮换同事务，公开 DTO/业务导出省略该值。固定来源及实体时间戳的真实本地 HTTP/SQLite 回归、恢复授权后的新读取、稳定授权下的并发读取、加密代际重放和单次许可均已验证；API/SPI 24、仓储 16、审批/特权会话 7 项通过，独立再审查通过。吸收 main `4ae535c7` 后的精确组合 `10a75328` 再跑 `./aervox ci all` 退出 0，API 1046、仓储 966、Worker 177 项及原生、删除故障、文档检查通过；DSH 2 项既有条件跳过保留。契约见 [ADR-019](docs/reference/adr/ADR-019-proactive-integrations-local-gateway.md)。本批只覆盖单实体读取，HTTP 送达仍晚于条件写入准入点；同步、事件订阅、外部服务副作用和其它 Provider 的完整撤权继续验收。
-- **本轮有限实施：** [草稿 PR #360](https://github.com/3yearsZhuang/Aervox-harness/pull/360) 将显式 `AERVOX_LOOP_DISPATCH=worker` 的初始委托移入 [delegated-turns 专用 Job](apps/worker/src/turn-consumer.ts)，通用 Outbox 不抢先确认。每个 Worker 的单批并发默认 2、上限 8，整批结束再取后续任务；以原始回执准入和首个 Attempt 终态确认，领取竞争、活动 owner、观测及确认失败不作为执行完成。仍可投递的未领取初始委托超过孤儿阈值后保留排队，已领取过期、取消和无有效回执继续现有恢复；关闭时取消活动执行并等待批次回执处理。契约见 [Agent Harness Loop §12.1](docs/reference/agent-harness-loop.md#121-内部领域事件)。本批不覆盖全进程并发预算、API/审批续跑/子任务限额、持续补位调度、Task/Router 或完整 SuperAgent；不新增隔离或授权边界。
-- **本轮本地验证：** Node 24.21.0 直接运行 Worker 6 个定向文件 68/68、宿主 4 个文件 47/47、仓储回执与恢复 4 个文件 66/66，以及配置、任务节拍和受影响包构建/类型检查均通过；覆盖长模型并发、普通 Outbox、超额排队、领取竞争、重投、确认失败后重开、原始 Attempt/审批续跑、坏 JSON/接单凭据/会话政策、过期恢复及关闭排空。最终源码 `./aervox ci all` 通过，含依赖审计、全仓构建/类型/测试、恢复研究、原生和全文档门禁；固定 pnpm 11.22.0 的全量子进程实际使用 Node 26.13.0，与上述 Node 24 定向证据分开陈述。独立代码审查和暂存文件卫生通过。本批仍需 PR 审查合入，不据此宣布真实 Provider 验收、强杀副作用矩阵、生产部署、正式发布或 ITER-013 整体完成。
-- **审计定位：** [来源可见查询](packages/repositories/src/repositories/sqlite/conversation/source-visibility.ts)的身份/删除检查尚不覆盖完整同意与授权修订；[事件存储](packages/repositories/src/repositories/sqlite/conversation/stream-event-store.ts)仍允许至少一条历史事件超过单页字节预算。对应补齐授权修订反例、单事件/全局流/累计资源限制和全部写者排空证明，保留已有分页与背压交付。
-- **本轮共享模型流候选：** Node Host 在组合根显式持有一个[上游资源 owner](packages/host-runtime/src/modules/ecosystem/llm/model-resources.ts)，默认 4、配置范围 1～32；主对话/审批续跑/子任务/恢复/插件和领域生成共用 factory，实际拉流取得名额，超额 typed 立即拒绝，不排队。取消仅停止调用者等待，实际 `next` 与清理未结束仍占用容量；关闭撤销准入，默认 20 秒未确认 drain 则失败。最终候选在 Node 24.21.0 / pnpm 11.22.0 下通过宿主 31 文件 356 项（含资源/生成与真实 Host HTTP 回归）、配置 44 项、API Provider 3 项、API/Worker/宿主构建及类型检查、架构/透传/文件卫生与文档检查。真实回环 HTTP 在上限 2 时验证主对话与日记共享、额外主对话/实际子执行/恢复闭包零新请求、插件 afterTurn 生成继续共享名额、取消后主动生成可补位、关闭同时取消会话和无调用者信号的领域生成，服务端峰值 2 且最终连接 0；持久 Failed/error 与 ModelRun failed、不补造 usage。Core 模型失败原子提交一个 error 终态事件，既有返回 reason 为 execution error、event code 为 MODEL_UNAVAILABLE，不另写 Turn.error 或追加 done；独立审查与最终全量证据见下条。仅覆盖单进程配置模型流，不覆盖 SSE 观察连接、受理/prepare、Embedding/探针、DSH/headless、跨进程总量或所有写者；Core 通用失败 reason 保持既有语义，专用终态 code 另行薄片。
-- **共享模型流验证收口：** 首轮全量发现装配上下文两处类型直引 LLM 私有文件，改为已有公开入口后边界 26 项与宿主类型检查通过；下一轮仅 Bot 策略旧夹具缺少共享 factory，8 项无模型请求失败。补真实 owner/factory、直接执行传递及清理，不改原断言，12 项定向先绿。冻结产品源码摘要 `cde7cb78172e91f93aec1c2b0f5d7a87e3b2ba7a30134e5b4fa99a6611d94561` 获独立审查 PASS，`c28c7a87` 在 Node 24.21.0 / pnpm 11.22.0 下新鲜 `./aervox ci all` 退出 0：API 1054、仓储 1059、宿主 356、Worker 177 项通过，构建、类型、守卫、依赖审计、删除故障、Native 与 文档门禁通过；Host Agent 2 项既有真实模型/参考库跳过仍不计通过。随后只补本条验证记录并复验文档；远端结果按 PR 精确提交继续验收，不提高 ITER-013 或发布状态。
-- **下一步：** 优先完整逐帧授权/同意版本及来源传播、全局并发流限额，再覆盖所有 Provider 队列/取消、Host/Worker 全部写者 drain、跨进程终态及累计预算策略。ITER-007 的费用/跨重启计量和一次性授权剩余分别联动 ITER-033/010；不将异步计时器视为同步阻塞或原生强杀时限的保证。
-- **验收与证据：** 慢源/慢客户端/日志洪泛资源有界、停机有截止、已提交窗口可读、失败可定位，复用现有 metrics。真实慢 TCP/临时 SQLite、独立 Worker 子进程回归与精确 PR 门禁已通过；error/done、取消幂等及事件保留遵守[流式协议](docs/reference/STREAMING_PROTOCOL.md)。历史失败与样本值保留在[原计划](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/plan.md#iter-013)，不能外推生产峰值。
+- **已交付：** [PR #316](https://github.com/3yearsZhuang/Aervox-harness/pull/316) 实现单读取/写入执行者、Hub 唤醒合并、终态/高水位同快照、分页重放（单页 256 行/256 KiB data 前缀）与连接限时；[PR #317](https://github.com/3yearsZhuang/Aervox-harness/pull/317) 共享默认 20 秒 Worker 关闭预算。逐帧删除切片（[PR #324](https://github.com/3yearsZhuang/Aervox-harness/pull/324)）在建流与逐帧发送前检查当前来源状态。
+- **Home Assistant 读取切片：** [PR #369](https://github.com/3yearsZhuang/Aervox-harness/pull/369) 绑定原连接/实体策略、来源版本与租约 epoch 进行条件缓存写入，失配拒绝旧读取；仅覆盖单实体读取，同步、事件订阅与外部服务副作用仍待验收。
+- **Worker 委托与共享模型流：** 显式 `AERVOX_LOOP_DISPATCH=worker` 的初始委托已移入 [delegated-turns 专用 Job](apps/worker/src/turn-consumer.ts)（[PR #360](https://github.com/3yearsZhuang/Aervox-harness/pull/360)，默认并发 2、上限 8）；Node Host 组合根持有单一[上游模型资源 owner](packages/host-runtime/src/modules/ecosystem/llm/model-resources.ts)（默认 4、范围 1～32），超额立即拒绝不排队，取消未结束清理仍占容量。仅覆盖单进程配置模型流，不含 SSE 连接、Embedding/探针、DSH/headless 或跨进程总量。
+- **审计定位与下一步：** [来源可见查询](packages/repositories/src/repositories/sqlite/conversation/source-visibility.ts)尚不覆盖完整同意与授权修订；[事件存储](packages/repositories/src/repositories/sqlite/conversation/stream-event-store.ts)仍允许至少一条超单页字节预算的历史事件。继续补完整逐帧授权/同意版本、全局并发流限额、全部写者 drain、跨进程终态与累计预算策略。详细验证证据由各 PR/CI 保存，历史样本见[原计划](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/plan.md#iter-013)。
 
 <a id="iter-005"></a>
 
@@ -266,27 +204,20 @@ CAP 与合同遵循 [API 约定](docs/reference/API_CONVENTIONS.md)，依赖 ITE
 
 - **顺序：** 先隐私/配置/插件及技能写入口，再补当前会话详情/历史、作答/分支入口和 CLI 所需接口，随后内容/学习/主动模块剩余分组。ITER-071 的鉴权与原子性修复不等待全部历史路由清零。
 - **验收：** 精确方法/路径、稳定 operationId、请求与成功/错误 Schema、认证、真实请求和旧客户端行为；新增遗漏/扩大豁免被拒绝，每补一个删除其精确例外。JSON 共享端点不改变 SSE/文件/二进制协议，破坏性变化单列迁移决定。
-- **历史真源前置：** 本轮接续普通在线 user 的真实 Message 身份和 assistant 空版绑定，终态/取消/恢复事务发布已提交安全前缀、当前指针及 sequence 水位；审批续接保留已存前缀，人工编辑不被迟到写覆盖。来源/删除资格与日记、FTS 派生同步收口，旧 unlinked/import 不迁移、不从事件猜造正文。模型上下文对新消息改读长期当前版本，清理在线事件后仍能读取；保留 20 轮/32000 字符预算及旧路径边界。用户历史分页 API、CLI 与工作台抽屉由下列切片接续，当前集成与 PR 证据另记。
-- **本轮持久历史读取：** 新增共享 `GET /v1/sessions/{sessionId}/history` 与 headless Client，CLI `sessions history` 和工作台“对话回看”读取同一当前版本投影。单页默认 20/最多 50 个候选，按插入顺序显式向前翻页；隐藏候选不额外扫描填充，空页仍可返回游标。单轮 100 消息/256 KiB、整页 512 KiB，超限含游标转义膨胀返回明确 422，不截断成功正文。未完成状态保留、脱敏正文为 null，旧 unlinked 只读，不从事件补造缺失历史；无首 User 的导入轮仍受保守来源门槛阻断。工作台单页替换，关闭/切会话/改页数清正文并释放旧 GET，不改变实时 Controller；完整授权传播、真实模型与移动独立运行仍分别验收。
-- **首页会话读取候选：** 配合 ITER-053/061，`GET /v1/sessions` 使用共享 `limit`/`offset`/`projectId` 校验，单页默认/最多 100，`GET /v1/sessions/{sessionId}` 只读取已有概要。HTTP 与原生 Transport 使用同一 DTO，移除内部 executionPolicy；未知参数、重复参数及非法分页在 SQL 前拒绝，missing selected 返回 404。103 条真实 SQLite 回归确认分页与直读不创建会话或 Turn，首 100 条之外的已选身份无需改成新会话；NUL 文本读取/回执修复见第二批记录。本地全量与 Chromium 已通过，配对 PR 待审；列表 offset 是即时投影而非固定快照或完整导出。
-- **本轮验证：** 最后代码的 `./aervox ci all` 退出 0，构建 32、类型 56 个任务，API 967、仓储 820、Host Agent 123、Host Runtime 306、Core 501、Worker 161、客户端 234、CLI 148、UI 155 项通过，1 项既有真实模型跳过保留；守卫、OpenAPI 兼容、HLS、删除故障、Native 与 文档门禁通过。打包安装 CLI/真实 Token API/文件 SQLite/重启/清理在线行/分页及隐藏 2 项通过，Chromium 全套 23 项通过，其中 390/1280px 真实浏览器新回看 2 项；依赖审计 0 未审阅、2 既有审阅路径、0 过时例外。独立复核发现合法中文 ID 被旧 CLI 限制，以及 NUL 转义使游标超限，新增反例修复；首次全量因 CLI 直接依赖 Contracts 被架构守卫拒绝，改由 headless Client 暴露共享校验，未放宽依赖规则。随后只补验证记录并复验文档，[PR #332](https://github.com/3yearsZhuang/Aervox-harness/pull/332) 的 `30e75c57` 已通过 5 项远端检查，并已合入主线；完整产品责任仍按下列剩余验收推进。
-- **剩余产品责任：** Neo 生命周期；分支来源、完整删除、布局恢复、大图性能；反馈读取预算、回答版本关联和复核队列。图读取行数预算不证明 SQL 排序时间或单布局字节有界。
+- **已交付切片：** 持久历史读取（`GET /v1/sessions/{sessionId}/history` 与 headless Client，显式分页、单页默认 20/最多 50，超限返回 422）、`GET /v1/sessions` 共享分页与已有身份只读 GET、插件列表/启停/授权 7 接口（[PR #332](https://github.com/3yearsZhuang/Aervox-harness/pull/332) 等）、LLM 配置/探测/Preset 7 接口（探测截止贯通正文读取，固定错误消息不泄凭据）。
+- **剩余产品责任：** Neo 生命周期；分支来源、完整删除、布局恢复、大图性能；反馈读取预算、回答版本关联和复核队列。图读取行数预算不证明 SQL 排序时间或单布局字节有界；offset 与 cursor 均非固定快照或完整导出。
 
 | 已合并切片 | 保留行为与数量 | 证据 |
 |---|---|---|
 | 隐私/偏好 8 接口 | 宿主身份审计、默认偏好/版本、删除去重与 202；147→139 | [PR #298](https://github.com/3yearsZhuang/Aervox-harness/pull/298) |
 | 插件配置 5 接口 | Schema 深度、revision CAS、Secret 脱敏、generation 不变；原已有声明，不减少例外 | [PR #311](https://github.com/3yearsZhuang/Aervox-harness/pull/311) |
 | 基础技能 7 接口 | 整数旗标/信封、204、所有权/只读、归档写前冲突、取消提交门禁；139→134 | [PR #314](https://github.com/3yearsZhuang/Aervox-harness/pull/314) |
-| 会话分支 8 接口 | 201/软删 200、必需 JSON/null 布局；图迭代去重/断连，1000 会话/10000 唯一分支超限 422 不部分返回；134→126 | [PR #315](https://github.com/3yearsZhuang/Aervox-harness/pull/315) |
-| 质量反馈 2 接口 | actor 取认证上下文、剥离旧 body.actorId；重复查询/类型写前拒绝，扩展字符串/nullable note/201、200/旧 void 行为；126→124 | [PR #318](https://github.com/3yearsZhuang/Aervox-harness/pull/318) |
+| 会话分支 8 接口 | 201/软删 200、必需 JSON/null 布局；图迭代去重/断连，超限 422；134→126 | [PR #315](https://github.com/3yearsZhuang/Aervox-harness/pull/315) |
+| 质量反馈 2 接口 | actor 取认证上下文、剥离旧 body.actorId、写前拒绝重复查询；126→124 | [PR #318](https://github.com/3yearsZhuang/Aervox-harness/pull/318) |
+| 插件管理/授权 7 接口 | 撤权 SQL 绑定 grant ID 与插件 ID、保留完整插件行与 204/200；124→117 | [PR #332](https://github.com/3yearsZhuang/Aervox-harness/pull/332) |
+| 知识正文 1 接口 | `GET /v1/knowledge-items/{knowledgeId}` 共享响应；117→116 | [PR #387](https://github.com/3yearsZhuang/Aervox-harness/pull/387) |
 
-本轮在 `fix/plan-safety-contract-continuation` 接续插件列表、启停/卸载、授权/有效感知列表/撤权及权限查询 7 个端点，精确例外 124→117；保留完整插件行、整数旗标、nullable/扩展元数据、撤权 200 行与卸载 204。撤权 SQL 同时绑定 grant ID 与 URL 的插件 ID，错误插件路径返回 404 且原行不变；仓储/HTTP 反例先红后绿。定向仓储 5、API 30、Contracts 100、客户端 218 项、相关类型及 OpenAPI 兼容通过，全量与新 PR 另验。首次全量拒绝生成 OpenAPI 超出受跟踪文件预算，现复用命名插件响应与既有 ModelRuntimeState，生成物降至 938288 B，兼容及卫生门禁通过；不扩大预算或删除契约。
-
-本轮接续 LLM 配置读取/保存、连接探测和四个 Preset 端点，共 7 个共享声明；保留已有 operationId、默认配置、可空密钥、首个 Preset 自动激活、删除 200 回执及探测失败 200/ok=false。它们原已列入 OpenAPI，精确例外仍为 117；只补三处历史必需请求体的精确文档纠正，不刷新基线。连接错误使用固定消息，不回传凭据 URL、Provider 错误正文或内部异常；新增泄漏反例；连接探测的既有截止原先只覆盖响应头，现贯通正文与能力读取，真实 200 半截流/慢主响应与 500 不结束正文均验证释放。CLI 编码脱敏及最终集成验证与新 PR 证据另记。
-
-本轮 LLM/CLI 最终新的 `./aervox ci all` 退出 0，构建 32、类型 56 个任务及守卫、OpenAPI 兼容、HLS、删除故障、Native 和 文档门禁通过；API 960、仓储 742、Worker 161、Host Runtime 306、Core 501、Host Agent 121、客户端 230、CLI 131 项通过，1 项既有真实模型跳过保留。独立复核捕获编码密钥路径/标签、响应正文无截止和异常能力元数据三处缺口并补回归修复，真实 API 13、CLI 模型 41 项通过；打包安装的 CLI 连接真实 API/临时文件 SQLite，模型配置及 Preset 跨 API 重启保持，2 项集成通过。依赖审计为 0 未审阅、2 既有审阅路径、0 过时例外；随后仅补本条记录并复验文档，精确提交远端结果由新 PR 保存。
-
-首次旗标构建及客户端 undefined 回归失败与后续修复保留在各 PR/CI 和[原计划](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/plan.md#iter-064)。
+历史验证过程与失败修复见各 PR/CI 及[原计划](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/plan.md#iter-064)。
 
 <a id="iter-033"></a>
 
@@ -361,17 +292,10 @@ S1～S7 及评审修正由 [PR #250](https://github.com/3yearsZhuang/Aervox-harn
 
 ### ITER-072 · 进行中：FlowCampus 第一方校园规划插件（课表与导入切片已完成本地验收）
 
-维护者要求在新分支以插件形式迁入 FlowCampus。基于主线 `9e4f047a` 在隔离工作区实现，不纳入并行 Android 原生运行时和设置改动。沿用 CAP-020 第一方受信构建、ADR-030 行为所有权与本地单用户 SQLite 数据责任；依赖 ITER-026 的插件生命周期和 ITER-053 的界面接缝。Android 独立宿主接线、系统权限与后台验收仍依赖 ITER-009。
+基于 ADR-030/031/032 迁入第一方受信插件 `ap-tool-flowcampus`（集合 `plugins/tool/flowcampus`），依赖 ITER-026 插件生命周期、ITER-053 界面接缝与 ITER-009 Android 原生接线。
 
-- **本批范围：** `ap-tool-flowcampus` 插件内聚确定性下一站、出发时刻、空档任务预算、具体日期日程/地点/任务与手工路程维护；共享结果供移动陪伴卡片、工作台和只读聊天工具消费。去除固定演示时钟和自动种子数据，不启动第二套 FastAPI 或模型循环。
-- **数据与接缝：** 首版有界校园文档复用现有插件配置 SQLite 存储、Schema 校验、revision CAS 与生命周期代际；插件只消费宿主绑定的配置窄端口，不导入仓储或使用浏览器状态作为业务真源。复杂对象数组补持久化回归；停用/缺包保留数据并撤销 UI/工具/端点；插件内导出校园 JSON，恢复默认及显式卸载沿用宿主清除规则。宿主“更多操作”在停用/缺包后保留普通数据导出与确认卸载入口，排除 Secret、orphaned 和默认值，相关 API/界面测试覆盖这项职责。通用陪伴插槽按定义支持范围装配，旧工作台插件不隐式进入移动陪伴根界面。
-- **本地全量：** 新的 `./aervox ci all` 退出 0，构建 33、类型 58 个任务，以及守卫、插件/OpenAPI 兼容、HLS、删除故障、Native Search/Runtime 和 文档门禁通过；校园插件 67、API 1010、仓储 893、Host Runtime 306、Core 501、Worker 161 项通过，Host Agent 128 项通过、2 项跳过保留，不计通过。首轮集市夹具仍固定期望 9 个内置插件，更新为 10 并增加校园名称/配置声明断言后定向及全量通过。编辑既有日程保留未修改的秒、毫秒和夏令时回拨时刻，两个反例先红后绿。
-- **真实浏览器：** 最终串行 Chromium 9/9 通过，含校园完整维护与预算、独立 HTTP 写者触发真实 CAS 409、提交后丢失回执的稳定 ID、320×360 返回层级/停用保留数据及主动陪伴 5 项回归。此前与全量构建并行时有 1 项超时，trace 确认两次 Vite 整页重载使抽屉消失；保留失败记录，随后串行复验通过。CAS 用例先截获浏览器 PUT，再提交独立写者后继续原请求，避免分钟刷新抢先发现冲突，保留 409/草稿/导出/重载断言，未强制点击或扩大超时。
-- **可移除性：** 在独立临时克隆物理移除校园及专注插件代码，API/Worker 冷构建和 Web/桌面类型检查通过；校园 SQLite 配置保留，源码与接线恢复后冷构建及数据断言通过。该演练证明宿主可在缺少实现时运行和保留配置，不替代缺包后的独立数据管理入口验收。
-- **生态集成修订：** 按 ADR-031/032 将校园源码迁到集合 `plugins/tool/flowcampus`，主动陪伴改动在集合 `surfaces/proactive-ui`；包名保持，首次生态身份为 `ap-tool-flowcampus`。旧候选 `flowcampus` 试用数据保持原记录，不自动合并，也不扩展九插件身份迁移表。修复数字坐标输入的类型错误并增加真实表单回归；精确配对提交与新一轮验证由 PR 记录。
-- **课表与导入接续（2026-11-18）：** 已按现行主线恢复周课程、隔周/跨日、单次到达/取消/调课及有界 CSV/ICS 预览导入。课程草稿、导入预览和保存绑定 revision/生命周期，沿现行配置 Port 与 CAS；稳定来源防重复，跨类型冲突在预览时报错。发行版本 1.1.0 以可选字段扩展校园文档和配置 Schema v1，旧数据读取不改写，配对与回退责任见[插件契约](https://github.com/Aervox-agent/Aervox-plugins/blob/main/plugins/tool/flowcampus/README.md#数据与并发)。日期线周界、跨单次/系列来源冲突、ICS 字面双引号的反例先红后绿，插件 113 项、API 配置消费者 12 项及真实 Chromium 课表/导入用例通过；生态标准与可重现分发包通过，新增私有实现及测试已补精准可移除登记。独立源码和最终三切片合并树审查通过，独立课表及共享引导/删除组合的全量终审均退出 0；远端暴露的异步预览测试竞态已用真实 DOM 完成条件修正，保留所有原断言，插件 113 项、独审及修复后的新完整门禁再次通过。原失败、原件和跳过项保留。[集合 PR #20](https://github.com/Aervox-agent/Aervox-plugins/pull/20) 的精确最终 head 已通过远端全量并合入实际 SHA `3aafc1ef39695642933bc2425269eae55cc53ca5`，合并树与已测候选完全一致；[主仓 PR #391](https://github.com/3yearsZhuang/Aervox-harness/pull/391) 固定该提交并完成五包类型、插件 113 项、API 配置消费者 18 项、11 份分发包与生态标准复验，最终主仓远端结果由 PR 保存；前序共享引导已由 PR #389 合入，未知会话删除恢复已由[集合 PR #19](https://github.com/Aervox-agent/Aervox-plugins/pull/19) 与[主仓 PR #390](https://github.com/3yearsZhuang/Aervox-harness/pull/390) 配对合入，原 ID 的只读 GET 检查与迟到回执所有权保护已交付，不以本地绿测代替正式发布。
-- **审查交付：** [PR #347](https://github.com/3yearsZhuang/Aervox-harness/pull/347) 提交首批实现，代码提交 `2780d2cf`；随后仅补本条审查回链并复验文档。精确 PR HEAD 的远端检查在 PR 保存，本条不以本地绿测宣称已经合入或正式发布。
-- **剩余验收：** 本批两仓精确提交与远端结果由配对 PR 保存；首批历史验收不替代新增行为。真实高德、定位、系统通知、原生独立端插件存储接线与签名发布继续开放，不以页面可运行代替这些能力。
+- **已交付：** 确定性下一站/出发时刻/空档任务预算、具体日期日程/地点/手工路程维护、复用宿主配置 SQLite/Schema/revision CAS/生命周期代际、停用/缺包保留数据及独立导出卸载；课表与导入接续（1.1.0）支持周课程、隔周/跨日、单次调整及有界 CSV/ICS 预览导入。详见[插件契约](https://github.com/Aervox-agent/Aervox-plugins/blob/main/plugins/tool/flowcampus/README.md#数据与并发)。
+- **证据与剩余：** 首批交付 [PR #347](https://github.com/3yearsZhuang/Aervox-harness/pull/347)，课表与导入配对合入 [集合 PR #20](https://github.com/Aervox-agent/Aervox-plugins/pull/20) 与 [主仓 PR #391](https://github.com/3yearsZhuang/Aervox-harness/pull/391)（前置引导 PR #389、删除恢复 [集合 PR #19](https://github.com/Aervox-agent/Aervox-plugins/pull/19) / [主仓 PR #390](https://github.com/3yearsZhuang/Aervox-harness/pull/390)）。真实高德、定位、系统通知、原生独立端插件存储接线与签名发布仍开放。
 
 ## 5. 有证据再投入的性能与维护工作
 
@@ -494,16 +418,9 @@ ARC-05/FND-07，依赖 ITER-002 Outbox 归属、ITER-013/017 指标。IPC 唤醒
 
 - **边界：** `ap-tool-postgresql` 为 optional，首次迁移/激活须已安装并启用；宿主持有原生驱动/Session、同源物理 Schema、领域仓储、主库外加密启动配置、迁移和恢复。激活后声明包缺席、停用或卸载不改变所选 PostgreSQL，宿主继续访问和管理主库、保留凭据；实际连接、凭据或目标身份/结构故障拒绝业务并保留离线修复入口，无旧 SQLite 回退。两种后端均保持单用户、单主库与原来源/删除/撤权责任，不恢复租户列或 RLS。
 - **已明确的隐私决定：** 保留 BR-PRO-003/PRIV-PRO-002。远端或无法证明本机的目标拒绝主动数据及来源无法分类的历史，关闭画像不使旧数据获得迁出资格；运行时主动激活、处理和派生对话/提醒必须 fail closed。Vault、附件、设备身份与恢复控制账本保持原本机故障域，不通过清空/重标数据或本地 Vault 放行。用户负责自管普通远端主库的运营方、地区、访问、备份、保留和删除。
-- **实现：** PostgreSQL 16+ UTF8 原生连接/方言、结构/实例指纹检查及当前仓储表达式适配；可选市场声明与安装语义；离线整库迁移、源锁和已验证备份、全行内容/引用/插入位置/搜索投影核对。启动选择和 CLI `status/migrate/activate/recover/abort` 接线已加入候选，源库保持封存，未知 COMMIT 不重放；凭据不进入普通插件配置，API/Worker 使用同一生效目标。组合根和远端主动拒绝已取得隔离回归证据。
-- **依赖：** ITER-071 的领域事务/仓储边界；ITER-003/010 的删除与独立恢复账本；ITER-011 的备份保留和迁移；ITER-005/006/026 的首次声明安装/启用资格及声明生命周期；ITER-073/075 的集合仓兼容。激活后可选声明包不成为业务主库的持续运行依赖。已有安全恢复拒绝继续适用，不因新后端解除水位或数据门禁。
-- **验证与证据：** 隔离 PostgreSQL 18.6 已验证物理 Schema/漂移、原生查询/事务、源/备份字节、全表行数与内容哈希、JSON/Unicode/NUL 和非法值拒绝、插入位置、搜索投影、活动源、未知 COMMIT 与 source/Vault/账本绑定。实际 CLI 准备/激活、API 重开与 Worker 持久写入、首次安装/启用拒绝、声明移除后已选主库保持、激活发布中断、连接/凭据/结构故障与远端主动拒绝均已回归。实际空库首次启动只产生结构版本与插件/技能/工具注册行；人格模块不自动写入内置人格，不放宽 `source=builtin` 的正文分类。
-- **整体验证状态：** 早期候选 `6876e59a` 基于 `29e4fad2` 修正市场目录数量 10→11，随后整合 `7886042f` 及主线 `69670c95`。最终根冻结安装和 `./aervox ci all` 退出 0，API 1,068、仓储 1,211、Worker 180、Host Runtime 365 项通过；Host Agent 保留 2 项既有跳过，不计通过。守卫、依赖审计、构建、类型、HLS、删除故障、Native 与 文档门禁通过。前序两项迁移测试 30 秒超时在原预算下全量重验通过；删除研究的种子 FTS 正文与持久源不符已修正，并补独立索引前提及实际实现指纹，14 项研究回归含 175 场景报告通过。源与附件准入、权限快照、数据库/事务传递及研究夹具均经独立静态复审。插件候选见[集合 PR #13](https://github.com/Aervox-agent/Aervox-plugins/pull/13)，精确提交远端结果由配对 PR/CI 保存，不宣称发布或真实用户库迁移通过。
-- **准入补强与前序验证：** SQLite 客户端绑定真实源路径，调用路径与真实路径的封存锁均生效，悬空文件符号链接和多硬链接拒绝；PostgreSQL 校验包含主键/UNIQUE 实际索引的 tablespace，以及 canonical 表跨 Schema 的继承/分区关系。本机资格绑定当前连接内核对端、OS 父进程和私有 postmaster 身份，真实 UNIX socket 直连通过，同目录响应的 Node 转发拒绝，重连不能继承失效资格。补强后的 `./aervox ci all` 退出 0：仓储 1,244、API 1,068、Worker 180、Host Runtime 365、Native Runtime 45 项通过，Host Agent 保留 2 项既有跳过；守卫、依赖审计、构建、类型、HLS、删除故障、Rust/Native 与 文档门禁通过，打包 CLI 的重启和多步审批集成另有 2 项通过。本轮提交的精确两仓配对与远端结果记录在[宿主 PR #374](https://github.com/3yearsZhuang/Aervox-harness/pull/374)和[集合 PR #13](https://github.com/Aervox-agent/Aervox-plugins/pull/13)，前序远端结果不替代本轮验证。
-- **主线合并与最终本地验证：** 候选 `ed16378b` 已整合主线 `fa30ddc7` 的模型流和删除保护。模型流排空、模块清理完成后才释放宿主持有的主库/Vault；启动失败也须确认排空，失败则保留数据库并报告清理错误。三项关闭回归通过；PostgreSQL 删除专项 21 项覆盖历史 Context 清理、事务失败回滚、Hook 来源拒绝及删除完成的 scope/owner/target 限制。主动画像新增 SQLite 表达式继续只在独立本机 Vault 执行，构造器拒绝 PostgreSQL。最终 `./aervox ci all` 退出 0：仓储 1,294、API 1,086、Worker 180、Host Runtime 392、Native Runtime 45 项通过；Host Agent 128 项通过、2 项既有跳过。守卫、依赖审计、构建、类型、HLS、删除故障、Rust/Native 和 文档门禁均通过，最新打包 CLI 的重启与多步审批集成 2 项通过。合并过程一次并行全量运行有 4 项迁移测试达到原 30 秒预算；保留预算与断言，仓储单包及最终全量重验均通过。两仓精确提交的远端结果继续由上述 PR/CI 保存。
-- **前序主线兼容补全：** 在独立候选内整合主线 `2a385a26`、删除 epoch/原子完成交付和学习复习交付；PostgreSQL 物理映射升为 v2 并冻结 v1 指纹，普通启动拒绝旧目标且不改写数据。练习、知识、复习及持久提问查询使用显式后端表达式，完成历史的嵌套 JSON 保留对象、布尔和 null 类型。隔离 PostgreSQL 验证已覆盖 v2 调用身份关库重开、v1 结构/回执拒绝、学习回执和关联复习、删除过期 epoch 拒绝与审计失败回滚。实际 CLI 迁移/激活、API 重启、Worker 共享写入和错误凭据无 SQLite 回退的组合回归通过；本轮只做定向验证，尚待最终主线整合、独立审查与两仓全量门禁，前序全量结果不替代本轮结果。
-- **本轮配对进展（2026-11-18）：** 冻结宿主 `3650c3b8` 与集合 `866ae332` 的新 `./aervox ci all` 退出 0，实际 PostgreSQL 18.6 测试已启用，API 1,102、仓储 1,365、Host Runtime 398、Worker 193 项通过；Host Agent 的 2 项既有 DSH 条件跳过保留，PostgreSQL 测试跳过为 0。CI 补全后的新配对 `b81f67da / 2779b5b2` 全量也退出 0，集合 `ccbedeb` 保留完全相同的树并接入实际集合主线。其[自动检查](https://github.com/Aervox-agent/Aervox-plugins/actions/runs/44163463725)与[显式宿主配对](https://github.com/Aervox-agent/Aervox-plugins/actions/runs/44163565158)均通过，真实 PostgreSQL 16 的仓储 1,365、API 1,102 项运行成功，无 PostgreSQL 条件跳过。[集合 PR #13](https://github.com/Aervox-agent/Aervox-plugins/pull/13) 已正常合入 `27313cf56aafcf8acbfc71c534b67dc729a18384`，实际树与候选一致。宿主 `ea88a76c` 保留学习及 Android 实际主线、固定此 SHA 后，根 frozen install、实际消费者构建/类型/测试 47 项任务、11 个插件分发包及全部预检通过，打包 CLI 的持久会话/重启与多步审批 2 项通过；最终宿主精确提交门禁、审查与实际合入记录由 PR #374 保存。没有操作真实用户库。
-- **最终宿主合入：** 精确宿主 `b2421937` 固定实际集合 SHA 后，10/10 远端检查及独立源码审查通过，[主仓 PR #374](https://github.com/3yearsZhuang/Aervox-harness/pull/374) 正常合入 `dcf8ddceec0de03f1c4d2f7102bdd786e51377ff`。两仓合入、最终 gitlink 和消费者复验已完成；本条只保留真实用户使用与运营的验收。
-- **剩余门槛：** 真实用户库与远端证书、服务运营和备份责任另行验收。当前不提供自动反向迁移，SQLite 专用原生缓存/P2P/文件恢复不能直接用于 PostgreSQL。当前非配置历史缺少完整持久分类，保守远端预检可能拒绝；未迁移或修改用户业务库，真实库、远端部署、移动接入与正式发布分别验收。
+- **实现与依赖：** `ap-tool-postgresql` 为 optional；宿主持有原生 `pg` 连接/方言、同源 Schema v2 指纹、主库外加密启动配置、离线迁移/源锁/备份验证与 CLI `status/migrate/activate/recover/abort`。激活后可选声明包不再是业务主库依赖；故障拒绝业务且不回退旧 SQLite。远端或未证明本机的主库拒绝主动数据及无法分类的历史。依赖 ITER-071、003/010、011、005/006/026 与 ITER-073/075。
+- **已合入：** 两仓已完成最终配对合入（[集合 PR #13](https://github.com/Aervox-agent/Aervox-plugins/pull/13)、[主仓 PR #374](https://github.com/3yearsZhuang/Aervox-harness/pull/374)）；隔离 PostgreSQL、Schema v2 迁移/漂移、未知 COMMIT、内核对端本机证明及远端主动拒绝证据由两 PR 与 CI 保存。
+- **剩余门槛：** 未迁移或修改用户业务库。真实用户库、远端证书/服务运营/备份责任、移动宿主接入与正式发布仍须分别验收；当前不提供自动反向迁移，SQLite 专用原生缓存/P2P/文件恢复不能直接用于 PostgreSQL，历史缺少完整持久分类时远端预检保守拒绝。
 
 <a id="iter-019"></a>
 
@@ -527,9 +444,7 @@ ARC-05/FND-07，依赖 ITER-002 Outbox 归属、ITER-013/017 指标。IPC 唤醒
 
 #### 移动端接续计划
 
-2026-11-07 当时的首页合入基线（历史证据，非当前检出）为主仓 `4ae535c7`、Core `208d28ce26de4651a258ef208d21479e22ab315f`、插件 `bad07ef7305c85101c936a99737f67e7940d1f7d`。[PR #357](https://github.com/3yearsZhuang/Aervox-harness/pull/357) 与[主仓 PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362) 已合入，手机运行与日常入口的自动化检查通过；下文确定性物理手机前台夹具已通过，真实 Provider、执行中终止完整矩阵及签名仍未完成。沿用本条协调和 Android 独立端、Material 3、大角色的既定方向。
-
-产品主线由 [ITER-053/059/061](#iter-053) 统一协调，手机接续负责把该闭环落到独立端，并按“当前路径正确性 → M0 真机闭环 → 数据保全与签名内测”验收。以下是平台批次与退出条件；已有 M0 实现授权继续有效，设备/凭据选择、重大数据责任和签名渠道据实际条件确定。规划不授予执行全部远期建议、操作用户业务库或发布的权限。
+2026-11-07 的首页合入基线（历史证据，非当前检出）为 [PR #357](https://github.com/3yearsZhuang/Aervox-harness/pull/357) 与 [主仓 PR #362](https://github.com/3yearsZhuang/Aervox-harness/pull/362)；自动化检查通过，物理手机真实 Provider、执行中终止完整矩阵与正式签名仍未完成。沿用 Android 独立端、Material 3、大角色方向，产品主线由 [ITER-053/059/061](#iter-053) 统一协调。
 
 | 范围 | 已合入的实际能力 | 当前剩余 |
 |---|---|---|
@@ -552,11 +467,9 @@ ARC-05/FND-07，依赖 ITER-002 Outbox 归属、ITER-013/017 指标。IPC 唤醒
 | 第四批：产品主线在手机的日常验收 | 在真机验收 [ITER-053/059/061](#iter-053) 已交付的首个闭环、真实首页来源与学习路径；人格/日记验证实际上下文、素材来源、失败和跨日刷新。缺少数据删除与来源传播的派生能力保持关闭 | 电脑关闭仍完成用户交代、产出/下一步、确认和回看；学习记录按真实作答回执更新，重复不重复计分，模型失败不发布假结果。普通权限系统能力按拒绝/撤销/取消实测；[ITER-075](#iter-075) 的 mobile targets 必须有实际装配证据 |
 | 第五批：数据保全与基础签名内测 | M0；数据范围、旧安装/升级责任、签名持有者、包身份、渠道和候选支持矩阵明确。依 ITER-003/010/011 实施必要恢复/迁移切片，签名工程准备可与真机取证并行；不放宽现有阶段门槛 | release 与精确提交绑定，新装、同签名覆盖升级、中断和回退保留数据；许可、隐私、16 KiB、性能/耗电及实际开放能力验收。正式签名若与现有 debug 不同，不能覆盖安装；卸载清数据不能当作升级保全证明 |
 
-**持久补问（已合入）：** Core 原 invocation 身份透传经 [Core PR #3](https://github.com/Aervox-agent/Aervox-core/pull/3) 合入 `93351196`；Schema v2 只追加 nullable `invocation_id`，v1 发布指纹校验、启动拒绝、staging 旧问题/会话保留及字节回滚已通过，旧 NULL 身份不猜回填。共享问题原子命令、Host 等待器与 Native 消费已接线；晚到答案的异步消费、旧回执重放与缺完整身份的回执（只推进消费游标）均有回归。[集合 PR #17](https://github.com/Aervox-agent/Aervox-plugins/pull/17) 与主仓配对合入实际集合 `fa532343`；随后 [PR #379](https://github.com/3yearsZhuang/Aervox-harness/pull/379) 修复了连续撤权再授权时审计 ID 仅依赖毫秒导致的 `proactive_audit_events.id` 主键冲突。当前手机测试安装与业务库未升级，跨进程自动模型续跑继续关闭。
+**持久补问（已合入）：** [Core PR #3](https://github.com/Aervox-agent/Aervox-core/pull/3) 透传原 invocation 身份，Schema v2 追加 nullable `invocation_id` 并保留 v1 拒绝/staging 回滚；共享问题原子命令、Host 等待器与 Native 消费已通过 [集合 PR #17](https://github.com/Aervox-agent/Aervox-plugins/pull/17) 与主仓配对合入，[PR #379](https://github.com/3yearsZhuang/Aervox-harness/pull/379) 修复审计 ID 主键冲突。跨进程自动模型续跑继续关闭。
 
-**并行边界：** 第一批手机交互、第二批中性命令/确定性故障工具与设备准备可并行；第三批真实环境按前置收口。数据控制账本及迁移按 ITER-003/010/011 的独立依赖推进，不要求一次实现全部跨库恢复能力，也不允许据此跳过当前删除防线。Shizuku、后台主动运行、跨端同步、iOS 和本机推理继续各自裁定。
-
-**产品与设计接缝：** `docs/assistant-vision` 的评审与首页信息架构统一见 [ITER-053/059/061](#iter-053)。手机复用其场景与来源语义，保持现行 Material 3、大角色、短屏/键盘和返回层级；静态“朝夕”演示不直接替换运行入口，也不构成原生业务插件已装配证明。
+**并行边界与设计接缝：** 原生生命周期/Provider、手机交互、故障测试并行推进；手机复用 [ITER-053/059/061](#iter-053) 的场景与来源语义，保持现行 Material 3 与短屏/键盘规则。Shizuku、后台主动运行、跨端同步、iOS 与本机推理各自裁定。
 
 ##### 执行中终止与恢复矩阵
 
@@ -570,14 +483,11 @@ ARC-05/FND-07，依赖 ITER-002 Outbox 归属、ITER-013/017 指标。IPC 唤醒
 | 删除完成后 | 迟到分片、旧 fencing 写入、重试与重开 | 不返回或复活已删正文，不把拒绝写入伪装为成功 |
 | WebView 文档退休 | renderer crash、导航、重载及迟到回调 | 旧文档准入和回包撤销，原生工作另行完成 drain，关闭后不泄露迟到结果 |
 
-##### 依赖与并行安排
+##### 依赖与验收边界
 
-- **三条并行线：** 原生生命周期/Provider、手机交互、确定性测试/设备验证，按上述批次进入真机与 M0；控制账本/数据保全和签名准备可并行，内测仍须满足下方门槛。
-- **共享正确性：** 接单/意图/幂等回链 ITER-002/071；工具与补问准入、审批取消回链 ITER-007/071；删除/来源回链 ITER-003；持久恢复、租约与有界运行回链 ITER-010/013；Provider 与长上下文按需回链 ITER-033/032。只闭合本次开放路径的必要切片，不把这些迭代整体完成设为前台文本的无条件前置。
-- **数据责任：** 手机升级与一致性备份回链 ITER-011；旧备份恢复先满足 ITER-003/010 的删除事实和 deny 水位。主库、Vault、控制账本与密钥按原故障域管理。
-- **界面与插件：** 手机界面回链 ITER-053；第一方插件修改走集合仓与主仓配对 PR、gitlink/根锁验证。受信固定 APK 文本界面不等待 ITER-006 的 Page Token 通道；开放插件 Page 时才接资源、代际与撤权合同，第三方开放归 ITER-019/056。
-- **系统与跨端：** 语音/文件/通知按系统用途授权；Shizuku/root 沿 [ADR-022 能力分级](docs/reference/adr/ADR-022-mobile-runtime-access.md#能力交付与授权分级)，不提供任意 shell 或第二执行器。跨进程续跑归 ITER-010，双向同步归 ITER-028，不复制活动 SQLite/WAL，不引入多租户业务库。
-- **交付验证：** 代码 PR 推送前通过 `./aervox ci all`；Android JVM/lint/构建/仪器测试、真实 Provider、物理设备与签名发布各自保存精确提交和环境证据。纯计划/契约修改只运行文档门禁。
+- 接单/工具/补问回链 ITER-002/007/071；删除/来源回链 ITER-003；恢复/迁移/有界运行回链 ITER-010/011/013；Provider/长上下文回链 ITER-033/032；界面回链 ITER-053。
+- 语音/文件/通知按用途授权；Shizuku/root 沿 [ADR-022 能力分级](docs/reference/adr/ADR-022-mobile-runtime-access.md#能力交付与授权分级)，不提供任意 shell。跨进程续跑归 ITER-010，双向同步归 ITER-028，不复制活动 SQLite/WAL。
+- 验证：代码 PR 通过 `./aervox ci all`；Android JVM/仪器测试、真实 Provider、物理设备与签名发布分别取证。
 
 ##### 阶段门槛与待决定事项
 
@@ -677,15 +587,7 @@ ITER-009 的移动端交付顺序见[接续计划](#mobile-continuation-plan)。
 
 只保留已交付结果、证据与未关闭边界。ITER-003/053/059/061/062 的活动剩余已移到前文；其它切片的真实模型/设备/签名/发布限制继续有效，不因本次排序提高 CAP 状态。详细实施与失败日志见[计划快照](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation/reading/plan.md)及各 PR/CI。
 
-<a id="iter-070"></a>
-
-### ITER-070 · 已移交：PR 终审与文档现状归档
-
-原授权 #307～#320 已按依赖顺序合入并清理分支，保留工作树、归档标签、忽略资源与业务数据。[PR #313](https://github.com/3yearsZhuang/Aervox-harness/pull/313) 补 Bundle 祖先 symlink 清理/回滚，[PR #314](https://github.com/3yearsZhuang/Aervox-harness/pull/314) 补 ZIP 文件/目录/大小写冲突，[PR #316](https://github.com/3yearsZhuang/Aervox-harness/pull/316) 补终态/水位一致快照。[PR #321](https://github.com/3yearsZhuang/Aervox-harness/pull/321) 修 Fastify `GHSA-389g-gv7q-r4x8` 至 5.12.6 并删除已撤回的 sprintf-js 豁免；[PR #322](https://github.com/3yearsZhuang/Aervox-harness/pull/322) 交付现行 Markdown 与文档门禁。
-
-历史材料已移出主仓。原字节哈希、稳定编号、失败与剩余验收见[归档包](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation)，无活动入站的 [CR-030 旧目标 ERD](https://github.com/3yearsZhuang/Aervox-docs-archive/blob/397d4b4bc924d1315205577ed4fb88a4df2c0619/archive/database-sqlite-erd-cr030-target.md) 亦按原字节归档。ContextManifest 最小化、Page、恢复及真实环境限制已回到对应活动条目，未提高发布状态。
-
-**已交付条目索引。** 以下编号全部已移交，详细交付、失败与剩余边界由对应 PR 与 CI 保存；保留锚点供历史文档引用。
+**已交付条目索引。** 保留锚点供历史文档引用；源码迁仓或规范合入不代表公开发行或产品发布。
 
 | 编号 | 结果 | 证据 |
 |---|---|---|
@@ -700,7 +602,8 @@ ITER-009 的移动端交付顺序见[接续计划](#mobile-continuation-plan)。
 | <a id="iter-030"></a>ITER-030 | DSH、pi、AstrBot 固定版本更新与差异复评；CAP-007/020/027/033 | [原交付登记](docs/reference/REQUIREMENTS_TRACEABILITY.md#42-落地实现登记) |
 | <a id="iter-031"></a>ITER-031 | 标准工作台连续对话与雾蓝视觉重构；CAP-001/002/018 | [PR #233](https://github.com/3yearsZhuang/Aervox-harness/pull/233) |
 | <a id="iter-034"></a>ITER-034 | ControlContext、abortable 与 ApprovalPolicyPort 内核构件及 executor 接线 | [PR #241](https://github.com/3yearsZhuang/Aervox-harness/pull/241) |
-| <a id="iter-035"></a>ITER-035 | 建立独立 `@aervox/core`、内存 HostToolRuntime、轻量出口与分层许可证；ADR-021。独立仓库迁移见[接续条目](#core-repository-migration) | [PR #244](https://github.com/3yearsZhuang/Aervox-harness/pull/244) |
+| <a id="iter-035"></a>ITER-035 | 建立独立 `@aervox/core`、内存 HostToolRuntime、轻量出口与分层许可证；ADR-021 | [PR #244](https://github.com/3yearsZhuang/Aervox-harness/pull/244) |
+| <a id="core-repository-migration"></a>ITER-035 接续 | `packages/core` 迁至公开 [Aervox-core](https://github.com/Aervox-agent/Aervox-core) 并以必需 submodule 接回，保留 Apache-2.0；不代表 npm 发行 | [PR #348](https://github.com/3yearsZhuang/Aervox-harness/pull/348)、[Core PR #1](https://github.com/Aervox-agent/Aervox-core/pull/1)、[Core PR #2](https://github.com/Aervox-agent/Aervox-core/pull/2) |
 | <a id="iter-036"></a>ITER-036 | 伴学 Prompt、工具契约与宿主 guidance 迁出内核，收窄内核导出面；ADR-021 | [PR #245](https://github.com/3yearsZhuang/Aervox-harness/pull/245) |
 | <a id="iter-037"></a>ITER-037 | 移除 agent-loop/cli-approval 过渡壳，下游直连 core，内核类型自持与边界守卫；ADR-021 | [PR #248](https://github.com/3yearsZhuang/Aervox-harness/pull/248) |
 | <a id="iter-038"></a>ITER-038 | Provider stopReason 归一与输入/输出 usage 分账 | [PR #247](https://github.com/3yearsZhuang/Aervox-harness/pull/247) |
@@ -727,3 +630,6 @@ ITER-009 的移动端交付顺序见[接续计划](#mobile-continuation-plan)。
 | <a id="iter-067"></a>ITER-067 | workspace/清理/数据目录/资源/研究依赖/宿主出口/许可及跟踪卫生整改 | [PR #289](https://github.com/3yearsZhuang/Aervox-harness/pull/289)、[PR #320](https://github.com/3yearsZhuang/Aervox-harness/pull/320) |
 | <a id="iter-068"></a>ITER-068 | 工具参数合同、开发启动器/URI/终端体验，以及并行 README/经典桌面布局 | [PR #295](https://github.com/3yearsZhuang/Aervox-harness/pull/295)～[PR #308](https://github.com/3yearsZhuang/Aervox-harness/pull/308) |
 | <a id="iter-069"></a>ITER-069 | open Host/Origin 与 Token 预检、DSH 文件/命令取消、Electron IPC/导航及 Page 文件/清理边界 | [PR #309](https://github.com/3yearsZhuang/Aervox-harness/pull/309)、[PR #310](https://github.com/3yearsZhuang/Aervox-harness/pull/310)、[PR #312](https://github.com/3yearsZhuang/Aervox-harness/pull/312)、[PR #313](https://github.com/3yearsZhuang/Aervox-harness/pull/313) |
+| <a id="iter-070"></a>ITER-070 | PR 终审（#307～#320）、Fastify 漏洞修复与文档现状归档；历史材料移出主仓 | [PR #321](https://github.com/3yearsZhuang/Aervox-harness/pull/321)、[PR #322](https://github.com/3yearsZhuang/Aervox-harness/pull/322)、[归档包](https://github.com/3yearsZhuang/Aervox-docs-archive/tree/86d3c85d51fbc22e90cabc26736e17ff9b1dadbc/audits/2026-10-23-document-reconciliation) |
+| <a id="iter-073"></a>ITER-073 | 第一方插件迁入 `Aervox-plugins` 集合仓并以固定提交 submodule 挂回 `plugins/`；ADR-031 | [PR #349](https://github.com/3yearsZhuang/Aervox-harness/pull/349) |
+| <a id="iter-074"></a>ITER-074 | 第一方根界面表面包迁入 `plugins/surfaces/`，主仓通过 workspace 消费并固定 gitlink | [PR #349](https://github.com/3yearsZhuang/Aervox-harness/pull/349) |
