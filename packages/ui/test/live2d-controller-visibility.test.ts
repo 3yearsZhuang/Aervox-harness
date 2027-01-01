@@ -137,7 +137,7 @@ function geometryModel() {
         getDrawableOpacity: () => 1,
         setParameterValueById: vi.fn(),
       },
-      motionManager: { definitions: {}, groups: { idle: 'Idle' } },
+      motionManager: { definitions: {} as Record<string, Array<{ Name?: string; name?: string; File?: string }>>, groups: { idle: 'Idle' } },
     },
   }
 }
@@ -293,4 +293,28 @@ it('disables the runtime idle loop so motion cadence stays owned by the host', a
   await controller.load({ scale: 1 } as AervoxLive2DModel)
 
   expect(manifest.FileReferences.Motions.Idle).toEqual([])
+})
+
+it('coalesces repeated motion requests and keeps streaming speech on one mouth timer', async () => {
+  const fixture = measuredHost(400, 720)
+  const model = geometryModel()
+  model.internalModel.motionManager.definitions = {
+    Motion: [{ Name: 'w-normal-nod01', File: 'motion/w-normal-nod01.motion3.json' }],
+  }
+  mock.model.mockResolvedValueOnce(model)
+  const controller = new AervoxLive2DController(fixture.host)
+  controllers.push(controller)
+  await controller.load({ scale: 1 } as AervoxLive2DModel, { interaction: { motionCooldownMs: 1_000 } })
+
+  expect(controller.playNamedMotion('Motion', 'w-normal-nod01')).toBe(true)
+  expect(controller.playNamedMotion('Motion', 'w-normal-nod01')).toBe(false)
+  expect(model.motion).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(2_001)
+  expect(controller.playNamedMotion('Motion', 'w-normal-nod01')).toBe(true)
+  expect(model.motion).toHaveBeenCalledTimes(2)
+
+  controller.speakText('第一段')
+  const timersAfterFirstSpeak = vi.getTimerCount()
+  controller.speakText('第二段')
+  expect(vi.getTimerCount()).toBe(timersAfterFirstSpeak)
 })

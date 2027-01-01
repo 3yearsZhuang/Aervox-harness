@@ -20,6 +20,12 @@ export interface PetReactionDetail {
   lookDuration?: number;
   /** 触发口型开合的文本（用于 AI 回复时的说话反馈） */
   speak?: string;
+  /** 相同语义反馈的去重键，避免一连串相同操作抢占角色动作。 */
+  dedupeKey?: string;
+  /** 高优先级反馈会绕过动作冷却，例如用户明确点击桌宠。 */
+  priority?: 'low' | 'normal' | 'high';
+  /** 覆盖默认动作冷却时间，单位为毫秒。 */
+  cooldownMs?: number;
 }
 
 /** 派发一次桌宠反馈；Live2D 未就绪（如 reduced-motion 回退）时静默忽略 */
@@ -52,12 +58,7 @@ export type PetReactionKind = keyof typeof PET_MOTION_POOLS;
 /** 按语义派发桌宠反馈：动作 + 表情 + 看向目标 + 说话 */
 export function petReactKind(
   kind: PetReactionKind,
-  options: {
-    expression?: MizukiExpression;
-    lookAtEl?: string | Element;
-    speak?: string;
-    lookDuration?: number;
-  } = {},
+  options: PetReactionOptions = {},
 ): void {
   const pool = PET_MOTION_POOLS[kind];
   petReact({
@@ -66,5 +67,54 @@ export function petReactKind(
     lookAtEl: options.lookAtEl,
     lookDuration: options.lookDuration,
     speak: options.speak,
+    dedupeKey: options.dedupeKey ?? kind,
+    priority: options.priority,
+    cooldownMs: options.cooldownMs,
+  });
+}
+
+export interface PetReactionOptions {
+  expression?: MizukiExpression;
+  lookAtEl?: string | Element;
+  speak?: string;
+  lookDuration?: number;
+  priority?: PetReactionDetail['priority'];
+  cooldownMs?: number;
+  dedupeKey?: string;
+}
+
+export type PetInteractionSignal =
+  | 'menu-opened'
+  | 'navigation'
+  | 'settings-opened'
+  | 'focus-started'
+  | 'focus-completed'
+  | 'thinking'
+  | 'question'
+  | 'approval'
+  | 'success'
+  | 'failure';
+
+const SIGNAL_KIND: Record<PetInteractionSignal, PetReactionKind> = {
+  'menu-opened': 'greet',
+  navigation: 'forward',
+  'settings-opened': 'nod',
+  'focus-started': 'think',
+  'focus-completed': 'glad',
+  thinking: 'think',
+  question: 'tilthead',
+  approval: 'forward',
+  success: 'glad',
+  failure: 'sad',
+};
+
+/** 用软件语义触发反馈，让界面调用方不需要知道具体动作文件名。 */
+export function petReactSignal(
+  signal: PetInteractionSignal,
+  options: PetReactionOptions = {},
+): void {
+  petReactKind(SIGNAL_KIND[signal], {
+    ...options,
+    dedupeKey: signal,
   });
 }

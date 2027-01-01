@@ -13,3 +13,4 @@ export type { ModelSetupStatus } from './model-setup';
 export { useSessionHistory } from './composables/useSessionHistory';
 export { useSessionDraft } from './composables/session-draft';
 export { getQuestionSubmissionIssue, hasOriginalQuestionIdentity, isSameOriginalQuestion, type QuestionSubmissionIssue } from './utils/question-feedback';
+export { petReact, petReactKind, petReactSignal } from './live2d/petReactions';

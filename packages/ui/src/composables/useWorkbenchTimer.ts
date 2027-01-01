@@ -15,6 +15,7 @@ export type WorkbenchTimerStatus = keyof typeof states;
 export function useWorkbenchTimer(options?: {
   onSaveSettings?: () => void;
   onPetReact?: (kind: 'nod' | 'tilthead') => void;
+  onPetSignal?: (kind: 'started' | 'paused' | 'completed') => void;
 }) {
   const timerMinutes = ref(25);
   const timerSeconds = ref(timerMinutes.value * 60);
@@ -61,6 +62,7 @@ export function useWorkbenchTimer(options?: {
     if (!remainingMs) {
       timerStatus.value = 'complete';
       options?.onPetReact?.('nod');
+      options?.onPetSignal?.('completed');
       return;
     }
     // Align the next displayed second even after a fractional pause or a hidden tab.
@@ -74,6 +76,7 @@ export function useWorkbenchTimer(options?: {
     timerStatus.value = 'running';
     updateRemaining();
     options?.onPetReact?.('nod');
+    options?.onPetSignal?.('started');
   }
 
   function pauseTimer() {
@@ -83,6 +86,7 @@ export function useWorkbenchTimer(options?: {
     stopTick();
     timerStatus.value = 'paused';
     options?.onPetReact?.('tilthead');
+    options?.onPetSignal?.('paused');
   }
 
   function toggleTimer() {

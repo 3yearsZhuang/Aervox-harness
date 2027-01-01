@@ -20,7 +20,7 @@ import {
   Volume2,
 } from 'lucide-vue-next';
 import { MizukiExpression } from '../live2d/model';
-import { petReact, petReactKind } from '../live2d/petReactions';
+import { petReact, petReactKind, petReactSignal } from '../live2d/petReactions';
 import { readCompanionIdentity, saveCompanionIdentity } from '../utils/companion-identity';
 
 export type Platform = 'desktop' | 'web' | 'mobile';
@@ -198,11 +198,13 @@ export function useWorkbenchLayout(props: {
     closePanels();
     recordSelection.value = sessionId;
     historyOpen.value = true;
+    petReactSignal('navigation', { lookAtEl: '.window-nav', priority: 'low' });
   }
 
   function openTool(target: ToolId) {
     options.recordActivity('aervox.operation', 'workbench.tool_opened', undefined, { target });
     closePanels();
+    petReactSignal('navigation', { lookAtEl: '.window-nav', priority: 'low' });
     if (target === 'task_center') {
       taskCenterOpen.value = true;
       return;
@@ -232,6 +234,7 @@ export function useWorkbenchLayout(props: {
     closePanels();
     settingsTargeted.value = false;
     settingsOpen.value = true;
+    petReactSignal('settings-opened', { lookAtEl: '.window-nav', priority: 'normal' });
   }
 
   function openSettingsCategory(category: typeof settingsCategory.value | 'notifications') {
@@ -265,6 +268,7 @@ export function useWorkbenchLayout(props: {
       // 忽略异常
     }
     options.recordActivity('aervox.operation', 'workbench.mode_switched', undefined, { mode });
+    petReactSignal('navigation', { lookDuration: 1800, priority: 'low' });
     if (mode === 'companion') {
       petReactKind('greet', { lookDuration: 2500 });
     }
@@ -287,6 +291,7 @@ export function useWorkbenchLayout(props: {
   function openTaskCenter() {
     closePanels();
     taskCenterOpen.value = true;
+    petReactSignal('navigation', { lookAtEl: '.window-nav', priority: 'low' });
     options.recordActivity('aervox.operation', 'workbench.task_center_opened', undefined);
   }
 

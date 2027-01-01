@@ -2,7 +2,7 @@
 import { getClientPlatformServices } from '@aervox/api-client'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PetCommand } from '@aervox/contracts'
-import { AervoxLive2DController } from '../live2d/controller'
+import { AervoxLive2DController, type Live2DInteractionOptions } from '../live2d/controller'
 import { PET_REACT_EVENT, resolveLookAtElement, type PetReactionDetail } from '../live2d/petReactions'
 import { DEFAULT_AERVOX_MODEL, MIZUKI_EXPRESSIONS, MIZUKI_MOTIONS, type AervoxLive2DModel, type Live2DPose } from '../live2d/model'
 import { getLive2DFramingOptions, type Live2DFraming } from '../live2d/layout'
@@ -10,6 +10,7 @@ import { getLive2DFramingOptions, type Live2DFraming } from '../live2d/layout'
 const props = withDefaults(defineProps<{
   model?: AervoxLive2DModel
   framing?: Live2DFraming
+  interaction?: Live2DInteractionOptions
   /** Render-only previews leave the active visual's control ownership intact. */
   preview?: boolean
 }>(), { model: () => DEFAULT_AERVOX_MODEL, framing: 'hero', preview: false })
@@ -27,6 +28,7 @@ const loadError = ref('')
 let exposedApi: Window['aervoxLive2D']
 let removePetCommandListener: (() => void) | null = null
 const focusTimers = new Set<number>()
+const reactionTimestamps = new Map<string, number>()
 
 function exposeApi() {
   if (typeof window === 'undefined') return
@@ -36,11 +38,12 @@ function exposeApi() {
     playMotion: (motion: string) => controller?.playNamedMotion('Motion', motion) ?? false,
     playExpression: (expression: string) => controller?.playFacialByName(expression),
     playPose: (pose: Live2DPose) => controller?.playPose(pose),
-    lookAt: (target: string | Element) => {
+    setIdleEnabled: (enabled: boolean) => controller?.setIdleEnabled(enabled),
+    lookAt: (target: string | Element, holdMs = 1800) => {
       const element = resolveLookAtElement(target)
       if (!element) return
       const rect = element.getBoundingClientRect()
-      controller?.focusViewportPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+      controller?.focusViewportPoint(rect.left + rect.width / 2, rect.top + rect.height / 2, holdMs)
     },
   }
   window.aervoxLive2D = exposedApi
@@ -71,6 +74,21 @@ function onCommand(command: PetCommand) {
 const handlePetReact = (event: Event) => {
   const detail = (event as CustomEvent<PetReactionDetail>).detail
   if (!controller || !detail) return
+  const hasPose = Boolean(detail.motion || detail.expression)
+  if (hasPose) {
+    const key = detail.dedupeKey ?? `${detail.motion ?? ''}:${detail.expression ?? ''}`
+    const now = Date.now()
+    const priority = detail.priority ?? 'normal'
+    const cooldown = Number.isFinite(detail.cooldownMs)
+      ? Math.max(0, detail.cooldownMs ?? 0)
+      : priority === 'low' ? 1400 : 900
+    const previous = reactionTimestamps.get(key) ?? Number.NEGATIVE_INFINITY
+    if (priority !== 'high' && now - previous < cooldown) {
+      if (detail.speak) controller.speakText(detail.speak)
+      return
+    }
+    reactionTimestamps.set(key, now)
+  }
   const element = resolveLookAtElement(detail.lookAtEl)
   if (element) {
     const rect = element.getBoundingClientRect()
@@ -96,6 +114,7 @@ function releaseController() {
   window.removeEventListener(PET_REACT_EVENT, handlePetReact)
   for (const timer of focusTimers) window.clearTimeout(timer)
   focusTimers.clear()
+  reactionTimestamps.clear()
   controller?.destroy()
   controller = null
   if (window.aervoxLive2D === exposedApi) delete window.aervoxLive2D
@@ -120,7 +139,11 @@ async function loadModel() {
   try {
     controller = new AervoxLive2DController(canvasHost.value)
     const fit = getLive2DFramingOptions(props.framing)
-    await controller.load(props.model, fit ? { diversifyIdle: !reducedMotion, fit } : { diversifyIdle: !reducedMotion })
+    await controller.load(props.model, {
+      diversifyIdle: !reducedMotion,
+      ...(fit ? { fit } : {}),
+      ...(props.interaction ? { interaction: props.interaction } : {}),
+    })
     if (disposed || current !== generation) return
     if (!props.preview) {
       exposeApi()

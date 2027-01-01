@@ -11,6 +11,26 @@ import { fitLive2DModelToViewport, type Live2DViewportFitOptions } from './layou
 
 export type Live2DControllerStatus = 'idle' | 'loading' | 'ready' | 'error'
 
+export interface Live2DInteractionOptions {
+  /** 同一窗口内两次动作的最短间隔，避免连续点击抢占动画。 */
+  motionCooldownMs?: number
+  /** 自动待机调度的最短和最长间隔。 */
+  idleDelayMs?: readonly [number, number]
+  /** 待机调度时实际播放手部动作的概率。 */
+  idleMotionChance?: number
+  /** 待机调度时移动视线的概率。 */
+  gazeChance?: number
+}
+
+type ResolvedLive2DInteractionOptions = Required<Live2DInteractionOptions>
+
+const DEFAULT_INTERACTION_OPTIONS: ResolvedLive2DInteractionOptions = {
+  motionCooldownMs: 480,
+  idleDelayMs: [55_000, 95_000] as const,
+  idleMotionChance: 0.16,
+  gazeChance: 0.45,
+}
+
 /**
  * 待机手部动作样式池：每个池一种风格，节拍间切换风格避免重复。
  * 依次为：摆姿势 / 小摆弄 / 挥手互动 / 轻松摇摆 / 默认体态。
@@ -37,7 +57,11 @@ export class AervoxLive2DController {
   private blinkTimer: number | null = null
   private blinkReleaseTimer: number | null = null
   private speakingTimer: number | null = null
+  private speakingUntil = 0
   private idleEnabled = true
+  private interactionOptions: ResolvedLive2DInteractionOptions = { ...DEFAULT_INTERACTION_OPTIONS }
+  private lastMotionAt = 0
+  private lastMotionToken = ''
   /** 上一次待机手部风格池下标：节拍间切换风格，避免连续同风格 */
   private lastIdleStyleIndex: number | null = null
   /** 上一次播放的待机手部动作名：同风格内也避开立即重复 */
@@ -75,13 +99,14 @@ export class AervoxLive2DController {
     this.stage = this.app.stage as Container
   }
 
-  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean; fit?: Live2DViewportFitOptions }): Promise<void> {
+  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean; fit?: Live2DViewportFitOptions; interaction?: Live2DInteractionOptions }): Promise<void> {
     if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
     this.status = 'loading'
     try {
       const assets = await fetchModel3Json(modelDefinition)
       if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
       this.assets = assets
+      this.interactionOptions = resolveInteractionOptions(options?.interaction)
       // 运行时会在每个动作结束后自动重播 Idle 组。模型资产只有一个
       // 待机动作时，这条内部循环会让角色持续晃动，宿主定时器也无法真正
       // 控制节奏。这里交给宿主统一调度，保留呼吸参数和低频反馈即可。
@@ -147,8 +172,14 @@ export class AervoxLive2DController {
     }
   }
 
-  playMotion(group: string, index = 0): void {
-    if (this.model) void this.model.motion(group, index)
+  playMotion(group: string, index = 0, priority = 2): boolean {
+    const definitions = this.model?.internalModel.motionManager?.definitions[group] ?? []
+    const definition = definitions[index] as { Name?: string; name?: string; File?: string } | undefined
+    if (!definition || !this.model) return false
+    const token = `${group}:${definition.Name ?? definition.name ?? definition.File ?? index}`
+    if (!this.acceptMotion(token, priority)) return false
+    void this.model.motion(group, index, priority)
+    return true
   }
 
   playExpression(index: number): void {
@@ -174,14 +205,22 @@ export class AervoxLive2DController {
     const definitions = this.model?.internalModel.motionManager?.definitions[group] ?? []
     const index = definitions.findIndex((definition: { Name?: string; name?: string; File?: string }) =>
       definition.Name === name || definition.name === name || definition.File?.endsWith(`/${name}.motion3.json`) || definition.File?.endsWith(`/${name}`))
-    if (index < 0 || !this.model) return false
-    void this.model.motion(group, index, priority)
-    return true
+    return index >= 0 ? this.playMotion(group, index, priority) : false
   }
 
   playPose(pose: Live2DPose): void {
     if (pose.expression) this.playFacialByName(pose.expression)
     if (pose.motion) this.playNamedMotion('Motion', pose.motion)
+  }
+
+  private acceptMotion(token: string, priority: number): boolean {
+    const now = Date.now()
+    const elapsed = now - this.lastMotionAt
+    if (priority < 3 && elapsed < this.interactionOptions.motionCooldownMs) return false
+    if (priority < 3 && token === this.lastMotionToken && elapsed < this.interactionOptions.motionCooldownMs * 2) return false
+    this.lastMotionAt = now
+    this.lastMotionToken = token
+    return true
   }
 
   listMotions(): string[] {
@@ -234,12 +273,13 @@ export class AervoxLive2DController {
 
   speakText(text: string): void {
     if (!text.trim()) return
-    if (this.speakingTimer !== null) window.clearInterval(this.speakingTimer)
-    const endAt = Date.now() + Math.min(5_000, Math.max(650, text.length * 55))
+    this.speakingUntil = Math.max(this.speakingUntil, Date.now() + Math.min(5_000, Math.max(650, text.length * 55)))
+    if (this.speakingTimer !== null) return
     this.speakingTimer = window.setInterval(() => {
-      if (Date.now() >= endAt) {
+      if (Date.now() >= this.speakingUntil) {
         if (this.speakingTimer !== null) window.clearInterval(this.speakingTimer)
         this.speakingTimer = null
+        this.speakingUntil = 0
         this.setMouthOpen(0)
         return
       }
@@ -264,14 +304,14 @@ export class AervoxLive2DController {
       this.idleTimer = null
       // 大多数待机节拍保持不动。偶尔换一种不同于上次风格的手部动作，
       // 视线也只在少数节拍里游移，避免桌宠像在持续响应不存在的事件。
-      if (Math.random() < 0.16) {
+      if (Math.random() < this.interactionOptions.idleMotionChance) {
         this.playIdleHandMotion()
       }
-      if (Math.random() < 0.45) {
+      if (Math.random() < this.interactionOptions.gazeChance) {
         this.wanderGaze()
       }
       this.scheduleIdleMotion()
-    }, 55_000 + Math.random() * 40_000)
+    }, randomBetween(...this.interactionOptions.idleDelayMs))
   }
 
   /**
@@ -332,21 +372,20 @@ export class AervoxLive2DController {
     }, 10_000 + Math.random() * 8_000)
   }
 
-  playFirstAvailableMotion(pattern: RegExp): void {
+  playFirstAvailableMotion(pattern: RegExp): boolean {
     const groups = this.model?.internalModel.motionManager?.definitions ?? {}
     const directGroup = Object.entries(groups).find(([name, definitions]) => pattern.test(name) && (definitions ?? []).length > 0)
     if (directGroup) {
-      this.playMotion(directGroup[0], Math.floor(Math.random() * (directGroup[1] ?? []).length))
-      return
+      return this.playMotion(directGroup[0], Math.floor(Math.random() * (directGroup[1] ?? []).length))
     }
     for (const [group, definitions] of Object.entries(groups)) {
       const matchIndex = (definitions ?? []).findIndex((definition: { Name?: string; name?: string; File?: string }) =>
         pattern.test(definition.Name ?? definition.name ?? definition.File ?? ''))
       if (matchIndex >= 0) {
-        this.playMotion(group, matchIndex)
-        return
+        return this.playMotion(group, matchIndex)
       }
     }
+    return false
   }
 
   destroy(): void {
@@ -373,5 +412,27 @@ export class AervoxLive2DController {
     this.blinkReleaseTimer = null
     this.idleTimer = null
     this.speakingTimer = null
+    this.speakingUntil = 0
+    this.lastMotionAt = 0
+    this.lastMotionToken = ''
+  }
+}
+
+function randomBetween(min: number, max: number): number {
+  return min + Math.random() * Math.max(max - min, 0)
+}
+
+function resolveInteractionOptions(options?: Live2DInteractionOptions): ResolvedLive2DInteractionOptions {
+  const cooldown = Number.isFinite(options?.motionCooldownMs) ? Math.max(0, options!.motionCooldownMs!) : DEFAULT_INTERACTION_OPTIONS.motionCooldownMs
+  const requestedRange = options?.idleDelayMs
+  const minDelay = Number.isFinite(requestedRange?.[0]) ? Math.max(5_000, requestedRange![0]) : DEFAULT_INTERACTION_OPTIONS.idleDelayMs[0]
+  const maxDelay = Number.isFinite(requestedRange?.[1]) ? Math.max(minDelay, requestedRange![1]) : DEFAULT_INTERACTION_OPTIONS.idleDelayMs[1]
+  const motionChance = Number.isFinite(options?.idleMotionChance) ? Math.min(Math.max(options!.idleMotionChance!, 0), 1) : DEFAULT_INTERACTION_OPTIONS.idleMotionChance
+  const gazeChance = Number.isFinite(options?.gazeChance) ? Math.min(Math.max(options!.gazeChance!, 0), 1) : DEFAULT_INTERACTION_OPTIONS.gazeChance
+  return {
+    motionCooldownMs: cooldown,
+    idleDelayMs: [minDelay, maxDelay],
+    idleMotionChance: motionChance,
+    gazeChance,
   }
 }
