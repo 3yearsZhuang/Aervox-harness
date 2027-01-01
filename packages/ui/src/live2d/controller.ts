@@ -138,7 +138,7 @@ export class AervoxLive2DController {
       this.resetFocusPoint()
       this.app.ticker.add(this.focusTicker)
       this.configureNaturalMovements()
-      this.scheduleIdleMotion()
+      if (options?.diversifyIdle !== false) this.scheduleIdleMotion()
       this.scheduleBlink()
     } catch (error) {
       this.status = 'error'

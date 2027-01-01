@@ -110,9 +110,8 @@ async function loadModel() {
   releaseController()
   status.value = 'loading'
   loadError.value = ''
-  // Reduced motion must not block the model from loading: it only skips the
-  // idle diversification below. A hard fail here silently pinned every
-  // animation-off device to a missing visual.
+  // Reduced motion must not block the model from loading. It only skips the
+  // host-driven idle cadence, while explicit user feedback remains available.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!canvasHost.value) {
     status.value = 'error'
