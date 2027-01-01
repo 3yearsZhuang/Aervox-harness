@@ -208,11 +208,18 @@ describe('desktop composition-root IPC coverage', () => {
     it('registers all 34 desktop capabilities through the shared sender guard', () => {
         const main = readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
         const windowIpc = readFileSync(new URL('../src/main/window-ipc.ts', import.meta.url), 'utf8')
+        const proactiveIpc = readFileSync(new URL('../src/main/proactive-ipc.ts', import.meta.url), 'utf8')
         expect(main).not.toMatch(/\bipcMain\.(?:handle|on)\s*\(/)
+        expect(windowIpc).not.toMatch(/^import\s+\{[^}]*\bipcMain\b/m)
+        expect(windowIpc).not.toMatch(/(?<!deps\.)\bipcMain\.(?:handle|on)\s*\(/)
+        expect(proactiveIpc).not.toMatch(/^import\s+\{[^}]*\bipcMain\b/m)
+        expect(proactiveIpc).not.toMatch(/(?<!deps\.)\bipcMain\.(?:handle|on)\s*\(/)
         expect(main).toMatch(/\bdesktopIpc\s*=\s*rendererBoundary\.ipc\(ipcMain\)/)
         expect(main).toMatch(/registerWindowIpc\(\{\s*ipcMain:\s*desktopIpc,/)
+        expect(main).toMatch(/registerProactiveIpc\(\{\s*ipcMain:\s*desktopIpc,/)
         const mainChannels = [...main.matchAll(/desktopIpc\.(?:handle|on)\('([^']+)'/g)].map(match => match[1])
         const windowChannels = [...windowIpc.matchAll(/\bhandle\('([^']+)'/g)].map(match => match[1])
+        const proactiveChannels = [...proactiveIpc.matchAll(/\bhandle\('([^']+)'/g)].map(match => match[1])
         const expected = [
             'theme:get', 'theme:set',
             'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-external', 'dialog:pick-directory',
@@ -224,7 +231,7 @@ describe('desktop composition-root IPC coverage', () => {
             'aervox:events:start', 'aervox:events:cancel', 'aervox:turn:start', 'aervox:turn:observe', 'aervox:turn:ack', 'aervox:turn:cancel',
             'aervox:api:request', 'aervox:attachment:upload',
         ]
-        expect([...mainChannels, ...windowChannels].sort()).toEqual(expected.sort())
-        expect(new Set([...mainChannels, ...windowChannels]).size).toBe(34)
+        expect([...mainChannels, ...windowChannels, ...proactiveChannels].sort()).toEqual(expected.sort())
+        expect(new Set([...mainChannels, ...windowChannels, ...proactiveChannels]).size).toBe(34)
     })
 })

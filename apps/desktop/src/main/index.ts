@@ -1,96 +1,94 @@
 import {createDesktopApiRequest} from './api-request.js'
-import {app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, powerMonitor, screen, shell, systemPreferences, Tray} from 'electron'
-import type {OpenDialogOptions, SaveDialogOptions} from 'electron'
+import {app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeTheme, Notification, powerMonitor, screen, shell, systemPreferences} from 'electron'
+import type {OpenDialogOptions} from 'electron'
 import {createFetchTransport} from '@aervox/api-client/transport'
 import {createApiEventStreams} from './api-event-streams'
 import {registerWindowIpc} from './window-ipc'
-import {createHash} from 'node:crypto'
 import {chmod, mkdir, readFile, rename, writeFile} from 'node:fs/promises'
-import os from 'node:os'
 import {delimiter, dirname, join} from 'node:path'
-import {pathToFileURL} from 'node:url'
 import {createRendererBoundary} from './renderer-boundary'
-import {rendererEntryArgument} from '../shared/renderer-trust'
 import {createProactiveHost} from './proactive-host'
 import {
     createProactiveSourceAdapters,
     toCapabilityProbe,
     type ProactiveWideSourceId,
 } from './proactive-source-adapters'
-import {isLiteralLoopbackUrl, redactCredentialMaterial} from '@aervox/contracts'
 import {startProactiveEventStream, toPetCommands} from './proactive-events'
-import type {
-    ProfileAuthorizationRequest,
-    ProfileCapabilityState,
-    ProfilePersistenceUpdate,
-    ProfileSourceId,
-    ProactiveProfileStatus,
-} from '@aervox/contracts/proactive'
-import {isProfileSourceId} from '@aervox/contracts/proactive'
 import {createDesktopTurnBridge} from './turn-bridge.js'
 import {nativeArtifactFromEnvironment, loadNativeArtifact, type NativeArtifact} from '@aervox/native-runtime'
 import {createNativeAppActivityProvider} from './native-app-activity.js'
 import {uploadAttachment} from './attachment-upload.js'
+import {isTheme, type DesktopTheme} from './proactive-validators'
+import {createProactiveApiClient} from './proactive-api'
+import {registerProactiveIpc} from './proactive-ipc'
+import {createProactivePollers} from './proactive-pollers'
+import {createMainWindow, createPetWindow, createProactiveTray} from './desktop-shell'
 
 let mainWindow: BrowserWindow | null = null
 let petWindow: BrowserWindow | null = null
 const rendererBoundary = createRendererBoundary({openExternal: url => shell.openExternal(url)})
 const desktopIpc = rendererBoundary.ipc(ipcMain)
-let appTheme: 'light' | 'dark' = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
+let appTheme: DesktopTheme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 const apiBaseUrl = (process.env.AERVOX_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')
 // 诊断开关：AERVOX_RENDERER_DEBUG_PORT=9222 时暴露渲染层 CDP（仅 dev 排查用）
 if (process.env.AERVOX_RENDERER_DEBUG_PORT) {
     app.commandLine.appendSwitch('remote-debugging-port', process.env.AERVOX_RENDERER_DEBUG_PORT)
 }
-let proactiveLocalReady = false
 const sourceConfigPath = join(app.getPath('userData'), 'proactive', 'source-config.json')
 let proactiveFileRoots = (process.env.AERVOX_PROACTIVE_FILE_ROOTS ?? '')
     .split(delimiter)
     .map((value) => value.trim())
     .filter(Boolean)
-const nativeActivityArtifact = nativeArtifactFromEnvironment()
-function makeNativeAppActivity(artifact: NativeArtifact) { return createNativeAppActivityProvider({
-    artifact: {...artifact, requireSignature: app.isPackaged,
-        signature: artifact.signature ?? process.env.AERVOX_NATIVE_SIGNATURE,
-        // A release trust anchor is fixed at build time, never selected by renderer or env.
-        publicKey: __AERVOX_NATIVE_PUBLIC_KEY__ || undefined},
-    getLease: async () => {
-        if (!proactiveHost.shouldCollect()) return null
-        const local = latestProactiveStatus
-        const capability = local?.capabilities.find(c => c.id === 'device.app_activity')
-        if (!local?.activation || capability?.osStatus !== 'granted') return null
-        const server = await getProactiveServerStatus()
-        const source = server.sources.find(s => s.sourceKey === 'device.app_activity')
-        if (server.effectiveState !== 'active' || !server.revision || !server.activationLease
-            || server.revision.deviceId !== local.host.hostId
-            || source?.state !== 'granted' || server.activationLease.deviceId !== local.host.hostId
-            || server.activationLease.epoch !== local.activation.epoch) return null
-        const ttlMs = Math.min(15000, Date.parse(local.activation.expiresAt) - Date.now())
-        if (ttlMs <= 0) return null
-        return {deviceId: local.host.hostId, revisionId: server.revision.id,
-            epoch: local.activation.epoch, ttlMs, source: 'device.app_activity'}
-    },
-}) }
-let nativeAppActivity = nativeActivityArtifact ? makeNativeAppActivity(nativeActivityArtifact) : undefined
-let proactiveSourceAdapters = createProactiveSourceAdapters({
-    appActivity: nativeAppActivity,
-    systemPreferences,
-    screen,
-    desktopCapturer,
-    fileRoots: proactiveFileRoots,
-    screenCapture: {
-        request: async () => {
-            await desktopCapturer.getSources({
-                types: ['screen'],
-                thumbnailSize: {width: 1, height: 1},
-                fetchWindowIcons: false,
-            })
-        },
+
+const proactiveApi = createProactiveApiClient({
+    apiBaseUrl,
+    getHost: () => proactiveHost,
+    onStatusUpdated: (status) => {
+        if (status.desiredState !== 'enabled' || status.toolApprovalMode !== 'full_access'
+            || status.effectiveState === 'suspended' || status.effectiveState === 'inactive'
+            || status.capabilities.find(c => c.id === 'device.app_activity')?.osStatus !== 'granted') {
+            void nativeAppActivity?.revoke()
+        }
     },
 })
 
-function rebuildProactiveSourceAdapters() {
-    proactiveSourceAdapters = createProactiveSourceAdapters({
+const nativeActivityArtifact = nativeArtifactFromEnvironment()
+function makeNativeAppActivity(artifact: NativeArtifact) {
+    return createNativeAppActivityProvider({
+        artifact: {
+            ...artifact,
+            requireSignature: app.isPackaged,
+            signature: artifact.signature ?? process.env.AERVOX_NATIVE_SIGNATURE,
+            // A release trust anchor is fixed at build time, never selected by renderer or env.
+            publicKey: __AERVOX_NATIVE_PUBLIC_KEY__ || undefined,
+        },
+        getLease: async () => {
+            if (!proactiveHost.shouldCollect()) return null
+            const local = proactiveApi.getLatestStatus()
+            const capability = local?.capabilities.find(c => c.id === 'device.app_activity')
+            if (!local?.activation || capability?.osStatus !== 'granted') return null
+            const server = await proactiveApi.getServerStatus()
+            const source = server.sources.find(s => s.sourceKey === 'device.app_activity')
+            if (server.effectiveState !== 'active' || !server.revision || !server.activationLease
+                || server.revision.deviceId !== local.host.hostId
+                || source?.state !== 'granted' || server.activationLease.deviceId !== local.host.hostId
+                || server.activationLease.epoch !== local.activation.epoch) return null
+            const ttlMs = Math.min(15000, Date.parse(local.activation.expiresAt) - Date.now())
+            if (ttlMs <= 0) return null
+            return {
+                deviceId: local.host.hostId,
+                revisionId: server.revision.id,
+                epoch: local.activation.epoch,
+                ttlMs,
+                source: 'device.app_activity',
+            }
+        },
+    })
+}
+
+let nativeAppActivity = nativeActivityArtifact ? makeNativeAppActivity(nativeActivityArtifact) : undefined
+function buildProactiveSourceAdapters() {
+    return createProactiveSourceAdapters({
         appActivity: nativeAppActivity,
         systemPreferences,
         screen,
@@ -106,6 +104,10 @@ function rebuildProactiveSourceAdapters() {
             },
         },
     })
+}
+let proactiveSourceAdapters = buildProactiveSourceAdapters()
+function rebuildProactiveSourceAdapters() {
+    proactiveSourceAdapters = buildProactiveSourceAdapters()
 }
 
 async function loadProactiveSourceConfig(): Promise<void> {
@@ -130,7 +132,7 @@ async function persistProactiveSourceConfig(): Promise<void> {
 }
 
 const proactiveHost = createProactiveHost({
-    localReady: () => proactiveLocalReady,
+    localReady: () => proactiveApi.isLocalReady(),
     capabilityProbe: async (id) => {
         if (id === 'aervox.activity' || id === 'aervox.operation') {
             return {status: 'granted', reason: 'first_party_renderer_adapter_ready', canRequest: false}
@@ -161,441 +163,15 @@ const proactiveHost = createProactiveHost({
     },
 })
 
-interface ProactiveServerStatus {
-    desiredState: 'none' | 'enabled' | 'paused' | 'revoking' | 'revoked'
-    effectiveState: 'inactive' | 'configuring' | 'active' | 'limited' | 'suspended' | 'revoking'
-    reason: string
-    revision: {id: string; deviceId: string} | null
-    sources: Array<{id: string; sourceKey: string; state: string}>
-    activationLease: {id: string; epoch: string; deviceId: string} | null
-}
-
-interface ProactiveAuthorizationResponse {
-    revision: {id: string; deviceId: string}
-}
-
-let latestProactiveStatus: ProactiveProfileStatus | null = null
-function rememberProactiveStatus(status: ProactiveProfileStatus): ProactiveProfileStatus {
-    latestProactiveStatus = status
-    if (status.desiredState !== 'enabled' || status.toolApprovalMode !== 'full_access'
-        || status.effectiveState === 'suspended' || status.effectiveState === 'inactive'
-        || status.capabilities.find(c => c.id === 'device.app_activity')?.osStatus !== 'granted') {
-        void nativeAppActivity?.revoke()
-    }
-    return status
-}
-
-// 判定本身只有一份实现（@aervox/contracts）。这里此前只认 127.0.0.1/::1，导致按
-// 常见习惯配置 AERVOX_API_URL=http://localhost:3000 时被判为非回环，整个主动画像
-// 抛错停用，而 API 侧认为同一监听地址是安全的。
-function isLoopbackApi(): boolean {
-    return isLiteralLoopbackUrl(apiBaseUrl)
-}
-
-function proactiveAccessTokenPath(): string {
-    const configured = process.env.AERVOX_PROACTIVE_ACCESS_TOKEN_PATH?.trim()
-    if (configured) return configured
-    if (process.platform === 'darwin') {
-        return join(os.homedir(), 'Library', 'Application Support', 'Aervox', 'proactive-access.token')
-    }
-    if (process.platform === 'win32') {
-        return join(process.env.LOCALAPPDATA ?? join(os.homedir(), 'AppData', 'Local'), 'Aervox', 'proactive-access.token')
-    }
-    return join(process.env.XDG_DATA_HOME ?? join(os.homedir(), '.local', 'share'), 'aervox', 'proactive-access.token')
-}
-
-let cachedProactiveAccessToken: string | undefined
-async function getProactiveAccessToken(): Promise<string> {
-    const configured = process.env.AERVOX_PROACTIVE_ACCESS_TOKEN?.trim()
-    if (configured) return configured
-    if (cachedProactiveAccessToken) return cachedProactiveAccessToken
-    const token = (await readFile(proactiveAccessTokenPath(), 'utf8')).trim()
-    if (token.length < 32 || token.length > 256) throw new Error('本地主动画像访问 Token 无效')
-    cachedProactiveAccessToken = token
-    return token
-}
-
-async function localApiHeaders(): Promise<Record<string, string>> {
-    const headers: Record<string, string> = {Accept: 'application/json', 'Content-Type': 'application/json'}
-    const authToken = process.env.AERVOX_AUTH_TOKEN?.trim()
-    if (authToken) headers.Authorization = `Bearer ${authToken}`
-    headers['x-aervox-proactive-token'] = await getProactiveAccessToken()
-    return headers
-}
-
-async function requestProactiveApi<T>(method: string, path: string, body?: unknown): Promise<T> {
-    if (!isLoopbackApi()) throw new Error('主动画像 API 必须运行在本机回环地址')
-    const response = await fetch(`${apiBaseUrl}${path}`, {
-        method,
-        headers: await localApiHeaders(),
-        body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
-        redirect: 'error',
-    })
-    const text = await response.text()
-    if (!response.ok) throw new Error(`主动画像 API ${method} ${path} 失败（HTTP ${response.status}）${text ? `: ${text.slice(0, 240)}` : ''}`)
-    return (text ? JSON.parse(text) : null) as T
-}
-
-async function refreshProactiveLocalReady(): Promise<boolean> {
-    if (!isLoopbackApi()) {
-        proactiveLocalReady = false
-        return false
-    }
-    try {
-        const manifest = await requestProactiveApi<{processingBoundary?: unknown}>('GET', '/v1/proactive/manifest')
-        proactiveLocalReady = manifest.processingBoundary === 'local_only'
-    } catch {
-        proactiveLocalReady = false
-    }
-    return proactiveLocalReady
-}
-
-function sourcePurpose(id: ProfileSourceId): string {
-    if (id.startsWith('action.')) return 'action.authorize'
-    if (id === 'background.persistent') return 'profile.persist'
-    return 'profile.observe'
-}
-
-function sourceGrantState(capability: ProfileCapabilityState): 'requested' | 'granted' | 'denied' {
-    if (capability.osStatus === 'granted') return 'granted'
-    if (capability.osStatus === 'denied' || capability.osStatus === 'unavailable') return 'denied'
-    return 'requested'
-}
-
-function profileSources(status: ProactiveProfileStatus) {
-    return status.capabilities.map((capability) => ({
-        sourceKey: capability.id,
-        purpose: sourcePurpose(capability.id),
-        scope: 'all',
-        osCapability: capability.id,
-        state: sourceGrantState(capability),
-        mandatory: capability.required,
-        grantVersion: 1,
-        metadata: {
-            hostId: status.host.hostId,
-            osStatus: capability.osStatus,
-            reason: capability.reason,
-            canRequest: capability.canRequest,
-        },
-        grantedAt: capability.osStatus === 'granted' ? capability.lastVerifiedAt ?? status.updatedAt : null,
-        lastVerifiedAt: capability.lastVerifiedAt ?? status.updatedAt,
-    }))
-}
-
-function isTheme(value: unknown): value is 'light' | 'dark' {
-    return value === 'light' || value === 'dark'
-}
-
-function isToolApprovalMode(value: unknown): value is 'ask' | 'full_access' {
-    return value === 'ask' || value === 'full_access'
-}
-
-function readToolApprovalMode(value: unknown): 'ask' | 'full_access' {
-    if (!value || typeof value !== 'object') return 'ask'
-    const mode = (value as {toolApprovalMode?: unknown}).toolApprovalMode
-    return isToolApprovalMode(mode) ? mode : 'ask'
-}
-
-async function getProactiveServerStatus(): Promise<ProactiveServerStatus> {
-    return requestProactiveApi<ProactiveServerStatus>('GET', '/v1/proactive/status')
-}
-
-async function ingestProactiveCapture(
-    sourceKey: ProfileSourceId,
-    input: {payloadText?: string; payload?: unknown; contentType?: string; checksum?: string; stableId?: boolean},
-): Promise<boolean> {
-    if (!await refreshProactiveLocalReady()) return false
-    const status = await getProactiveServerStatus()
-    if (status.desiredState !== 'enabled' || !status.revision) return false
-    const source = status.sources.find((grant) => grant.sourceKey === sourceKey && grant.state === 'granted')
-    if (!source) return false
-    const payloadText = input.payloadText === undefined
-        ? undefined
-        : redactCredentialMaterial(input.payloadText).slice(0, 200_000)
-    const payload = input.payload
-    if (payloadText === undefined && payload === undefined) return false
-    if (payload !== undefined && new TextEncoder().encode(JSON.stringify(payload)).byteLength > 5 * 1024 * 1024) {
-        throw new Error('主动画像捕获批次超过 5 MiB 上限')
-    }
-    await requestProactiveApi('POST', '/v1/proactive/captures', {
-        id: input.stableId && input.checksum
-            ? `pro_capture_${status.revision.id.replace(/[^a-zA-Z0-9_-]/g, '_')}_${input.checksum.slice(0, 32)}`
-            : undefined,
-        revisionId: status.revision.id,
-        sourceGrantId: source.id,
-        sourceKey,
-        contentType: input.contentType ?? (payloadText !== undefined ? 'text/plain' : 'application/json'),
-        payloadText,
-        payload,
-        checksum: input.checksum,
-        observedAt: new Date().toISOString(),
-        deviceId: status.activationLease?.deviceId,
-        activationEpoch: status.activationLease?.epoch,
-    })
-    return true
-}
-
-async function syncActivation(
-    localStatus: ProactiveProfileStatus,
-    serverStatus?: ProactiveServerStatus,
-): Promise<ProactiveServerStatus | null> {
-    if (!localStatus.activation || localStatus.toolApprovalMode !== 'full_access') return serverStatus ?? null
-    const current = serverStatus ?? await getProactiveServerStatus()
-    if (!current.revision) return current
-    if (current.activationLease?.epoch === localStatus.activation.epoch) {
-        await requestProactiveApi('POST', `/v1/proactive/activation/${encodeURIComponent(current.activationLease.id)}/heartbeat`, {
-            localReady: localStatus.host.localReady,
-            fullAccessSnapshot: true,
-            metadata: {hostId: localStatus.host.hostId, platform: localStatus.host.platform},
-        })
-    } else {
-        await requestProactiveApi('POST', '/v1/proactive/activation', {
-            revisionId: current.revision.id,
-            deviceId: localStatus.host.hostId,
-            epoch: localStatus.activation.epoch,
-            localReady: localStatus.host.localReady,
-            fullAccessSnapshot: true,
-            metadata: {hostId: localStatus.host.hostId, platform: localStatus.host.platform},
-        })
-    }
-    return getProactiveServerStatus()
-}
-
-async function syncAuthorization(localStatus: ProactiveProfileStatus): Promise<ProactiveServerStatus> {
-    const authorized = await requestProactiveApi<ProactiveAuthorizationResponse>('POST', '/v1/proactive/authorize', {
-        acknowledged: true,
-        fullAccessConfirmed: true,
-        toolApprovalMode: 'full_access',
-        deviceId: localStatus.host.hostId,
-        profileVersion: localStatus.version,
-        manifest: {
-            profileVersion: localStatus.version,
-            hostId: localStatus.host.hostId,
-            sources: localStatus.capabilities.map((capability) => capability.id),
-        },
-        sources: profileSources(localStatus),
-    })
-    const serverStatus = await getProactiveServerStatus()
-    if (serverStatus.revision?.id !== authorized.revision.id) {
-        throw new Error('主动画像授权修订未成为当前修订')
-    }
-    return (await syncActivation(localStatus, serverStatus)) ?? serverStatus
-}
-
-async function syncCapability(localStatus: ProactiveProfileStatus, sourceId: ProfileSourceId): Promise<void> {
-    const serverStatus = await getProactiveServerStatus()
-    const serverGrant = serverStatus.sources.find((source) => source.sourceKey === sourceId)
-    const capability = localStatus.capabilities.find((source) => source.id === sourceId)
-    if (!serverGrant || !capability) return
-    await requestProactiveApi('PATCH', `/v1/proactive/sources/${encodeURIComponent(serverGrant.id)}`, {
-        state: sourceGrantState(capability),
-        lastVerifiedAt: capability.lastVerifiedAt ?? localStatus.updatedAt,
-        metadata: {
-            hostId: localStatus.host.hostId,
-            osStatus: capability.osStatus,
-            reason: capability.reason,
-            canRequest: capability.canRequest,
-        },
-    })
-}
-
-async function endServerActivation(reason: string): Promise<void> {
-    const serverStatus = await getProactiveServerStatus()
-    if (!serverStatus.activationLease) return
-    await requestProactiveApi(
-        'POST',
-        `/v1/proactive/activation/${encodeURIComponent(serverStatus.activationLease.id)}/end`,
-        {reason},
-    )
-}
-
-async function compositeProactiveStatus(toolApprovalMode: 'ask' | 'full_access'): Promise<ProactiveProfileStatus> {
-    await refreshProactiveLocalReady()
-    const localStatus = await proactiveHost.getStatus(toolApprovalMode)
-    if (!proactiveLocalReady) return rememberProactiveStatus(localStatus)
-    try {
-        let serverStatus = await getProactiveServerStatus()
-        if (toolApprovalMode !== 'full_access' && serverStatus.activationLease) {
-            await endServerActivation('tool_mode_disabled')
-            serverStatus = await getProactiveServerStatus()
-        }
-        if (localStatus.activation && localStatus.desiredState === 'enabled') {
-            serverStatus = (await syncActivation(localStatus, serverStatus)) ?? serverStatus
-        }
-        if (localStatus.effectiveState === 'active' && serverStatus.effectiveState !== 'active') {
-            return rememberProactiveStatus({
-                ...localStatus,
-                effectiveState: serverStatus.effectiveState === 'limited' ? 'limited' : 'suspended',
-                suspendReason: serverStatus.effectiveState === 'limited' ? 'os_permission' : 'watermark',
-            })
-        }
-        return rememberProactiveStatus(localStatus)
-    } catch {
-        proactiveLocalReady = false
-        return rememberProactiveStatus(await proactiveHost.getStatus(toolApprovalMode))
-    }
-}
-
-let lastClipboardChecksum: string | undefined
-async function pollProactiveClipboard(): Promise<void> {
-    if (!proactiveHost.shouldCollect()) return
-    const clipboardGrant = latestProactiveStatus?.capabilities.find((capability) => capability.id === 'device.clipboard')
-    if (clipboardGrant?.osStatus !== 'granted') return
-    const text = clipboard.readText()
-    if (!text) return
-    const sanitized = redactCredentialMaterial(text)
-    const checksum = createHash('sha256').update(sanitized, 'utf8').digest('hex')
-    if (checksum === lastClipboardChecksum) return
-    lastClipboardChecksum = checksum
-    await ingestProactiveCapture('device.clipboard', {
-        payloadText: sanitized,
-        payload: {checksum, adapter: 'electron-clipboard-v1'},
-        contentType: 'text/plain',
-        checksum,
-        stableId: true,
-    })
-}
-
-const scheduledWideSources: readonly ProactiveWideSourceId[] = [
-    'device.screen_capture',
-    'device.browser_activity',
-    'filesystem.full_disk_watch',
-    'device.app_activity',
-]
-
-let lastIdlePresenceState: 'active' | 'idle' | 'away' | undefined
-let lastIdleHeartbeatAt = 0
-// CR-038：idle 源端边沿聚合；状态变化立即发，连续状态仅每 5 分钟心跳。
-async function pollProactiveIdleState(): Promise<void> {
-    if (!proactiveHost.shouldCollect()) return
-    const idleGrant = latestProactiveStatus?.capabilities.find((capability) => capability.id === 'system.idle_state')
-    if (idleGrant?.osStatus !== 'granted') return
-    const idleSeconds = powerMonitor.getSystemIdleTime()
-    const presenceState = idleSeconds < 60 ? 'active' : idleSeconds < 15 * 60 ? 'idle' : 'away'
-    const nowMs = Date.now()
-    if (presenceState === lastIdlePresenceState && nowMs - lastIdleHeartbeatAt < 5 * 60_000) return
-    lastIdlePresenceState = presenceState
-    lastIdleHeartbeatAt = nowMs
-    const observedAt = new Date().toISOString()
-    const checksum = createHash('sha256').update(`system.idle_state:${presenceState}:${observedAt}`, 'utf8').digest('hex')
-    await ingestProactiveCapture('system.idle_state', {
-        payload: {idleSeconds, presenceState, adapter: 'electron-power-monitor-v2'},
-        contentType: 'application/json',
-        checksum,
-        stableId: true,
-    })
-}
-
-async function pollProactiveWideSources(sourceIds: readonly ProactiveWideSourceId[] = scheduledWideSources): Promise<void> {
-    if (!proactiveHost.shouldCollect()) return
-    const localStatus = await proactiveHost.getStatus('full_access')
-    for (const sourceId of sourceIds) {
-        const capability = localStatus.capabilities.find((item) => item.id === sourceId)
-        if (capability?.osStatus !== 'granted') continue
-        const batch = await proactiveSourceAdapters.capture(sourceId, {
-            includeContent: sourceId === 'device.screen_capture',
-            allowSensitiveContent: sourceId === 'device.screen_capture',
-            roots: sourceId === 'filesystem.full_disk_watch' ? proactiveFileRoots : undefined,
-            includePaths: false,
-            maxItems: 100,
-            maxDepth: 4,
-        })
-        for (const record of batch.records) {
-            const payload = {
-                eventType: record.eventType,
-                payload: record.payload,
-                metadata: record.metadata,
-                adapterBatch: {complete: batch.complete, reason: batch.reason},
-            }
-            const canonical = JSON.stringify({sourceId, payload, payloadText: record.payloadText ?? ''})
-            const checksum = createHash('sha256').update(canonical, 'utf8').digest('hex')
-            await ingestProactiveCapture(sourceId, {
-                payloadText: record.payloadText,
-                payload,
-                contentType: record.contentType,
-                checksum,
-                stableId: true,
-            })
-        }
-    }
-}
-
-function isProfileAuthorizationRequest(value: unknown): value is ProfileAuthorizationRequest {
-    if (!value || typeof value !== 'object') return false
-    const request = value as Record<string, unknown>
-    return typeof request.acknowledged === 'boolean'
-        && typeof request.enableAutostart === 'boolean'
-        && typeof request.enableBackground === 'boolean'
-        && typeof request.requestAllOsCapabilities === 'boolean'
-}
-
-function isProfilePersistenceUpdate(value: unknown): value is ProfilePersistenceUpdate {
-    if (!value || typeof value !== 'object') return false
-    const update = value as Record<string, unknown>
-    return ['autostart', 'background', 'sleepResume', 'restartResume'].every((key) =>
-        update[key] === undefined || typeof update[key] === 'boolean')
-}
-
-function objectInput(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
-}
-
-function requiredConnectionId(value: unknown): string {
-    const input = objectInput(value)
-    const connectionId = input?.connectionId
-    if (typeof connectionId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(connectionId)) {
-        throw new Error('invalid proactive integration connection id')
-    }
-    return connectionId
-}
-
-function validatedHomeAssistantInput(value: unknown): Record<string, unknown> {
-    const input = objectInput(value)
-    if (!input || typeof input.endpoint !== 'string' || typeof input.accessToken !== 'string') {
-        throw new Error('invalid Home Assistant connection')
-    }
-    if (input.endpoint.length > 2048 || input.accessToken.length < 8 || input.accessToken.length > 4096) {
-        throw new Error('invalid Home Assistant connection')
-    }
-    return input
-}
-
-function validatedXiaomiInput(value: unknown): Record<string, unknown> {
-    const input = objectInput(value)
-    if (!input || typeof input.apiBaseUrl !== 'string' || typeof input.accessToken !== 'string') {
-        throw new Error('invalid Xiaomi Health connection')
-    }
-    if (input.apiBaseUrl.length > 2048 || input.accessToken.length < 8 || input.accessToken.length > 4096) {
-        throw new Error('invalid Xiaomi Health connection')
-    }
-    return input
-}
-
-function parseProactiveActivity(value: unknown): {
-    source: 'aervox.activity' | 'aervox.operation'
-    eventType: string
-    payloadText?: string
-    metadata?: Record<string, unknown>
-} | null {
-    if (!value || typeof value !== 'object') return null
-    const input = value as Record<string, unknown>
-    if (input.source !== 'aervox.activity' && input.source !== 'aervox.operation') return null
-    if (!input.capture || typeof input.capture !== 'object') return null
-    const capture = input.capture as Record<string, unknown>
-    if (typeof capture.eventType !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(capture.eventType)) return null
-    if (capture.payloadText !== undefined && (typeof capture.payloadText !== 'string' || capture.payloadText.length > 200_000)) return null
-    if (capture.metadata !== undefined && (typeof capture.metadata !== 'object' || capture.metadata === null || Array.isArray(capture.metadata))) return null
-    return {
-        source: input.source,
-        eventType: capture.eventType,
-        payloadText: capture.payloadText as string | undefined,
-        metadata: capture.metadata as Record<string, unknown> | undefined,
-    }
-}
-
 function broadcastProactiveStatus(status: unknown) {
     for (const window of [mainWindow, petWindow]) {
         rendererBoundary.send(window?.webContents ?? null, 'proactive:status:changed', status)
+    }
+}
+
+function broadcastTheme() {
+    for (const window of [mainWindow, petWindow]) {
+        rendererBoundary.send(window?.webContents ?? null, 'theme:changed', appTheme)
     }
 }
 
@@ -615,87 +191,29 @@ const proxyApiRequest = (_event: Electron.IpcMainInvokeEvent, payload: unknown) 
 
 /** 多模态输入：附件上传请求校验与 IPC 处理已移至 ./attachment-upload.js (ARC-13) */
 
-function broadcastTheme() {
-    for (const window of [mainWindow, petWindow]) {
-        rendererBoundary.send(window?.webContents ?? null, 'theme:changed', appTheme)
-    }
-}
-
-function rendererEntry(page: 'index.html' | 'pet.html'): string {
-    const baseUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
-    if (baseUrl) {
-        const url = new URL(`${baseUrl.replace(/\/$/, '')}/${page}`)
-        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-            throw new Error('invalid desktop development renderer URL')
-        }
-        return url.href
-    }
-    return pathToFileURL(join(__dirname, '../renderer', page)).href
-}
-
-const iconPath = app.isPackaged
-    ? join(process.resourcesPath, 'icon.ico')
-    : join(__dirname, '../../build/icon.ico')
-
-function createMainWindow() {
-    const entry = rendererEntry('index.html')
-    mainWindow = new BrowserWindow({
-        width: 1440,
-        height: 880,
-        minWidth: 760,
-        minHeight: 620,
-        backgroundColor: '#f5f7f4',
-        frame: false,
-        autoHideMenuBar: true,
-        title: 'Aervox｜思隅',
-        icon: iconPath,
-        webPreferences: {
-            preload: join(__dirname, '../preload/index.js'),
-            additionalArguments: [rendererEntryArgument(entry)],
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true
+function openMainWindow() {
+    mainWindow = createMainWindow({
+        isPackaged: app.isPackaged,
+        devRendererUrl: process.env.ELECTRON_RENDERER_URL,
+        baseDir: __dirname,
+        resourcesPath: process.resourcesPath,
+        rendererBoundary,
+        onClosed: () => {
+            petWindow?.close()
+            mainWindow = null
         },
     })
-    rendererBoundary.attach(mainWindow.webContents, entry)
-    void mainWindow.loadURL(entry)
-    mainWindow.on('closed', () => {
-        petWindow?.close();
-        mainWindow = null
-    })
 }
 
-function createPetWindow() {
-    const entry = rendererEntry('pet.html')
-    petWindow = new BrowserWindow({
-        width: 300,
-        height: 380,
-        minWidth: 300,
-        minHeight: 380,
-        maxWidth: 300,
-        maxHeight: 380,
-        frame: false,
-        transparent: true,
-        resizable: false,
-        movable: true,
-        skipTaskbar: true,
-        hasShadow: false,
-        alwaysOnTop: true,
-        webPreferences: {
-            preload: join(__dirname, '../preload/index.js'),
-            additionalArguments: [rendererEntryArgument(entry)],
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true
+function openPetWindow() {
+    petWindow = createPetWindow({
+        isPackaged: app.isPackaged,
+        devRendererUrl: process.env.ELECTRON_RENDERER_URL,
+        baseDir: __dirname,
+        rendererBoundary,
+        onClosed: () => {
+            petWindow = null
         },
-    })
-    petWindow.setAlwaysOnTop(true, 'floating')
-    const {workArea} = screen.getPrimaryDisplay()
-    petWindow.setPosition(workArea.x + workArea.width - 320, workArea.y + workArea.height - 400)
-    rendererBoundary.attach(petWindow.webContents, entry)
-    void petWindow.loadURL(entry)
-    petWindow.on('closed', () => {
-        petWindow = null
     })
 }
 
@@ -703,13 +221,19 @@ app.whenReady().then(async () => {
     if (!nativeAppActivity) {
         try {
             const artifact = await loadNativeArtifact(app.isPackaged ? join(process.resourcesPath, 'native', `${process.platform}-${process.arch}`, 'artifact.json') : undefined)
-            if (artifact) { nativeAppActivity = makeNativeAppActivity(artifact); rebuildProactiveSourceAdapters() }
-        } catch { console.warn('[native] 活动 Helper 制品不可用') }
+            if (artifact) {
+                nativeAppActivity = makeNativeAppActivity(artifact)
+                rebuildProactiveSourceAdapters()
+            }
+        } catch {
+            console.warn('[native] 活动 Helper 制品不可用')
+        }
     }
     Menu.setApplicationMenu(null)
     await loadProactiveSourceConfig()
     await proactiveHost.initialize()
-    await refreshProactiveLocalReady()
+    await proactiveApi.refreshLocalReady()
+
     desktopIpc.handle('theme:get', () => appTheme)
     desktopIpc.handle('theme:set', (_event, theme: unknown) => {
         if (!isTheme(theme)) return appTheme
@@ -718,6 +242,7 @@ app.whenReady().then(async () => {
         broadcastTheme()
         return appTheme
     })
+
     const disposeWindowIpc = registerWindowIpc({
         ipcMain: desktopIpc,
         getMainWindow: () => mainWindow,
@@ -727,191 +252,22 @@ app.whenReady().then(async () => {
     })
     // before-quit 可能被原生 Helper 的异步关闭阻止，最终退出时再释放 IPC。
     app.once('will-quit', disposeWindowIpc)
-    // CAP-033: the renderer can only observe a broker snapshot. It cannot
-    // manufacture an OS grant or write the control state directly.
-    desktopIpc.handle('proactive:status', async (event, payload: unknown) => {
-        return compositeProactiveStatus(readToolApprovalMode(payload))
+
+    const proactiveIpc = registerProactiveIpc({
+        ipcMain: desktopIpc,
+        proactiveHost,
+        proactiveApi,
+        broadcastStatus: broadcastProactiveStatus,
+        revokeNativeAppActivity: async () => {
+            await nativeAppActivity?.revoke()
+        },
+        getWindowForSender: (sender) => BrowserWindow.fromWebContents(sender),
+        showSaveDialog: (owner, options) => owner ? dialog.showSaveDialog(owner, options) : dialog.showSaveDialog(options),
     })
-    desktopIpc.handle('proactive:authorize', async (event, payload: unknown) => {
-        if (!isProfileAuthorizationRequest(payload)) throw new Error('invalid proactive authorization request')
-        const toolApprovalMode = readToolApprovalMode(payload)
-        if (!await refreshProactiveLocalReady()) throw new Error('本地主动画像 Vault 尚未就绪')
-        const status = await proactiveHost.authorize(payload, toolApprovalMode)
-        await syncAuthorization(status)
-        const composite = await compositeProactiveStatus(toolApprovalMode)
-        broadcastProactiveStatus(composite)
-        return composite
-    })
-    /** CR-032：desired-state 核心逻辑（IPC 与托盘 Kill Switch 共用） */
-    const applyProactiveDesiredState = async (
-        desiredState: 'enabled' | 'paused' | 'revoked',
-        toolApprovalMode: 'ask' | 'full_access' = 'full_access',
-    ): Promise<ProactiveProfileStatus> => {
-        if (desiredState !== 'enabled') await nativeAppActivity?.revoke()
-        const status = await proactiveHost.setDesiredState(desiredState, toolApprovalMode)
-        if (await refreshProactiveLocalReady()) {
-            const serverStatus = await getProactiveServerStatus()
-            if (serverStatus.revision) {
-                await requestProactiveApi('POST', '/v1/proactive/desired-state', {desiredState})
-                if (desiredState === 'enabled') await syncActivation(status)
-                else await endServerActivation(`desired_${desiredState}`)
-            } else if (desiredState === 'enabled') {
-                await syncAuthorization(status)
-            }
-        }
-        const composite = await compositeProactiveStatus(toolApprovalMode)
-        broadcastProactiveStatus(composite)
-        return composite
-    }
-    desktopIpc.handle('proactive:desired-state', async (event, payload: unknown) => {
-        if (!payload || typeof payload !== 'object') throw new Error('invalid proactive desired state request')
-        const desiredState = (payload as {desiredState?: unknown}).desiredState
-        if (desiredState !== 'enabled' && desiredState !== 'paused' && desiredState !== 'revoked') {
-            throw new Error('invalid proactive desired state')
-        }
-        return applyProactiveDesiredState(desiredState, readToolApprovalMode(payload))
-    })
-    desktopIpc.handle('proactive:persistence', async (event, payload: unknown) => {
-        if (!payload || typeof payload !== 'object') throw new Error('invalid proactive persistence request')
-        const update = (payload as {update?: unknown}).update
-        if (!isProfilePersistenceUpdate(update)) throw new Error('invalid proactive persistence update')
-        const toolApprovalMode = readToolApprovalMode(payload)
-        const status = await proactiveHost.setPersistence(update, toolApprovalMode)
-        if (await refreshProactiveLocalReady()) {
-            await syncCapability(status, 'background.persistent')
-        }
-        const composite = await compositeProactiveStatus(toolApprovalMode)
-        broadcastProactiveStatus(composite)
-        return composite
-    })
-    desktopIpc.handle('proactive:capability:request', async (event, payload: unknown) => {
-        if (!payload || typeof payload !== 'object') throw new Error('invalid proactive capability request')
-        const id = (payload as {id?: unknown}).id
-        if (!isProfileSourceId(id)) throw new Error('invalid proactive capability id')
-        const toolApprovalMode = readToolApprovalMode(payload)
-        const status = await proactiveHost.requestCapability(id, toolApprovalMode)
-        if (await refreshProactiveLocalReady()) await syncCapability(status, id)
-        const composite = await compositeProactiveStatus(toolApprovalMode)
-        broadcastProactiveStatus(composite)
-        return composite
-    })
-    desktopIpc.handle('proactive:source:delete', async (event, payload: unknown) => {
-        if (!payload || typeof payload !== 'object') throw new Error('invalid proactive source deletion request')
-        const id = (payload as {id?: unknown}).id
-        if (!isProfileSourceId(id)) throw new Error('invalid proactive capability id')
-        if (!await refreshProactiveLocalReady()) throw new Error('本地主动画像 Vault 尚未就绪')
-        const serverStatus = await getProactiveServerStatus()
-        const source = serverStatus.sources.find((grant) => grant.sourceKey === id)
-        if (!source) throw new Error('主动画像来源授权不存在')
-        await requestProactiveApi('DELETE', `/v1/proactive/sources/${encodeURIComponent(source.id)}/data`)
-        const toolApprovalMode = readToolApprovalMode(payload)
-        await proactiveHost.revokeCapability(id, toolApprovalMode)
-        const composite = await compositeProactiveStatus(toolApprovalMode)
-        broadcastProactiveStatus(composite)
-        return composite
-    })
-    desktopIpc.handle('proactive:activity', async (event, payload: unknown) => {
-        const activity = parseProactiveActivity(payload)
-        if (!activity) throw new Error('invalid proactive activity capture')
-        return ingestProactiveCapture(activity.source, {
-            payloadText: activity.payloadText,
-            payload: {eventType: activity.eventType, metadata: activity.metadata ?? {}},
-            contentType: activity.payloadText === undefined ? 'application/json' : 'text/plain',
-        })
-    })
-    desktopIpc.handle('proactive:claims:list', async (event) => {
-        if (!await refreshProactiveLocalReady()) throw new Error('本地主动画像 Vault 尚未就绪')
-        const result = await requestProactiveApi<{items: unknown[]}>('GET', '/v1/proactive/claims?limit=50')
-        return result.items
-    })
-    desktopIpc.handle('proactive:claims:state', async (event, payload: unknown) => {
-        if (!payload || typeof payload !== 'object') throw new Error('invalid proactive claim state request')
-        const {claimId, state} = payload as {claimId?: unknown; state?: unknown}
-        if (typeof claimId !== 'string' || claimId.length === 0 || (state !== 'confirmed' && state !== 'rejected')) {
-            throw new Error('invalid proactive claim state request')
-        }
-        return requestProactiveApi(
-            'POST',
-            `/v1/proactive/claims/${encodeURIComponent(claimId)}/state`,
-            {state},
-        )
-    })
-    desktopIpc.handle('proactive:intelligence:dashboard', async (event) => {
-        if (!await refreshProactiveLocalReady()) throw new Error('本地主动画像 Vault 尚未就绪')
-        return requestProactiveApi('GET', '/v1/proactive/intelligence/dashboard')
-    })
-    desktopIpc.handle('proactive:ha:connect', async (event, payload: unknown) => {
-        return requestProactiveApi('POST', '/v1/proactive/integrations/home-assistant', validatedHomeAssistantInput(payload))
-    })
-    desktopIpc.handle('proactive:ha:sync', async (event, payload: unknown) => {
-        const connectionId = requiredConnectionId(payload)
-        return requestProactiveApi('POST', `/v1/proactive/integrations/home-assistant/${encodeURIComponent(connectionId)}/sync`)
-    })
-    desktopIpc.handle('proactive:ha:entity', async (event, payload: unknown) => {
-        const input = objectInput(payload)
-        const connectionId = requiredConnectionId(payload)
-        const entityId = input?.entityId
-        const patch = objectInput(input?.patch)
-        if (typeof entityId !== 'string' || entityId.length > 255 || !patch) throw new Error('invalid Home Assistant entity update')
-        if (patch.allowedOps !== undefined && (!Array.isArray(patch.allowedOps) || patch.allowedOps.some((item) => typeof item !== 'string'))) {
-            throw new Error('invalid Home Assistant allowed operations')
-        }
-        return requestProactiveApi(
-            'PATCH',
-            `/v1/proactive/integrations/home-assistant/${encodeURIComponent(connectionId)}/entities/${encodeURIComponent(entityId)}`,
-            patch,
-        )
-    })
-    desktopIpc.handle('proactive:ha:delete', async (event, payload: unknown) => {
-        const connectionId = requiredConnectionId(payload)
-        await requestProactiveApi('DELETE', `/v1/proactive/integrations/home-assistant/${encodeURIComponent(connectionId)}`)
-        return true
-    })
-    desktopIpc.handle('proactive:xiaomi:connect', async (event, payload: unknown) => {
-        return requestProactiveApi('POST', '/v1/proactive/integrations/xiaomi-health', validatedXiaomiInput(payload))
-    })
-    desktopIpc.handle('proactive:xiaomi:sync', async (event, payload: unknown) => {
-        const input = objectInput(payload)
-        const connectionId = requiredConnectionId(payload)
-        const localDate = input?.localDate
-        if (localDate !== undefined && (typeof localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(localDate))) {
-            throw new Error('invalid Xiaomi Health sync date')
-        }
-        return requestProactiveApi(
-            'POST',
-            `/v1/proactive/integrations/xiaomi-health/${encodeURIComponent(connectionId)}/sync`,
-            localDate ? {localDate} : {},
-        )
-    })
-    desktopIpc.handle('proactive:xiaomi:delete', async (event, payload: unknown) => {
-        const connectionId = requiredConnectionId(payload)
-        await requestProactiveApi('DELETE', `/v1/proactive/integrations/xiaomi-health/${encodeURIComponent(connectionId)}`)
-        return true
-    })
-    desktopIpc.handle('proactive:export', async (event, payload: unknown) => {
-        if (!await refreshProactiveLocalReady()) throw new Error('本地主动画像 Vault 尚未就绪')
-        const includeRaw = Boolean(payload && typeof payload === 'object' && (payload as {includeRaw?: unknown}).includeRaw === true)
-        const exported = await requestProactiveApi<{manifest: Record<string, unknown>; data: unknown}>(
-            'GET',
-            `/v1/proactive/export?includeRaw=${includeRaw ? 'true' : 'false'}`,
-        )
-        const owner = BrowserWindow.fromWebContents(event.sender)
-        const options: SaveDialogOptions = {
-            title: '导出主动智能画像数据',
-            defaultPath: `aervox-proactive-export-${new Date().toISOString().slice(0, 10)}.json`,
-            filters: [{name: 'JSON', extensions: ['json']}],
-        }
-        const result = await (owner ? dialog.showSaveDialog(owner, options) : dialog.showSaveDialog(options))
-        if (result.canceled || !result.filePath) return null
-        await writeFile(result.filePath, `${JSON.stringify(exported, null, 2)}\n`, {encoding: 'utf8', mode: 0o600})
-        await chmod(result.filePath, 0o600).catch(() => undefined)
-        return {path: result.filePath, manifest: exported.manifest}
-    })
-    desktopIpc.handle('proactive:keep-alive', (event) => {
-        return proactiveHost.shouldKeepAlive()
-    })
+    app.once('will-quit', proactiveIpc.dispose)
+
     const apiEvents = createApiEventStreams(createFetchTransport(apiBaseUrl, {
-        headers: process.env.AERVOX_AUTH_TOKEN?.trim() ? { Authorization: `Bearer ${process.env.AERVOX_AUTH_TOKEN.trim()}` } : {},
+        headers: process.env.AERVOX_AUTH_TOKEN?.trim() ? {Authorization: `Bearer ${process.env.AERVOX_AUTH_TOKEN.trim()}`} : {},
         redirect: 'error',
     }), {isTrustedSender: sender => rendererBoundary.isTrustedContents(sender as Electron.WebContents)})
     desktopIpc.on('aervox:events:start', (event, payload: unknown) => { void apiEvents.start(event.sender, payload) })
@@ -923,55 +279,29 @@ app.whenReady().then(async () => {
     desktopIpc.on('aervox:turn:cancel', (event, requestId: unknown) => cancelTurn(event.sender, requestId))
     desktopIpc.handle('aervox:api:request', proxyApiRequest)
     desktopIpc.handle('aervox:attachment:upload', uploadAttachment)
-    createMainWindow()
-    createPetWindow()
-    const proactiveHeartbeat = async (notifyUser = false) => {
-        if (!proactiveHost.shouldCollect()) return
-        try {
-            const status = await compositeProactiveStatus('full_access')
-            broadcastProactiveStatus(status)
-            if (notifyUser && Notification.isSupported()) {
-                const state = status.effectiveState === 'active'
-                    ? '主动智能模式已恢复'
-                    : status.effectiveState === 'limited'
-                        ? '主动智能模式已恢复，但部分来源仍需处理'
-                        : '主动智能模式当前已挂起'
-                new Notification({title: 'Aervox 主动智能', body: state}).show()
-            }
-        } catch (error) {
-            if (notifyUser && Notification.isSupported()) {
-                new Notification({
-                    title: 'Aervox 主动智能恢复失败',
-                    body: error instanceof Error ? error.message : '本地 Host 无法恢复',
-                }).show()
-            }
-            throw error
-        }
-    }
-    void proactiveHeartbeat(true).catch(() => undefined)
-    setInterval(() => {
-        void proactiveHeartbeat().catch(() => undefined)
-    }, 60_000)
-    setInterval(() => {
-        void pollProactiveClipboard().catch(() => undefined)
-    }, 3_000)
-    void pollProactiveWideSources().catch(() => undefined)
-    setInterval(() => {
-        void pollProactiveWideSources().catch(() => undefined)
-    }, 5 * 60_000)
-    setInterval(() => {
-        void pollProactiveWideSources(['device.app_activity']).catch(() => undefined)
-    }, 5_000)
-    // CR-038：5s 检测 + 边沿聚合，状态变化可在秒级进入事件流。
-    void pollProactiveIdleState().catch(() => undefined)
-    setInterval(() => {
-        void pollProactiveIdleState().catch(() => undefined)
-    }, 5_000)
+
+    openMainWindow()
+    openPetWindow()
+
+    const proactivePollers = createProactivePollers({
+        proactiveHost,
+        proactiveApi,
+        getSourceAdapters: () => proactiveSourceAdapters,
+        getFileRoots: () => proactiveFileRoots,
+        readClipboardText: () => clipboard.readText(),
+        getSystemIdleTime: () => powerMonitor.getSystemIdleTime(),
+        broadcastStatus: broadcastProactiveStatus,
+        notify: (title, body) => {
+            if (Notification.isSupported()) new Notification({title, body}).show()
+        },
+    })
+    const disposePollers = proactivePollers.start()
+    app.once('will-quit', disposePollers)
 
     // CR-032：主动表现事件常驻 SSE——Worker 派发的主动关怀经 API 直推桌宠
     startProactiveEventStream({
         apiBaseUrl,
-        buildHeaders: localApiHeaders,
+        buildHeaders: () => proactiveApi.localApiHeaders(),
         onPresentation: (event) => {
             for (const command of toPetCommands(event)) {
                 rendererBoundary.send(petWindow?.webContents ?? null, 'pet:command', command)
@@ -980,67 +310,22 @@ app.whenReady().then(async () => {
         log: (message) => console.warn(`[proactive-events] ${message}`),
     })
 
-    // CR-032：托盘 Kill Switch（ADR-009 全局熔断；一键暂停/恢复全部主动智能调度）
-    let proactiveTray: Tray | null = null
-    const refreshProactiveTrayMenu = (): void => {
-        void (async () => {
-            let desiredState = 'none'
-            try {
-                desiredState = (await compositeProactiveStatus('full_access')).desiredState
-            } catch {
-                // 状态不可用时仍渲染基础菜单
-            }
-            if (!proactiveTray) return
-            proactiveTray.setContextMenu(Menu.buildFromTemplate([
-                {label: '打开 Aervox 工作台', click: () => mainWindow?.show()},
-                {type: 'separator'},
-                {
-                    label: '暂停主动智能（熔断）',
-                    enabled: desiredState === 'enabled',
-                    click: () => {
-                        void applyProactiveDesiredState('paused')
-                            .then(refreshProactiveTrayMenu)
-                            .catch(() => undefined)
-                    },
-                },
-                {
-                    label: '恢复主动智能',
-                    enabled: desiredState === 'paused',
-                    click: () => {
-                        void applyProactiveDesiredState('enabled')
-                            .then(refreshProactiveTrayMenu)
-                            .catch(() => undefined)
-                    },
-                },
-                {type: 'separator'},
-                {label: '退出', click: () => app.quit()},
-            ]))
-        })()
-    }
-    try {
-        const trayIconPaths = [join(app.getAppPath(), 'build', 'icon.png'), join(__dirname, '../../build/icon.png')]
-        let trayIcon = nativeImage.createEmpty()
-        for (const iconPath of trayIconPaths) {
-            const candidate = nativeImage.createFromPath(iconPath)
-            if (!candidate.isEmpty()) {
-                trayIcon = candidate.resize({width: 16, height: 16})
-                break
-            }
-        }
-        proactiveTray = new Tray(trayIcon)
-        proactiveTray.setToolTip('Aervox｜思隅')
-        proactiveTray.on('click', () => mainWindow?.show())
-        refreshProactiveTrayMenu()
-    } catch (error) {
-        console.warn(`[tray] 初始化失败（不影响主功能）: ${error instanceof Error ? error.message : String(error)}`)
-    }
+    createProactiveTray({
+        appPath: app.getAppPath(),
+        baseDir: __dirname,
+        showMainWindow: () => mainWindow?.show(),
+        quitApp: () => app.quit(),
+        getStatus: () => proactiveApi.compositeStatus('full_access'),
+        applyDesiredState: (state) => proactiveIpc.applyProactiveDesiredState(state),
+    })
+
     powerMonitor.on('resume', () => {
-        void proactiveHeartbeat(true).catch(() => undefined)
+        void proactivePollers.heartbeat(true).catch(() => undefined)
     })
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
-            createMainWindow()
-            createPetWindow()
+            openMainWindow()
+            openPetWindow()
         }
     })
 })
