@@ -52,18 +52,26 @@ overrides:
   # dev-only electron-builder / Capacitor CLI toolchain. 7.1.2 is the fixed
   # release on the same major; consumers only call spawn() with argv arrays.
   "cross-spawn@7.0.6": "7.1.2"
-  # GHSA-37g9-w4hg-h9qr: research-only fixture pins the vulnerable ws; the
-  # product runtime already runs the fixed release.
-  "ws@8.21.3": "8.23.1"
-  # Approved tar 8 resolution is confined to the two desktop packaging callers.
-  "app-builder-lib>tar": "8.1.8"
-  "node-gyp@12.4.0>tar": "8.1.8"
+  # GHSA-37g9-w4hg-h9qr & GHSA-25qv-j4h4-x525 / GHSA-8862-65x6-997w / GHSA-rx28-c24h-x234 / GHSA-w7p6-25gg-jppr:
+  # move every ws 8.x caller to the patched release.
+  "ws@8.21.3": "8.23.4"
+  "ws@8.23.1": "8.23.4"
+  # GHSA-2xrw-5p2q-h55j: js-yaml 4.x DoS fix in the desktop packaging toolchain.
+  "js-yaml@4.3.2": "4.3.3"
+  # Approved tar 8 resolution (with GHSA-4fq2-59rh-c7cw / GHSA-q375-c72j-q2hj fixes).
+  "app-builder-lib>tar": "8.2.4"
+  "node-gyp@12.4.0>tar": "8.2.4"
+  "tar@8.1.8": "8.2.4"
   # GHSA-6jpm-p5cq-9q44: sourcemap sourcesContent leak in the build toolchain.
   "terser@5.50.0": "5.51.4"
-  # GHSA-c6wh-w8c3-cv3g: use patched glob in the authoring and packaging graph.
-  "js-beautify>glob": "14.0.9"
-  "rimraf@6.1.3>glob": "14.0.9"
-  "@electron/asar>glob": "14.0.9"
+  # GHSA-c6wh-w8c3-cv3g, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3:
+  # use patched glob 15 in the authoring and packaging graph.
+  "js-beautify>glob": "15.0.21"
+  "rimraf@6.1.3>glob": "15.0.21"
+  "@electron/asar>glob": "15.0.21"
+  # GHSA-69rp-mmxg-f33g, GHSA-p9q2-3w37-w9wr, GHSA-x3pc-7mcg-p4r2:
+  # unify minimatch 11.x callers onto the patched release.
+  "minimatch@11.0.13": "11.0.33"
   "app-builder-lib>@electron/asar": "4.3.4"
   "electron-winstaller>@electron/asar": "4.3.4"
   "@electron/universal>@electron/asar": "4.3.4"
@@ -76,8 +84,15 @@ patchedDependencies:
   drizzle-orm@0.45.4: patches/drizzle-orm@0.45.4.patch
   minimatch@9.0.9: patches/minimatch@9.0.9.patch
   minimatch@10.2.6: patches/minimatch@10.2.6.patch
-  glob@14.0.9: patches/glob@14.0.9.patch
+  glob@15.0.21: patches/glob@15.0.21.patch
   # MIT: backport only the tar 8 download adapter, retaining whole-file checksums.
   # https://github.com/nodejs/node-gyp/blob/6eb30adbf676daa2d862a5bd85242c0234e85604/lib/install.js
   node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   temp@0.9.4: patches/temp@0.9.4.patch
+
+# Security-fix releases published inside pnpm 11's default release-age cooldown.
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.15'
+  - glob@15.0.21
+  - minimatch@11.0.33
+  - tar@8.2.4

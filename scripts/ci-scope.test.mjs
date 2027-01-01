@@ -514,3 +514,31 @@ test('技能快照与锁不是纯文档变更，增量门禁不会跳过守卫',
   // 文档本身仍应走文档门禁，保持既有分类不被扩大。
   assert.equal(isDocumentationOnlyChange(['docs/reference/SKILLS.md'], scope), true);
 });
+
+test('CI jobs cache mise installs, pnpm store, turbo cache, and Playwright browsers', () => {
+  const source = fs.readFileSync(CI_WORKFLOW, 'utf8').split(/^jobs:\s*$/m)[1];
+  assert.ok(source, 'ci.yml must declare jobs');
+  const jobs = source.split(/(?=^  [\w-]+:\s*$)/m).slice(1);
+  assert.ok(jobs.length >= 4, 'ci.yml must declare build, e2e, ui-e2e, and dependency-audit jobs');
+  for (const job of jobs) {
+    const name = job.split('\n')[0].trim();
+    const miseInstallIndex = job.indexOf('mise install');
+    if (miseInstallIndex >= 0) {
+      const miseCacheIndex = job.indexOf("key: mise-${{ runner.os }}-${{ hashFiles('mise.toml') }}");
+      assert.ok(miseCacheIndex >= 0 && miseCacheIndex < miseInstallIndex, `${name} must restore mise cache before mise install`);
+    }
+    const pnpmInstallIndex = job.indexOf('pnpm install');
+    if (pnpmInstallIndex >= 0) {
+      const pnpmCacheIndex = job.indexOf('path: ~/.local/share/pnpm/store');
+      assert.ok(pnpmCacheIndex >= 0 && pnpmCacheIndex < pnpmInstallIndex, `${name} must cache pnpm store before pnpm install`);
+    }
+  }
+  const uiE2eJob = jobs.find(job => /^  ui-e2e:/.test(job));
+  assert.ok(uiE2eJob, 'ui-e2e job must exist');
+  assert.ok(uiE2eJob.includes('actions/cache/restore@v4'), 'ui-e2e must restore turbo cache');
+  assert.ok(uiE2eJob.includes('path: ${{ runner.temp }}/turbo-cache'), 'ui-e2e must restore turbo-cache path');
+  assert.ok(uiE2eJob.includes('TURBO_CACHE_DIR: ${{ runner.temp }}/turbo-cache'), 'ui-e2e must pass TURBO_CACHE_DIR to turbo build');
+  const playwrightInstallIndex = uiE2eJob.indexOf('playwright install --with-deps chromium');
+  const playwrightCacheIndex = uiE2eJob.indexOf('path: ~/.cache/ms-playwright');
+  assert.ok(playwrightCacheIndex >= 0 && playwrightCacheIndex < playwrightInstallIndex, 'ui-e2e must cache Playwright browsers before install');
+});

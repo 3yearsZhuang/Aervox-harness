@@ -108,7 +108,7 @@ native/
 
 ### 3.1 共享产品宿主结构（演进式模块化单体）
 
-`packages/host-runtime/src/` 采用**按领域模块组织**的结构（ADR-014 0.3.0 两层分组：25 模块 → 6 域，归属表见 `CR-052 §3.1`（已归档）），每个模块自管路由与仓储实例化。持久异步副作用使用生效主库的 Outbox 由 Worker 投递，同步能力经公开 Port/组合根注入，进程内 UI 唤醒不代替持久事件；实际所有权收敛仍由边界守卫与专项验收证明：
+`packages/host-runtime/src/` 采用**按领域模块组织**的结构（基于 ADR-014 两层分组，`CR-052 §3.1` 归档基线为 25 模块，现行 6 域 26 模块），每个模块自管路由与仓储实例化。持久异步副作用使用生效主库的 Outbox 由 Worker 投递，同步能力经公开 Port/组合根注入，进程内 UI 唤醒不代替持久事件；实际所有权收敛仍由边界守卫与专项验收证明：
 
 ```text
 packages/host-runtime/src/
@@ -122,13 +122,13 @@ packages/host-runtime/src/
 │   ├── learning/                   #   学习与练习域
 │   │   ├── learning/               #     目标、题目、作答、知识点、复习
 │   │   ├── study-materials/        #     学习资料与附件
-│   │   ├── terms/                  #     伴学术语表
 │   │   └── diary/                  #     每日日记查询、计划、窗口调度
 │   ├── knowledge/                  #   知识与内容域
 │   │   ├── knowledge/              #     知识库
 │   │   ├── content/               #     内容与附件元数据
 │   │   └── project/               #     项目上下文（CR-048）
 │   ├── ecosystem/                  #   扩展生态域
+│   │   ├── bots/                  #     微信私聊与 QQ 群 Bot 传输管理（ADR-029）
 │   │   ├── plugins/               #     插件系统与内置插件同步
 │   │   ├── tools/                 #     工具运行时
 │   │   ├── mcp/                   #     MCP 集成
