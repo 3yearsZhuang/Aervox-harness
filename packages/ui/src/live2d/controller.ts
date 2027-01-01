@@ -7,7 +7,7 @@ import '@pixi/unsafe-eval'
 import { Application, Container } from 'pixi.js'
 import type { Live2DModel as Live2DModelType } from '@sekai-world/pixi-live2d-display-mulmotion/cubism4'
 import { fetchModel3Json, type AervoxLive2DModel, type Live2DPose, type ResolvedCubismAsset } from './model'
-import { fitLive2DModelToViewport } from './layout'
+import { fitLive2DModelToViewport, type Live2DViewportFitOptions } from './layout'
 
 export type Live2DControllerStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -38,8 +38,6 @@ export class AervoxLive2DController {
   private blinkReleaseTimer: number | null = null
   private speakingTimer: number | null = null
   private idleEnabled = true
-  /** 上一次播放的待机动作下标：随机挑选时避开，避免同一动作来回重复 */
-  private lastIdleIndex: number | null = null
   /** 上一次待机手部风格池下标：节拍间切换风格，避免连续同风格 */
   private lastIdleStyleIndex: number | null = null
   /** 上一次播放的待机手部动作名：同风格内也避开立即重复 */
@@ -77,16 +75,17 @@ export class AervoxLive2DController {
     this.stage = this.app.stage as Container
   }
 
-  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean }): Promise<void> {
+  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean; fit?: Live2DViewportFitOptions }): Promise<void> {
     if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
     this.status = 'loading'
     try {
       const assets = await fetchModel3Json(modelDefinition)
       if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
       this.assets = assets
-      // Idle 组常只有一个动作，库的动作结束自动循环会永远重复它（僵硬）；
-      // 替换成多样待机池后，库的 idle 随机循环本身就足够自然。
-      if (options?.diversifyIdle !== false) this.diversifyIdleGroup()
+      // 运行时会在每个动作结束后自动重播 Idle 组。模型资产只有一个
+      // 待机动作时，这条内部循环会让角色持续晃动，宿主定时器也无法真正
+      // 控制节奏。这里交给宿主统一调度，保留呼吸参数和低频反馈即可。
+      this.configureCalmIdleGroup()
       // The validated model3 contract needs only Cubism Core, not the aggregate
       // entry's Cubism 2 runtime. Keep loading lazy so failures reach the retry UI.
       const { Live2DModel } = await import('@sekai-world/pixi-live2d-display-mulmotion/cubism4')
@@ -105,6 +104,7 @@ export class AervoxLive2DController {
       this.model = loadedModel
       this.stage.addChild(loadedModel)
       const scaleFactor = modelDefinition.scale ?? 1
+      const fitOptions = { ...options?.fit, scaleFactor: scaleFactor * (options?.fit?.scaleFactor ?? 1) }
       this.resizeListener = () => {
         if (this.destroyed || !this.model) return
         const width = this.host.clientWidth
@@ -116,7 +116,7 @@ export class AervoxLive2DController {
           return
         }
         this.app.renderer.resize(width, height)
-        fitLive2DModelToViewport(this.app, this.model, { scaleFactor })
+        fitLive2DModelToViewport(this.app, this.model, fitOptions)
         this.resetFocusPoint()
         this.app.render()
         this.app.start()
@@ -250,11 +250,11 @@ export class AervoxLive2DController {
   private configureNaturalMovements(): void {
     const internal = this.model?.internalModel as { breath?: { setParameters: (params: unknown[]) => void } } | undefined
     internal?.breath?.setParameters([
-      { parameterId: 'ParamAngleX', offset: 0, peak: 8, cycle: 6.5, weight: 0.5 },
-      { parameterId: 'ParamAngleY', offset: 0, peak: 5, cycle: 3.5, weight: 0.5 },
-      { parameterId: 'ParamAngleZ', offset: 0, peak: 4, cycle: 5.5, weight: 0.5 },
-      { parameterId: 'ParamBodyAngleX', offset: 0, peak: 3, cycle: 15.5, weight: 0.5 },
-      { parameterId: 'ParamBreath', offset: 0, peak: 0.5, cycle: 3.2, weight: 0.5 },
+      { parameterId: 'ParamAngleX', offset: 0, peak: 4.5, cycle: 10, weight: 0.42 },
+      { parameterId: 'ParamAngleY', offset: 0, peak: 2.8, cycle: 7, weight: 0.38 },
+      { parameterId: 'ParamAngleZ', offset: 0, peak: 2.2, cycle: 11, weight: 0.38 },
+      { parameterId: 'ParamBodyAngleX', offset: 0, peak: 1.8, cycle: 24, weight: 0.34 },
+      { parameterId: 'ParamBreath', offset: 0, peak: 0.28, cycle: 5.5, weight: 0.38 },
     ])
   }
 
@@ -262,28 +262,22 @@ export class AervoxLive2DController {
     if (!this.idleEnabled || !this.model || this.idleTimer !== null) return
     this.idleTimer = window.setTimeout(() => {
       this.idleTimer = null
-      // 大多数待机节拍只游移视线（轻微张望），偶尔换一种不同于上次风格的待机手部动作
-      if (Math.random() < 0.6 && !this.playIdleHandMotion()) {
-        const idleGroup = this.model?.internalModel.motionManager?.groups.idle ?? 'Idle'
-        const definitions = this.model?.internalModel.motionManager?.definitions[idleGroup] ?? []
-        if (definitions.length > 0) {
-          let index = Math.floor(Math.random() * definitions.length)
-          if (definitions.length > 1 && index === this.lastIdleIndex) {
-            index = (index + 1 + Math.floor(Math.random() * (definitions.length - 1))) % definitions.length
-          }
-          this.lastIdleIndex = index
-          void this.model?.motion(idleGroup, index, 1)
-        }
+      // 大多数待机节拍保持不动。偶尔换一种不同于上次风格的手部动作，
+      // 视线也只在少数节拍里游移，避免桌宠像在持续响应不存在的事件。
+      if (Math.random() < 0.16) {
+        this.playIdleHandMotion()
       }
-      this.wanderGaze()
+      if (Math.random() < 0.45) {
+        this.wanderGaze()
+      }
       this.scheduleIdleMotion()
-    }, 8_000 + Math.random() * 9_000)
+    }, 55_000 + Math.random() * 40_000)
   }
 
   /**
    * 播放一种待机手部动作：先切换到不同于上次的风格池，再在池内避开上次的动作名。
    * 用 NORMAL 优先级保证能打断库的 idle 自动循环（IDLE 级），又不会打断用户操作反馈（同级被拒）。
-   * 找不到具名动作（模型不含该 Motion）时返回 false，由调用方回退模型自带 Idle 组。
+   * 找不到具名动作（模型不含该 Motion）时返回 false，保持当前安静姿态。
    */
   private playIdleHandMotion(): boolean {
     if (IDLE_HAND_STYLES.length === 0) return false
@@ -302,18 +296,14 @@ export class AervoxLive2DController {
   }
 
   /**
-   * 把模型 manifest 的 Idle 组替换为多样待机池（复用 Motion 组里已解析的 File 引用）。
-   * 库的动作播完会自动随机播放 Idle 组：单一动作意味着永远重复同一个（僵硬的根源）。
+   * 清空模型 manifest 的 Idle 组。
+   * Live2D 运行时会在动作结束后自动再次播放 Idle 组，因此不能保留一个
+   * 看似安静、实际仍会循环的动作。低频手部反馈由宿主定时器单独触发。
    */
-  private diversifyIdleGroup(): void {
+  private configureCalmIdleGroup(): void {
     const motions = this.assets?.manifest.FileReferences.Motions
     if (!motions) return
-    const motionGroup = motions.Motion ?? []
-    const idleEntries = IDLE_HAND_STYLES.flat()
-      .map((name) => motionGroup.find((entry) => entry.Name === name))
-      .filter((entry): entry is { File: string; Name?: string; Sound?: string; FadeInTime?: number; FadeOutTime?: number } => entry !== undefined)
-      .map((entry) => ({ ...entry, Name: entry.Name ?? entry.File }))
-    if (idleEntries.length > 0) motions.Idle = idleEntries
+    motions.Idle = []
   }
 
   /** 待机视线游移：在中心附近随机取一个点缓慢漂过去，操作反馈占用期间不打断 */
@@ -339,7 +329,7 @@ export class AervoxLive2DController {
         this.blinkReleaseTimer = null
       }, 120)
       this.scheduleBlink()
-    }, 2_500 + Math.random() * 4_500)
+    }, 10_000 + Math.random() * 8_000)
   }
 
   playFirstAvailableMotion(pattern: RegExp): void {

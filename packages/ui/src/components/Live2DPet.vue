@@ -5,12 +5,14 @@ import type { PetCommand } from '@aervox/contracts'
 import { AervoxLive2DController } from '../live2d/controller'
 import { PET_REACT_EVENT, resolveLookAtElement, type PetReactionDetail } from '../live2d/petReactions'
 import { DEFAULT_AERVOX_MODEL, MIZUKI_EXPRESSIONS, MIZUKI_MOTIONS, type AervoxLive2DModel, type Live2DPose } from '../live2d/model'
+import { getLive2DFramingOptions, type Live2DFraming } from '../live2d/layout'
 
 const props = withDefaults(defineProps<{
   model?: AervoxLive2DModel
+  framing?: Live2DFraming
   /** Render-only previews leave the active visual's control ownership intact. */
   preview?: boolean
-}>(), { model: () => DEFAULT_AERVOX_MODEL, preview: false })
+}>(), { model: () => DEFAULT_AERVOX_MODEL, framing: 'hero', preview: false })
 
 const platformServices = getClientPlatformServices()
 const emit = defineEmits<{ onSpeak: [text: string, preset?: string] }>()
@@ -118,7 +120,8 @@ async function loadModel() {
   }
   try {
     controller = new AervoxLive2DController(canvasHost.value)
-    await controller.load(props.model, { diversifyIdle: !reducedMotion })
+    const fit = getLive2DFramingOptions(props.framing)
+    await controller.load(props.model, fit ? { diversifyIdle: !reducedMotion, fit } : { diversifyIdle: !reducedMotion })
     if (disposed || current !== generation) return
     if (!props.preview) {
       exposeApi()
@@ -149,7 +152,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="aervox-live2d-pet" :data-status="status" role="group" :aria-label="`${model.displayName} Live2D 形象`" :data-error="status === 'error' ? loadError : undefined">
+  <div class="aervox-live2d-pet" :class="`is-framing-${framing}`" :data-status="status" role="group" :aria-label="`${model.displayName} Live2D 形象`" :data-error="status === 'error' ? loadError : undefined">
     <div ref="canvasHost" class="aervox-live2d-pet__canvas" :class="{ 'is-pending': status !== 'ready' }" aria-hidden="true" />
     <div v-if="status !== 'ready'" class="aervox-live2d-pet__status" role="status" aria-live="polite">
       <span v-if="status === 'loading'">正在加载 {{ model.displayName }}…</span>
@@ -162,11 +165,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.aervox-live2d-pet { position: relative; width: 100%; height: 100%; min-height: 220px; overflow: hidden; }
-.aervox-live2d-pet__canvas { position: absolute; inset: 70px 0 0; height: auto; display: grid; place-items: center; }
+.aervox-live2d-pet { position: relative; width: 100%; height: 100%; min-height: 220px; overflow: hidden; isolation: isolate; }
+.aervox-live2d-pet::before { content: ""; position: absolute; inset: 15% 12% 2%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse, var(--avx-pet-glow, rgba(255, 214, 158, .16)), transparent 68%); opacity: .72; pointer-events: none; }
+.aervox-live2d-pet[data-status="loading"]::before { animation: avx-pet-breathe 2.8s ease-in-out infinite; }
+.aervox-live2d-pet__canvas { position: absolute; inset: 48px 0 0; height: auto; display: grid; place-items: center; }
 /* Keep the canvas measurable while the controller prepares the model. */
 .aervox-live2d-pet__canvas.is-pending { visibility: hidden; }
 .aervox-live2d-pet__canvas :deep(canvas) { display: block; width: 100%; height: 100%; }
 .aervox-live2d-pet__status { position: absolute; inset: 40px 12px auto; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--avx-text-secondary, #737d90); font-size: 12px; }
 .aervox-live2d-pet__status button { padding: 7px 12px; border: 1px solid currentColor; border-radius: 8px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+@keyframes avx-pet-breathe { 0%, 100% { opacity: .38; transform: scale(.96); } 50% { opacity: .82; transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .aervox-live2d-pet[data-status="loading"]::before { animation: none; } }
 </style>

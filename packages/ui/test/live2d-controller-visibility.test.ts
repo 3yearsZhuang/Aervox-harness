@@ -280,3 +280,17 @@ it('does not restart a page returning to the foreground until its host is also v
   expectNonzeroRendering(app, model)
   expect(mock.model).toHaveBeenCalledOnce()
 })
+
+it('disables the runtime idle loop so motion cadence stays owned by the host', async () => {
+  const fixture = measuredHost(400, 720)
+  const model = geometryModel()
+  const manifest = { FileReferences: { Motions: { Idle: [{ File: 'motion/idle.motion3.json' }] } } }
+  mock.assets.mockResolvedValueOnce({ manifest, manifestUrl: 'http://localhost/model.json' })
+  mock.model.mockResolvedValueOnce(model)
+
+  const controller = new AervoxLive2DController(fixture.host)
+  controllers.push(controller)
+  await controller.load({ scale: 1 } as AervoxLive2DModel)
+
+  expect(manifest.FileReferences.Motions.Idle).toEqual([])
+})

@@ -24,6 +24,16 @@ export interface Live2DViewportFitOptions {
   headroomRatio?: number
 }
 
+/** Shared visual framing for every surface that hosts the companion. */
+export type Live2DFraming = 'hero' | 'room' | 'pet' | 'preview'
+
+export function getLive2DFramingOptions(framing: Live2DFraming): Live2DViewportFitOptions | undefined {
+  if (framing === 'room') return { scaleFactor: 0.92, heightRatio: 0.97, headroomRatio: 0.09 }
+  if (framing === 'pet') return { scaleFactor: 0.92, heightRatio: 0.94, headroomRatio: 0.1 }
+  if (framing === 'preview') return { scaleFactor: 0.78, heightRatio: 0.9, headroomRatio: 0.12 }
+  return undefined
+}
+
 export function fitLive2DModelToViewport(
   app: Application,
   model: Live2DModel,

@@ -187,7 +187,7 @@
       overflow: hidden;
     }
     & .pc-pet-wrap { width: 100%; height: 100%; }
-    & .pc-pet-wrap .aervox-live2d-pet__canvas { inset: -4% -12% -55%; }
+    & .pc-pet-wrap .aervox-live2d-pet__canvas { inset: -2% -6% -38%; }
     & .pc-pet-status { top: 0; }
     & .pc-content, & .pc-whisper, & .pc-mobile-session-feedback {
       align-self: flex-end;

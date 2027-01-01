@@ -36,7 +36,7 @@
     width: auto;
   }
   & .aervox-companion-avatar { min-height: 0; }
-  & .aervox-live2d-pet__canvas { inset: -5% -12% -55%; }
+  & .aervox-live2d-pet__canvas { inset: -2% -6% -38%; }
   & .aervox-companion-avatar__notice, & .aervox-live2d-pet__status {
     top: 8px;
     color: var(--win-cream);
@@ -256,7 +256,7 @@
     --win-top: 64px;
     & .immersive-pet { grid-row: 1 / 2; inset: -3% -6% -4% -7%; }
     & .aervox-live2d-pet__canvas {
-      inset: -8% -36% -62%;
+      inset: -6% -24% -50%;
       mask-image: linear-gradient(black 46%, transparent 59%);
     }
     & .side-cards { grid-template-columns: minmax(0,1fr); margin-right: -3px; padding-right: 3px; }
@@ -329,7 +329,7 @@
 }
 @media (max-width: 900px) and (max-height: 470px) {
   .aervox-workbench.mode-companion .aervox-live2d-pet__canvas {
-    inset: -12% -14% -116%;
+    inset: -6% -12% -76%;
     mask-image: linear-gradient(black 34%, transparent 44%);
   }
 }

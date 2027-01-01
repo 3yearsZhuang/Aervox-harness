@@ -65,3 +65,14 @@ it('renders a preview without replacing the existing command and global API owne
   active.unmount();
   expect(window.aervoxLive2D).toBeUndefined();
 });
+
+it('passes the shared room framing to the renderer without changing the default hero contract', async () => {
+  mock.load.mockResolvedValue(undefined);
+  const wrapper = mount(Live2DPet, { props: { framing: 'room' } });
+  await flushPromises();
+  expect(mock.load).toHaveBeenCalledWith(expect.anything(), {
+    diversifyIdle: true,
+    fit: { scaleFactor: .92, heightRatio: .97, headroomRatio: .09 },
+  });
+  wrapper.unmount();
+});
