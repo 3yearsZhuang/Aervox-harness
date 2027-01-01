@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Activity, Bell, BookOpen, Database, FolderDown, KeyRound, Menu, RefreshCw, Smartphone, Sparkles } from 'lucide-vue-next';
+import { Activity, Bell, BookOpen, Database, FolderDown, KeyRound, RefreshCw, Smartphone, Sparkles } from 'lucide-vue-next';
 import { getClientTransport, notifyPersonaChanged } from '@aervox/api-client';
 import { getAvailableLive2DModels, type ModelSetupStatus } from '@aervox/ui/companion';
 import NativeLearningPanel from './NativeLearningPanel.vue';
@@ -11,26 +11,19 @@ const emit = defineEmits<{ 'model-status': [status: ModelSetupStatus] }>();
 // inject() only resolves during setup; handlers must reuse this capture.
 const clientTransport = getClientTransport();
 
-type PageId = 'model' | 'device' | 'data' | 'reminder' | 'persona' | 'learning';
+const pageMeta = {
+  model: { label: '模型服务', icon: KeyRound, title: '模型与状态' },
+  persona: { label: '人格设定', icon: Sparkles, title: '人格' },
+  reminder: { label: '提醒', icon: Bell, title: '提醒' },
+  learning: { label: '学习复习', icon: BookOpen, title: '学习与复习' },
+  data: { label: '数据管理', icon: FolderDown, title: '数据管理' },
+  device: { label: '设备能力', icon: Smartphone, title: '设备与能力' },
+} as const;
+type PageId = keyof typeof pageMeta;
 const page = ref<PageId>('model');
-/** 一级菜单收进左侧抽屉：页面上不再有「分类首页」这一层。 */
-const drawerOpen = ref(false);
-const pageMeta: Record<PageId, { title: string; subtitle: string }> = {
-  model: { title: '模型与状态', subtitle: '连接配置与本机运行状态。' },
-  device: { title: '设备与能力', subtitle: '执行通道、设备操作与能力状态。' },
-  data: { title: '数据管理', subtitle: '备份导出与题库导入。' },
-  reminder: { title: '提醒', subtitle: '复习提醒与通知。' },
-  persona: { title: '人格', subtitle: '陪伴者的身份、设定与切换。' },
-  learning: { title: '学习与复习', subtitle: '开始练习、查看报告和完成今日复习。' },
-};
-function openPage(target: PageId) { page.value = target; drawerOpen.value = false; if (target === 'persona') void loadPersonas(); }
-function menuSummary(target: PageId): string {
-  if (target === 'model') return modelStatus.value || (loading.value ? '读取中' : '未配置');
-  if (target === 'device') return device.value ? (device.value.root ? 'Root 可用' : device.value.shizuku ? 'Shizuku 就绪' : '需授权') : '未检测';
-  if (target === 'data') return '导出 / 题库';
-  if (target === 'learning') return '练习 / 今日复习';
-  if (target === 'persona') return personaBusy.value ? '读取中' : `${personas.value.length} 个`;
-  return reminderOn.value ? '已开启' : '未开启';
+function openPage(target: PageId) {
+  page.value = target;
+  if (target === 'persona') void loadPersonas();
 }
 
 /* ---------- 人格：陪伴者的身份与设定 ---------- */
@@ -100,7 +93,7 @@ async function loadPersonas(force = false) {
     if (pendingPersonaActivation.value) personaError.value = '设定已保存，但启用没有完成。请重试启用已保存修订。';
     personaLoaded = true;
   } catch {
-    personaError.value = '人格列表读取失败，可以下拉刷新重试。';
+    personaError.value = '人格列表读取失败，点右上角的刷新按钮重试。';
   } finally { personaBusy.value = false; }
 }
 
@@ -453,22 +446,16 @@ onBeforeUnmount(() => { disposed = true; readGeneration++; });
 
 <template>
   <div class="native-runtime-panel" :aria-busy="loading || configuring || testing || deviceBusy">
-    <div v-if="!modelSetupOnly" class="runtime-drawer-scrim" :class="{ 'is-open': drawerOpen }" @click="drawerOpen = false" />
-    <nav v-if="!modelSetupOnly" class="runtime-drawer" :class="{ 'is-open': drawerOpen }" aria-label="设置分区" :aria-hidden="drawerOpen ? 'false' : 'true'">
-      <p class="runtime-drawer-title">本机运行</p>
-      <button v-for="target in (['model', 'device', 'data', 'reminder', 'persona', 'learning'] as const)" :key="target" type="button"
-        class="runtime-menu-card" :class="{ 'is-active': page === target }" @click="openPage(target)">
-        <component :is="target === 'model' ? KeyRound : target === 'device' ? Smartphone : target === 'data' ? FolderDown : target === 'reminder' ? Bell : target === 'learning' ? BookOpen : Sparkles" :size="22" aria-hidden="true" />
-        <span class="runtime-menu-copy"><strong>{{ pageMeta[target].title }}</strong><small>{{ pageMeta[target].subtitle }}</small></span>
-        <span class="runtime-menu-badge">{{ menuSummary(target) }}</span>
+    <nav v-if="!modelSetupOnly" class="runtime-sections" aria-label="设置分区">
+      <button v-for="(meta, target) in pageMeta" :key="target" type="button" :data-section="target"
+        :aria-current="page === target ? 'page' : undefined" @click="openPage(target)">
+        <component :is="meta.icon" :size="17" aria-hidden="true" />
+        {{ meta.label }}
       </button>
     </nav>
     <header v-if="!modelSetupOnly" class="runtime-heading">
-      <component :is="'md-icon-button'" type="button" :aria-label="drawerOpen ? '收起设置分区' : '展开设置分区'" :aria-expanded="drawerOpen ? 'true' : 'false'" @click="drawerOpen = !drawerOpen">
-        <Menu :size="24" aria-hidden="true" />
-      </component>
-      <div class="runtime-heading-copy"><h2>{{ pageMeta[page].title }}</h2><p>{{ pageMeta[page].subtitle }}</p></div>
-      <component :is="'md-icon-button'" v-if="page !== 'learning'" type="button" aria-label="刷新运行状态" :disabled="loading || configuring || testing" @click="refreshPage">
+      <h2 id="runtime-section-title">{{ pageMeta[page].title }}</h2>
+      <component :is="'md-icon-button'" v-if="page === 'model' || page === 'device' || page === 'persona'" type="button" aria-label="刷新运行状态" :disabled="loading || configuring || testing" @click="refreshPage">
         <RefreshCw :size="24" aria-hidden="true" />
       </component>
     </header>
@@ -532,7 +519,7 @@ onBeforeUnmount(() => { disposed = true; readGeneration++; });
     </section>
 
     <section v-if="page === 'device'" aria-labelledby="runtime-device-title">
-      <h3 id="runtime-device-title"><Smartphone :size="20" aria-hidden="true" />设备能力</h3>
+      <h3 id="runtime-device-title"><Smartphone :size="20" aria-hidden="true" />授权状态</h3>
       <dl class="runtime-group">
         <div class="runtime-row">
           <div class="runtime-row-copy"><dt>Root 授权</dt><dd>{{ rootText }}</dd></div>
@@ -617,21 +604,19 @@ onBeforeUnmount(() => { disposed = true; readGeneration++; });
       <p v-if="importError" class="runtime-error runtime-feedback" role="alert">{{ importError }}</p>
     </section>
 
-    <section v-if="page === 'reminder'" aria-labelledby="runtime-learn-title">
-      <h3 id="runtime-learn-title"><Bell :size="20" aria-hidden="true" />提醒</h3>
-      <div class="runtime-group">
-        <label class="runtime-device-toggle">
-          <span class="runtime-device-label"><strong>复习提醒</strong><small>每天 9 点提醒今日复习，随时可关</small></span>
-          <component :is="'md-switch'" aria-label="复习提醒" :selected="reminderOn ? 'true' : undefined" @change="toggleReminder()" />
-        </label>
-      </div>
+    <section v-if="page === 'reminder'" aria-labelledby="runtime-section-title">
+      <label class="runtime-device-toggle">
+        <span class="runtime-device-label"><strong>复习提醒</strong><small>每天 9 点提醒今日复习，随时可关</small></span>
+        <component :is="'md-switch'" aria-label="复习提醒" :selected="reminderOn ? 'true' : undefined" @change="toggleReminder()" />
+      </label>
       <p v-if="reminderFeedback" class="runtime-model-note" role="status">{{ reminderFeedback }}</p>
     </section>
 
-    <NativeLearningPanel v-if="page === 'learning'" />
+    <KeepAlive>
+      <NativeLearningPanel v-if="page === 'learning'" />
+    </KeepAlive>
 
-    <section v-if="page === 'persona'" aria-labelledby="runtime-persona-title">
-      <h3 id="runtime-persona-title"><Sparkles :size="20" aria-hidden="true" />人格</h3>
+    <section v-if="page === 'persona'" aria-labelledby="runtime-section-title">
       <p v-if="loading || personaBusy" class="runtime-model-description">正在读取人格…</p>
       <p v-else-if="!personas.length" class="runtime-model-description">还没有保存过人格。填写下面的名字与设定，保存后会直接生效。</p>
       <div v-else class="runtime-group">
@@ -644,8 +629,8 @@ onBeforeUnmount(() => { disposed = true; readGeneration++; });
           <span v-if="item.id === activePersonaId" class="runtime-persona-current">当前</span>
         </button>
       </div>
-      <component :is="'md-text-button'" type="button" :disabled="personaBusy" @click="newPersona">新建人格</component>
-      <h4 class="runtime-subtitle">{{ editingPersonaId ? '编辑设定' : '新建人格' }}</h4>
+      <component v-if="editingPersonaId" :is="'md-text-button'" type="button" :disabled="personaBusy" @click="newPersona">新建人格</component>
+      <h3 v-if="personas.length" class="runtime-subtitle">{{ editingPersonaId ? '编辑设定' : '新建人格' }}</h3>
       <div class="runtime-persona-form">
         <label class="runtime-persona-field">
           <span>名字</span>
@@ -680,19 +665,17 @@ onBeforeUnmount(() => { disposed = true; readGeneration++; });
 </template>
 
 <style scoped>
-.native-runtime-panel { display: grid; gap: 24px; min-width: 0; color: var(--md-sys-color-on-surface); }
-.runtime-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.runtime-heading > div { min-width: 0; }
-.runtime-heading h2 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.4px; }
-.runtime-heading p { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; }
+.native-runtime-panel { display: grid; gap: 16px; min-width: 0; color: var(--md-sys-color-on-surface); }
+.runtime-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.runtime-heading h2 { margin: 0; font: 600 21px/1.45 var(--win-song, serif); }
 .runtime-heading md-icon-button { flex: 0 0 48px; width: 48px; height: 48px; }
 section { min-width: 0; }
 h3 { margin: 0 0 8px; padding-inline: 16px; color: var(--md-sys-color-primary); font-size: 14px; font-weight: 500; line-height: 20px; }
-.runtime-model { padding: 20px; border-radius: 28px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.runtime-model { padding: 20px; border-radius: 28px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
 .runtime-model-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.runtime-model-label h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; color: inherit; }
+.runtime-model-label h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; color: var(--md-sys-color-primary); }
 .runtime-model-status { font-size: 12px; line-height: 20px; font-weight: 500; }
-.runtime-model-title { margin: 20px 0 8px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.2px; text-wrap: balance; overflow-wrap: anywhere; }
+.runtime-model-title { margin: 14px 0 8px; font-size: 21px; line-height: 32px; font-weight: 600; letter-spacing: -.2px; text-wrap: balance; overflow-wrap: anywhere; }
 .runtime-model-description { margin: 0 0 20px; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
 .runtime-endpoint { font-size: 13px; }
 .runtime-model-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -707,7 +690,6 @@ h3 { margin: 0 0 8px; padding-inline: 16px; color: var(--md-sys-color-primary); 
 .runtime-clear-model, .runtime-clear-confirm { min-height: 48px; --md-filled-button-container-height: 48px; --md-text-button-container-height: 48px; --md-text-button-label-text-color: var(--md-sys-color-on-primary-container); }
 .runtime-group { margin: 0; border-radius: 24px; background: var(--md-sys-color-surface-container); overflow: hidden; }
 .runtime-row { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 16px; box-sizing: border-box; }
-.runtime-row + .runtime-row { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .runtime-icon { flex: 0 0 24px; color: var(--md-sys-color-on-surface-variant); }
 .runtime-row-copy { flex: 1; min-width: 0; }
 dt { margin: 0; font-size: 16px; font-weight: 500; line-height: 24px; overflow-wrap: anywhere; }
@@ -728,26 +710,36 @@ dd { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant); font-size: 
 .runtime-error { color: var(--md-sys-color-error) !important; }
 .runtime-feedback { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
 .runtime-row--stack { flex-wrap: wrap; }
-.runtime-heading-copy { flex: 1 1 auto; min-width: 0; }
-.runtime-drawer {
-  position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40;
-  width: min(292px, 84vw); box-sizing: border-box;
-  padding: 24px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
-  background: var(--md-sys-color-surface-container-low, #1b1d22);
-  border-inline-end: 1px solid var(--md-sys-color-outline-variant, rgba(255,255,255,.12));
-  transform: translateX(-104%); visibility: hidden;
-  transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility .26s;
+.runtime-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
 }
-.runtime-drawer.is-open { transform: none; visibility: visible; }
-.runtime-drawer-scrim {
-  position: fixed; inset: 0; z-index: 39;
-  background: rgba(0,0,0,.52); opacity: 0; pointer-events: none;
-  transition: opacity .26s ease;
+.runtime-sections button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  min-height: 48px;
+  padding: 6px 3px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 500 14px/1.45 var(--md-ref-typeface-plain, sans-serif);
+  cursor: pointer;
 }
-.runtime-drawer-scrim.is-open { opacity: 1; pointer-events: auto; }
-.runtime-drawer-title { margin: 0 0 6px; padding-inline: 8px; font-size: 13px; font-weight: 600; letter-spacing: .1em; color: var(--md-sys-color-on-surface-variant); }
-.runtime-menu-card.is-active { border-color: var(--md-sys-color-primary); background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent); }
+.runtime-sections button[aria-current] {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 15%, transparent);
+  color: var(--md-sys-color-primary);
+}
+.runtime-sections button:active { background: var(--md-sys-color-secondary-container); }
+.runtime-sections button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+@media (min-width: 680px) {
+  .runtime-sections { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .runtime-persona-row { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .runtime-persona-row.is-active { background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent); }
 .runtime-persona-row .runtime-row-copy { display: grid; gap: 4px; }
@@ -758,25 +750,16 @@ dd { margin: 4px 0 0; color: var(--md-sys-color-on-surface-variant); font-size: 
 .runtime-persona-form { display: grid; gap: 12px; }
 .runtime-persona-field { display: grid; gap: 6px; font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
 .runtime-persona-field :is(input, textarea, select) {
-  width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; font: inherit; font-size: 15px;
+  width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; font: inherit; font-size: 16px;
   color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant); resize: vertical;
 }
 .runtime-persona-field textarea { line-height: 22px; min-height: 120px; }
-.runtime-menu-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer;
-  padding: 16px; border-radius: 18px; border: 1px solid var(--pc-line, rgba(255,255,255,.12));
-  background: var(--pc-card, rgba(255,255,255,.05)); color: var(--pc-ink, #fff); font-family: inherit; }
-.runtime-menu-card:active { background: rgba(155,122,255,.14); }
-.runtime-menu-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
-.runtime-menu-copy strong { font-size: 15px; }
-.runtime-menu-copy small { color: var(--pc-ink-3, rgba(255,255,255,.55)); font-size: 12px; line-height: 1.5; }
-.runtime-menu-badge { flex: 0 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 11px; padding: 4px 10px; border-radius: 999px; background: rgba(155,122,255,.16); color: var(--pc-accent, #9b7aff); }
 .native-runtime-panel h3 { display: flex; align-items: center; gap: 8px; }
-.runtime-subtitle { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--pc-ink-2); }
+.runtime-subtitle { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
 .runtime-pick-file { align-self: flex-start; }
 .runtime-url-import { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 4px; }
-.runtime-url-import .runtime-backup-text { flex: 1 1 auto; width: auto; min-height: 44px; }
+.runtime-url-import .runtime-backup-text { flex: 1 1 auto; min-width: 0; width: auto; min-height: 48px; font-size: 16px; }
 .runtime-backup-text { width: 100%; box-sizing: border-box; min-height: 88px; padding: 12px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 16px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font: inherit; font-size: 13px; line-height: 18px; resize: vertical; }
 @media (max-width: 360px) { .runtime-model { padding: 16px; } .runtime-row { gap: 10px; padding: 14px 12px; } .runtime-icon { display: none; } .runtime-value { max-width: 60px; } }
 /* 窄列换行时避免单字孤行（如「态。」「存。」）；不支持的 WebView 静默降级为普通换行。 */

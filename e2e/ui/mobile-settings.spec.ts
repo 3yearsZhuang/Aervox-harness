@@ -79,6 +79,8 @@ test('keeps categories fixed, shares narrow record layouts and preserves the edi
   await expect.poll(async () => Math.round((await nativeBounds(dialog)).height)).toBe(844);
   await expect(dialog.locator('.avx-material-dialog-headline').getByRole('tablist', { name: '设置分类' })).toBeVisible();
   await expect(dialog.locator('.llm-preset-card')).toHaveCount(4);
+  const provider = dialog.getByRole('combobox', { name: '模型供应商', exact: true });
+  await expect.poll(async () => (await provider.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   const tabTop = (await tabs.boundingBox())!.y;
   const baseUrl = dialog.getByRole('textbox', { name: '服务基址', exact: true });
   await baseUrl.fill('https://draft.example.invalid/phone');
@@ -145,9 +147,11 @@ test('fits the visual keyboard viewport and closes one settings layer without di
   });
   await expect.poll(async () => Math.round((await nativeBounds(dialog)).height)).toBe(400);
   expect((await nativeBounds(dialog)).bottom).toBeLessThanOrEqual(401);
-  await baseUrl.scrollIntoViewIfNeeded();
+  await expect(baseUrl).toBeFocused();
+  await expect(baseUrl).toBeInViewport({ ratio: 1 });
   const field = (await baseUrl.boundingBox())!;
-  expect(field.y).toBeGreaterThanOrEqual(0);
+  const panel = (await dialog.locator('.mobile-settings-panel').boundingBox())!;
+  expect(field.y).toBeGreaterThanOrEqual(panel.y);
   expect(field.y + field.height).toBeLessThanOrEqual(401);
   await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeVisible();
   await page.screenshot({ path: '/tmp/aervox-mobile-settings-keyboard.png', fullPage: true });
@@ -163,6 +167,43 @@ test('fits the visual keyboard viewport and closes one settings layer without di
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(openSettings).toBeFocused();
+  expect(writes).toEqual([]);
+});
+
+test('keeps a floating tablet settings field above the keyboard and restores the centered dialog', async ({ page, servers }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const writes = await settingsFixtures(page);
+  await page.goto(servers.webUrl);
+  await page.getByRole('button', { name: '打开设置', exact: true }).click();
+  const dialog = page.locator('md-dialog.mobile-settings-dialog');
+  const url = dialog.getByRole('textbox', { name: '服务基址', exact: true });
+  await url.fill('https://draft.example.invalid/tablet');
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable: true, value: 360 });
+    Object.defineProperty(viewport, 'offsetTop', { configurable: true, value: 20 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(async () => {
+    const bounds = await nativeBounds(dialog);
+    const field = await url.boundingBox();
+    return bounds.y >= 20 && bounds.bottom <= 380 && bounds.width < 1024
+      && !!field && field.y > bounds.y && field.y + field.height <= bounds.bottom;
+  }).toBe(true);
+  await expect(url).toBeFocused();
+  await expect(url).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Reflect.deleteProperty(viewport, 'height');
+    Reflect.deleteProperty(viewport, 'offsetTop');
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(async () => {
+    const { y, height } = await nativeBounds(dialog);
+    return Math.round(y + height / 2);
+  }).toBe(384);
+  await expect(url).toHaveValue('https://draft.example.invalid/tablet');
   expect(writes).toEqual([]);
 });
 

@@ -24,12 +24,16 @@ export interface StoryLine {
   id: number;
   speaker: Speaker;
   text: string;
-  state?: 'streaming' | 'complete' | 'error' | 'saved';
+  state?: 'streaming' | 'complete' | 'error' | 'saved' | 'stopped';
   turnId?: string;
   attachments?: StoryLineAttachment[];
   /** Saved projections can be copied and inspected, but do not grant execution. */
   readOnly?: boolean;
   savedLabel?: string;
+  createdAt?: string;
+  /** Only completed, visible text may become a writing suggestion. */
+  savedComplete?: boolean;
+  withheld?: boolean;
 }
 
 export function splitIntoSentences(text: string): string[] {
@@ -184,11 +188,39 @@ export function useWorkbenchConversation(options: {
   ]);
 
   const streaming = ref(false);
+  const stopping = ref(false);
+  const stopError = ref('');
+  const canStop = computed(() => streaming.value && turnState.value.status === 'observing'
+    && !!turnState.value.turnId && !stopping.value);
+  async function stopReply() {
+    if (!canStop.value) return;
+    const id = turnState.value.turnId;
+    stopping.value = true;
+    stopError.value = '';
+    try {
+      await options.controller.stop();
+    } catch {
+      if (streaming.value && turnState.value.turnId === id) stopError.value = '尚未确认停止，请重试。';
+    } finally {
+      stopping.value = false;
+    }
+  }
+  watch([streaming, () => turnState.value.status], ([active, status]) => {
+    if (!active) stopError.value = '';
+    if (active || status !== 'stopped') return;
+    const last = story.value.at(-1);
+    if (last && !last.readOnly && last.speaker === 'assistant' && last.turnId && last.turnId === turnState.value.turnId) {
+      // A cancelled stream can end before its first visible delta.
+      if (last.text === '思考中…' || last.text === '这次没有收到可展示的回答，请再试一次。') last.text = '';
+      last.state = 'stopped';
+    }
+  });
   const historyEnabled = options.history !== undefined;
   const historyLoading = ref(false);
   const historyError = ref('');
   const historyNotice = ref('');
   const historyHasEarlier = ref(false);
+  const historyIncomplete = ref(false);
   const historyBlocked = computed(() => streaming.value || options.history?.busy?.value === true
     || ['submitting', 'observing', 'awaiting-input', 'awaiting-approval', 'observer-error'].includes(turnState.value.status)
     || turnState.value.retryAvailable === true || !!turnState.value.question || !!turnState.value.approval);
@@ -211,6 +243,7 @@ export function useWorkbenchConversation(options: {
     historyError.value = '';
     historyNotice.value = '';
     historyHasEarlier.value = false;
+    historyIncomplete.value = false;
     // Drop the previous selected session synchronously, including on read failure.
     story.value = [];
     const emptyStory = story.value;
@@ -247,20 +280,32 @@ export function useWorkbenchConversation(options: {
           lines.push({
             ...createStoryLine(message.role, message.visibility === 'withheld' ? '这条记录当前不可显示。' : message.content || '（空记录）', 'saved'),
             turnId: turn.turnId,
+            createdAt: message.createdAt,
+            savedComplete: complete && Boolean(message.content?.trim()),
+            withheld: message.visibility === 'withheld',
             readOnly: true,
-            savedLabel: `已保存 · ${kind} · ${statusLabel}${complete ? '' : ' · 未完成'} · 版本 ${message.version}`,
+            savedLabel: complete
+              ? (message.contentKind === 'accepted_input' || message.role === 'system' ? `${kind} · 版本 ${message.version}` : `版本 ${message.version}`)
+              : `${kind} · ${statusLabel} · 未完成 · 版本 ${message.version}`,
           });
         }
       }
       story.value = lines;
       historyHasEarlier.value = page.nextCursor !== null;
-      const partial = page.items.some(turn => turn.status !== 'Completed' || !turn.isComplete);
-      historyNotice.value = lines.length
-        ? `${page.nextCursor ? '显示最近一页已保存记录，更早记录可在对话回看中读取。' : '已读取当前保存版本。'}${partial ? '其中有未完成的轮次；回看记录不会继续执行。' : ''}`
-        : page.nextCursor ? '当前页暂无可显示的记录，可在对话回看中读取更早记录。' : '当前暂无可显示的已保存记录。';
+      historyIncomplete.value = page.items.some(turn => turn.status !== 'Completed' || !turn.isComplete);
+      historyNotice.value = historyIncomplete.value
+        ? '有未完成的对话，回看不会继续执行。'
+        : lines.length ? (page.nextCursor ? '最近一页' : '已读取')
+        : page.nextCursor ? '当前页暂无记录' : '当前暂无记录';
       void scrollStoryToBottom();
     } catch (cause) {
       if (!current()) return;
+      // The default session is created on its first turn. A fresh install has
+      // no persisted page yet. An explicit selection must still surface a 404.
+      if (id === 'web_default' && cause instanceof AervoxHttpError && cause.status === 404) {
+        historyNotice.value = '当前暂无记录';
+        return;
+      }
       historyError.value = cause instanceof AervoxHttpError && cause.status === 404
         ? '无法读取这段对话，记录可能已删除。'
         : cause instanceof AervoxHttpError && cause.status === 422
@@ -281,6 +326,7 @@ export function useWorkbenchConversation(options: {
     historyError.value = '';
     historyNotice.value = '';
     historyHasEarlier.value = false;
+    historyIncomplete.value = false;
   }, { flush: 'sync' });
   if (options.history) {
     watch([options.history.sessionId, () => options.history?.ready?.value], () => { void refreshHistory(); }, { immediate: true, flush: 'sync' });
@@ -323,7 +369,7 @@ export function useWorkbenchConversation(options: {
   const fullAccessAcknowledged = ref(false);
 
   function createStoryLine(speaker: Speaker, text: string, state: StoryLine['state'] = 'complete'): StoryLine {
-    return { id: nextStoryId++, speaker, text, state };
+    return { id: nextStoryId++, speaker, text, state, createdAt: new Date().toISOString() };
   }
 
   function resetStory(greeting?: string) {
@@ -331,6 +377,7 @@ export function useWorkbenchConversation(options: {
     historyError.value = '';
     historyNotice.value = '';
     historyHasEarlier.value = false;
+    historyIncomplete.value = false;
     options.controller.reset();
     nextStoryId = 2;
     story.value = [
@@ -476,8 +523,9 @@ export function useWorkbenchConversation(options: {
 
   return {
     story,
-    historyEnabled, historyLoading, historyError, historyNotice, historyHasEarlier, historyBlocked, refreshHistory,
+    historyEnabled, historyLoading, historyError, historyNotice, historyHasEarlier, historyIncomplete, historyBlocked, refreshHistory,
     turnState, retryAvailable, retryLabel, retrySubmission,
+    stopping, canStop, stopReply, stopError,
     streaming,
     consoleCollapsed,
     novelIndex,

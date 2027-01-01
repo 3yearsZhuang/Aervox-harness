@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { ElDropdown } from 'element-plus/es/components/dropdown/index.mjs';
 import { ref, computed, defineComponent } from 'vue';
 import { useWorkbenchLayout } from '../src/composables/useWorkbenchLayout';
 import { WORKBENCH_CONTEXT_KEY, type WorkbenchContext } from '../src/composables/workbench-context';
@@ -26,7 +27,7 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       );
 
       // 默认初始模式
-      expect(layout.workbenchMode.value).toBe('companion');
+      expect(layout.workbenchMode.value).toBe('window');
       expect(layout.standardSidebarCollapsed.value).toBe(false);
       expect(layout.taskCenterOpen.value).toBe(false);
 
@@ -54,6 +55,10 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       expect(layout.taskCenterOpen.value).toBe(true);
 
       // toggleWorkbenchMode
+      layout.toggleWorkbenchMode();
+      expect(layout.workbenchMode.value).toBe('window');
+      layout.switchWorkbenchMode('companion');
+      layout.toggleWorkbenchMode();
       layout.toggleWorkbenchMode();
       expect(layout.workbenchMode.value).toBe('companion');
     } finally {
@@ -150,8 +155,10 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
     expect(switchSession).toHaveBeenCalledWith('ses_2');
     expect(items[1].find('.session-select').attributes('aria-current')).toBe('page');
 
-    // 点击底部切换模式按钮
-    await wrapper.find('.mode-switch-btn').trigger('click');
+    // 从品牌栏切换工作台布局
+    const picker = wrapper.getComponent(ElDropdown);
+    expect(picker.find('[aria-label="切换工作台布局"]').exists()).toBe(true);
+    picker.vm.$emit('command', 'companion');
     expect(switchWorkbenchMode).toHaveBeenCalledWith('companion');
   });
 
@@ -229,34 +236,22 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
     wrapper.unmount();
   });
 
-  it('TaskCenterDrawer.vue renders unified cards and deep links', async () => {
-    const openTool = vi.fn();
-    const openSettingsCategory = vi.fn();
-
+  it('separates actionable requests in Today from contributed cards and unmounts disabled cards', async () => {
     const registry = createUIRegistry();
-
-    const mockContext: WorkbenchContext = {
+    const closePanels = vi.fn();
+    const refresh = vi.fn();
+    const mockContext = {
       layout: {
-        taskCenterOpen: ref(true),
-        openTool,
-        openSettingsCategory,
-      } as any,
-      cards: {
-        todayDiary: ref({ content: '今日学习了微积分极限。' }),
-        syncReviewCount: ref(3),
-      } as any,
-      timer: {
-        timerRunning: ref(false),
-        timerMinutes: ref(25),
-        formattedTime: ref('25:00'),
-      } as any,
-      proactive: {} as any,
-      sessions: {} as any,
-      composer: {} as any,
-      conversation: {} as any,
-      registry: {} as any,
-      sendMessage: vi.fn(),
-    };
+        taskCenterOpen: ref(true), workbenchMode: ref('window'), extensionsOpen: ref(false),
+        closePanels, closeTaskCenter: vi.fn(), studio: { open: vi.fn() },
+      },
+      cards: { reviews: {
+        visible: ref([]), history: ref([]), loaded: ref(true), refresh, closeDetail: vi.fn(), receipt: ref(),
+      } },
+      sessions: { activeSession: ref({ title: '讨论稿' }) },
+      conversation: { activeQuestion: ref(null), pendingApproval: ref(null), retryAvailable: ref(false) },
+      registry, sendMessage: vi.fn(),
+    } as unknown as WorkbenchContext;
 
     const wrapper = mount(TaskCenterDrawer, {
       global: {
@@ -273,12 +268,17 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
       },
     });
 
-    // 默认未注册插件时，任务中心只展示核心卡片，不包含硬编码的学习错题卡片（完全解耦）
-    expect(wrapper.text()).toContain('统一任务中心');
-    expect(wrapper.text()).not.toContain('间隔复习与错题排期');
-    expect(wrapper.text()).toContain('今日日记已提炼完成');
-    expect(wrapper.text()).toContain('番茄专注钟');
-    expect(wrapper.text()).toContain('本地 SQLite 单库真源 (WAL 模式)');
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(wrapper.text()).toContain('今天没有待处理的事');
+    expect(wrapper.text()).not.toMatch(/计时|日记|SQLite/);
+    mockContext.conversation.activeQuestion.value = {} as never;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('有问题等你回答');
+    expect(wrapper.text()).toContain('讨论稿');
+    await wrapper.findAll('button').find(btn => btn.text() === '查看')!.trigger('click');
+    expect(closePanels).toHaveBeenCalledOnce();
+    expect(mockContext.layout.studio.open).toHaveBeenCalledWith('thread');
+    expect(mockContext.sendMessage).not.toHaveBeenCalled();
 
     // 任意插件贡献的任务卡声明式注入 taskcenter:cards 槽位（CR-060 用通用桩验证接缝）
     const PluginTaskCard = defineComponent({
@@ -292,6 +292,9 @@ describe('Standard Workbench Mode (CR-035 / W1 & W2)', () => {
     });
     await wrapper.vm.$nextTick();
 
+    expect(wrapper.text()).not.toContain('插件任务卡内容');
+    mockContext.layout.extensionsOpen.value = true;
+    await wrapper.vm.$nextTick();
     expect(wrapper.text()).toContain('插件任务卡内容');
 
     // 卸载插件后，自动清除该卡片

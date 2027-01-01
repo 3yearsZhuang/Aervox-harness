@@ -43,22 +43,24 @@ onMounted(() => window.addEventListener('aervox:configure-companion', replayOnbo
 onBeforeUnmount(() => window.removeEventListener('aervox:configure-companion', replayOnboarding))
 // CR-065 切片六：组合根显式持有受信界面清单，按用户选择（?surface= 或本地存储）装配根界面
 const availableSurfaces = nativeRuntime ? [proactiveSurface] : [defaultSurface, compactSurface, proactiveSurface]
+const material = useMaterial3()
+const defaultSurfaceId = nativeRuntime || material ? proactiveSurface.id : defaultSurface.id
 const mainSurface = resolveSurfaceChoice(availableSurfaces, surfaceStorage, {
   storageKey: 'aervox.surface.main',
-  defaultSurfaceId: platform === 'mobile' ? proactiveSurface.id : defaultSurface.id,
+  defaultSurfaceId,
   queryValue: new URLSearchParams(window.location.search).get('surface'),
 })
 // Surface selection can be requested by any registered settings panel. Keep the
 // barrier at the composition root so every mobile replace shares the same policy.
 const mobileBack = useMobileBackNavigation()
-const mobileLocation = useMaterial3() && mobileBack ? createMobileSurfaceLocation(
+const mobileLocation = material && mobileBack ? createMobileSurfaceLocation(
   window.location,
   () => mobileBack.whenSettled(),
   () => { ElMessage.error('暂时无法更新界面，请重试。') },
 ) : undefined
 onBeforeUnmount(() => mobileLocation?.dispose())
 const surfaceNavigation = createSurfaceNavigation(availableSurfaces, {
-  currentSurfaceId: mainSurface.id, defaultSurfaceId: nativeRuntime ? proactiveSurface.id : defaultSurface.id, storageKey: 'aervox.surface.main',
+  currentSurfaceId: mainSurface.id, defaultSurfaceId, storageKey: 'aervox.surface.main',
   storage: surfaceStorage, location: mobileLocation?.location ?? window.location,
 })
 </script>
@@ -68,6 +70,7 @@ const surfaceNavigation = createSurfaceNavigation(availableSurfaces, {
   <!-- CR-060：第一方插件由组合根显式注入 -->
   <OnboardingFlow
     v-if="showOnboarding"
+    class="window-onboarding"
     :replay="hasCompletedOnboarding(surfaceStorage)"
     :model-setup="nativeRuntime ? NativeRuntimePanel : undefined"
     @complete="completeOnboarding"

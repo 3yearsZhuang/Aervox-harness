@@ -60,3 +60,12 @@
   html:root[data-design-system="material3"] .is-mobile-fullscreen .avx-material-dialog-actions { padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--md-sys-color-surface); }
   html:root[data-design-system="material3"] .is-mobile-fullscreen .aervox-dialog-footer { flex-wrap: wrap; gap: 8px; }
 }
+
+/* Keep the floating tablet dialog inside the area above a software keyboard. */
+@media (min-width: 900px) {
+  html:root[data-design-system="material3"] .avx-material-dialog.is-mobile-fullscreen.is-viewport-clipped {
+    margin: calc(var(--avx-dialog-viewport-top) + 12px) auto auto;
+    max-height: calc(var(--avx-dialog-viewport-height) - 24px);
+  }
+  html:root[data-design-system="material3"] .is-mobile-fullscreen :is(input, textarea) { scroll-margin-block: 14px; }
+}

@@ -1,4 +1,4 @@
-import { getCurrentScope, nextTick, onScopeDispose, ref, type Ref } from 'vue';
+import { getCurrentScope, nextTick, onScopeDispose, ref, watch, type Ref } from 'vue';
 import { useSessionDraft } from './session-draft';
 import { useAervoxVoiceInput } from '@aervox/api-client';
 import {
@@ -88,10 +88,26 @@ export function useWorkbenchComposer(options: {
   }
   // The voice composable owns disposal of recordings and transcriptions.
   if (getCurrentScope()) onScopeDispose(cancelVoiceStart);
+  // Web and desktop keep prepared text in memory. Only the existing mobile
+  // draft policy writes to storage. A late transcription belongs to its owner.
+  const memory = options.draftSessionId && !options.draftsEnabled?.value ? new Map<string, string>() : undefined;
+  let selectionGeneration = 0;
+  if (options.draftSessionId) watch(options.draftSessionId, () => {
+    ++selectionGeneration;
+    stopVoiceInput();
+    clearPendingAttachments();
+    attachmentError.value = null;
+    voiceInputError.value = null;
+  }, { flush: 'sync' });
   const { saveDraft, beginDraftSubmission, acceptDraftSubmission, completeDraftSubmission, restoreFailedDraft } = useSessionDraft({
     input,
     sessionId: options.draftSessionId ?? ref(''),
-    enabled: options.draftsEnabled ?? ref(false),
+    enabled: memory ? ref(true) : options.draftsEnabled ?? ref(false),
+    storage: memory && {
+      getItem: key => memory.get(key) ?? null,
+      setItem: (key, text) => { memory.set(key, text); },
+      removeItem: key => { memory.delete(key); },
+    },
     onRestore: () => { composerOpen.value = true; },
   });
 
@@ -219,6 +235,7 @@ export function useWorkbenchComposer(options: {
     }
 
     const generation = ++voiceStartGeneration;
+    const owner = selectionGeneration;
     const controller = voiceConfigController = new AbortController();
     voiceInputStarting.value = true;
     try {
@@ -227,10 +244,10 @@ export function useWorkbenchComposer(options: {
       await voiceInput.startListening({
         silenceThresholdMs: config.vadSilenceThresholdMs,
         onText: (text) => {
-          insertTranscribedText(text);
+          if (owner === selectionGeneration) insertTranscribedText(text);
         },
         onError: (err) => {
-          voiceInputError.value = err.message;
+          if (owner === selectionGeneration) voiceInputError.value = err.message;
         },
       });
     } catch (err) {
@@ -296,6 +313,7 @@ export function useWorkbenchComposer(options: {
     uploadPendingAttachments,
     clearPendingAttachments,
     toggleVoiceInput,
+    stopVoiceInput,
     handleComposerEnter,
     handleCompositionStart,
     handleCompositionEnd,

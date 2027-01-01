@@ -7,9 +7,29 @@ import '@pixi/unsafe-eval'
 import { Application, Container } from 'pixi.js'
 import type { Live2DModel as Live2DModelType } from '@sekai-world/pixi-live2d-display-mulmotion/cubism4'
 import { fetchModel3Json, type AervoxLive2DModel, type Live2DPose, type ResolvedCubismAsset } from './model'
-import { fitLive2DModelToViewport } from './layout'
+import { fitLive2DModelToViewport, type Live2DViewportFitOptions } from './layout'
 
 export type Live2DControllerStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+export interface Live2DInteractionOptions {
+  /** 同一窗口内两次动作的最短间隔，避免连续点击抢占动画。 */
+  motionCooldownMs?: number
+  /** 自动待机调度的最短和最长间隔。 */
+  idleDelayMs?: readonly [number, number]
+  /** 待机调度时实际播放手部动作的概率。 */
+  idleMotionChance?: number
+  /** 待机调度时移动视线的概率。 */
+  gazeChance?: number
+}
+
+type ResolvedLive2DInteractionOptions = Required<Live2DInteractionOptions>
+
+const DEFAULT_INTERACTION_OPTIONS: ResolvedLive2DInteractionOptions = {
+  motionCooldownMs: 480,
+  idleDelayMs: [55_000, 95_000] as const,
+  idleMotionChance: 0.16,
+  gazeChance: 0.45,
+}
 
 /**
  * 待机手部动作样式池：每个池一种风格，节拍间切换风格避免重复。
@@ -37,9 +57,11 @@ export class AervoxLive2DController {
   private blinkTimer: number | null = null
   private blinkReleaseTimer: number | null = null
   private speakingTimer: number | null = null
+  private speakingUntil = 0
   private idleEnabled = true
-  /** 上一次播放的待机动作下标：随机挑选时避开，避免同一动作来回重复 */
-  private lastIdleIndex: number | null = null
+  private interactionOptions: ResolvedLive2DInteractionOptions = { ...DEFAULT_INTERACTION_OPTIONS }
+  private lastMotionAt = 0
+  private lastMotionToken = ''
   /** 上一次待机手部风格池下标：节拍间切换风格，避免连续同风格 */
   private lastIdleStyleIndex: number | null = null
   /** 上一次播放的待机手部动作名：同风格内也避开立即重复 */
@@ -77,16 +99,18 @@ export class AervoxLive2DController {
     this.stage = this.app.stage as Container
   }
 
-  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean }): Promise<void> {
+  async load(modelDefinition: AervoxLive2DModel, options?: { diversifyIdle?: boolean; fit?: Live2DViewportFitOptions; interaction?: Live2DInteractionOptions }): Promise<void> {
     if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
     this.status = 'loading'
     try {
       const assets = await fetchModel3Json(modelDefinition)
       if (this.destroyed) throw new DOMException('Live2D disposed', 'AbortError')
       this.assets = assets
-      // Idle 组常只有一个动作，库的动作结束自动循环会永远重复它（僵硬）；
-      // 替换成多样待机池后，库的 idle 随机循环本身就足够自然。
-      if (options?.diversifyIdle !== false) this.diversifyIdleGroup()
+      this.interactionOptions = resolveInteractionOptions(options?.interaction)
+      // 运行时会在每个动作结束后自动重播 Idle 组。模型资产只有一个
+      // 待机动作时，这条内部循环会让角色持续晃动，宿主定时器也无法真正
+      // 控制节奏。这里交给宿主统一调度，保留呼吸参数和低频反馈即可。
+      this.configureCalmIdleGroup()
       // The validated model3 contract needs only Cubism Core, not the aggregate
       // entry's Cubism 2 runtime. Keep loading lazy so failures reach the retry UI.
       const { Live2DModel } = await import('@sekai-world/pixi-live2d-display-mulmotion/cubism4')
@@ -105,6 +129,7 @@ export class AervoxLive2DController {
       this.model = loadedModel
       this.stage.addChild(loadedModel)
       const scaleFactor = modelDefinition.scale ?? 1
+      const fitOptions = { ...options?.fit, scaleFactor: scaleFactor * (options?.fit?.scaleFactor ?? 1) }
       this.resizeListener = () => {
         if (this.destroyed || !this.model) return
         const width = this.host.clientWidth
@@ -116,7 +141,7 @@ export class AervoxLive2DController {
           return
         }
         this.app.renderer.resize(width, height)
-        fitLive2DModelToViewport(this.app, this.model, { scaleFactor })
+        fitLive2DModelToViewport(this.app, this.model, fitOptions)
         this.resetFocusPoint()
         this.app.render()
         this.app.start()
@@ -138,7 +163,7 @@ export class AervoxLive2DController {
       this.resetFocusPoint()
       this.app.ticker.add(this.focusTicker)
       this.configureNaturalMovements()
-      this.scheduleIdleMotion()
+      if (options?.diversifyIdle !== false) this.scheduleIdleMotion()
       this.scheduleBlink()
     } catch (error) {
       this.status = 'error'
@@ -147,8 +172,14 @@ export class AervoxLive2DController {
     }
   }
 
-  playMotion(group: string, index = 0): void {
-    if (this.model) void this.model.motion(group, index)
+  playMotion(group: string, index = 0, priority = 2): boolean {
+    const definitions = this.model?.internalModel.motionManager?.definitions[group] ?? []
+    const definition = definitions[index] as { Name?: string; name?: string; File?: string } | undefined
+    if (!definition || !this.model) return false
+    const token = `${group}:${definition.Name ?? definition.name ?? definition.File ?? index}`
+    if (!this.acceptMotion(token, priority)) return false
+    void this.model.motion(group, index, priority)
+    return true
   }
 
   playExpression(index: number): void {
@@ -174,14 +205,22 @@ export class AervoxLive2DController {
     const definitions = this.model?.internalModel.motionManager?.definitions[group] ?? []
     const index = definitions.findIndex((definition: { Name?: string; name?: string; File?: string }) =>
       definition.Name === name || definition.name === name || definition.File?.endsWith(`/${name}.motion3.json`) || definition.File?.endsWith(`/${name}`))
-    if (index < 0 || !this.model) return false
-    void this.model.motion(group, index, priority)
-    return true
+    return index >= 0 ? this.playMotion(group, index, priority) : false
   }
 
   playPose(pose: Live2DPose): void {
     if (pose.expression) this.playFacialByName(pose.expression)
     if (pose.motion) this.playNamedMotion('Motion', pose.motion)
+  }
+
+  private acceptMotion(token: string, priority: number): boolean {
+    const now = Date.now()
+    const elapsed = now - this.lastMotionAt
+    if (priority < 3 && elapsed < this.interactionOptions.motionCooldownMs) return false
+    if (priority < 3 && token === this.lastMotionToken && elapsed < this.interactionOptions.motionCooldownMs * 2) return false
+    this.lastMotionAt = now
+    this.lastMotionToken = token
+    return true
   }
 
   listMotions(): string[] {
@@ -234,12 +273,13 @@ export class AervoxLive2DController {
 
   speakText(text: string): void {
     if (!text.trim()) return
-    if (this.speakingTimer !== null) window.clearInterval(this.speakingTimer)
-    const endAt = Date.now() + Math.min(5_000, Math.max(650, text.length * 55))
+    this.speakingUntil = Math.max(this.speakingUntil, Date.now() + Math.min(5_000, Math.max(650, text.length * 55)))
+    if (this.speakingTimer !== null) return
     this.speakingTimer = window.setInterval(() => {
-      if (Date.now() >= endAt) {
+      if (Date.now() >= this.speakingUntil) {
         if (this.speakingTimer !== null) window.clearInterval(this.speakingTimer)
         this.speakingTimer = null
+        this.speakingUntil = 0
         this.setMouthOpen(0)
         return
       }
@@ -250,11 +290,11 @@ export class AervoxLive2DController {
   private configureNaturalMovements(): void {
     const internal = this.model?.internalModel as { breath?: { setParameters: (params: unknown[]) => void } } | undefined
     internal?.breath?.setParameters([
-      { parameterId: 'ParamAngleX', offset: 0, peak: 8, cycle: 6.5, weight: 0.5 },
-      { parameterId: 'ParamAngleY', offset: 0, peak: 5, cycle: 3.5, weight: 0.5 },
-      { parameterId: 'ParamAngleZ', offset: 0, peak: 4, cycle: 5.5, weight: 0.5 },
-      { parameterId: 'ParamBodyAngleX', offset: 0, peak: 3, cycle: 15.5, weight: 0.5 },
-      { parameterId: 'ParamBreath', offset: 0, peak: 0.5, cycle: 3.2, weight: 0.5 },
+      { parameterId: 'ParamAngleX', offset: 0, peak: 4.5, cycle: 10, weight: 0.42 },
+      { parameterId: 'ParamAngleY', offset: 0, peak: 2.8, cycle: 7, weight: 0.38 },
+      { parameterId: 'ParamAngleZ', offset: 0, peak: 2.2, cycle: 11, weight: 0.38 },
+      { parameterId: 'ParamBodyAngleX', offset: 0, peak: 1.8, cycle: 24, weight: 0.34 },
+      { parameterId: 'ParamBreath', offset: 0, peak: 0.28, cycle: 5.5, weight: 0.38 },
     ])
   }
 
@@ -262,28 +302,22 @@ export class AervoxLive2DController {
     if (!this.idleEnabled || !this.model || this.idleTimer !== null) return
     this.idleTimer = window.setTimeout(() => {
       this.idleTimer = null
-      // 大多数待机节拍只游移视线（轻微张望），偶尔换一种不同于上次风格的待机手部动作
-      if (Math.random() < 0.6 && !this.playIdleHandMotion()) {
-        const idleGroup = this.model?.internalModel.motionManager?.groups.idle ?? 'Idle'
-        const definitions = this.model?.internalModel.motionManager?.definitions[idleGroup] ?? []
-        if (definitions.length > 0) {
-          let index = Math.floor(Math.random() * definitions.length)
-          if (definitions.length > 1 && index === this.lastIdleIndex) {
-            index = (index + 1 + Math.floor(Math.random() * (definitions.length - 1))) % definitions.length
-          }
-          this.lastIdleIndex = index
-          void this.model?.motion(idleGroup, index, 1)
-        }
+      // 大多数待机节拍保持不动。偶尔换一种不同于上次风格的手部动作，
+      // 视线也只在少数节拍里游移，避免桌宠像在持续响应不存在的事件。
+      if (Math.random() < this.interactionOptions.idleMotionChance) {
+        this.playIdleHandMotion()
       }
-      this.wanderGaze()
+      if (Math.random() < this.interactionOptions.gazeChance) {
+        this.wanderGaze()
+      }
       this.scheduleIdleMotion()
-    }, 8_000 + Math.random() * 9_000)
+    }, randomBetween(...this.interactionOptions.idleDelayMs))
   }
 
   /**
    * 播放一种待机手部动作：先切换到不同于上次的风格池，再在池内避开上次的动作名。
    * 用 NORMAL 优先级保证能打断库的 idle 自动循环（IDLE 级），又不会打断用户操作反馈（同级被拒）。
-   * 找不到具名动作（模型不含该 Motion）时返回 false，由调用方回退模型自带 Idle 组。
+   * 找不到具名动作（模型不含该 Motion）时返回 false，保持当前安静姿态。
    */
   private playIdleHandMotion(): boolean {
     if (IDLE_HAND_STYLES.length === 0) return false
@@ -302,18 +336,14 @@ export class AervoxLive2DController {
   }
 
   /**
-   * 把模型 manifest 的 Idle 组替换为多样待机池（复用 Motion 组里已解析的 File 引用）。
-   * 库的动作播完会自动随机播放 Idle 组：单一动作意味着永远重复同一个（僵硬的根源）。
+   * 清空模型 manifest 的 Idle 组。
+   * Live2D 运行时会在动作结束后自动再次播放 Idle 组，因此不能保留一个
+   * 看似安静、实际仍会循环的动作。低频手部反馈由宿主定时器单独触发。
    */
-  private diversifyIdleGroup(): void {
+  private configureCalmIdleGroup(): void {
     const motions = this.assets?.manifest.FileReferences.Motions
     if (!motions) return
-    const motionGroup = motions.Motion ?? []
-    const idleEntries = IDLE_HAND_STYLES.flat()
-      .map((name) => motionGroup.find((entry) => entry.Name === name))
-      .filter((entry): entry is { File: string; Name?: string; Sound?: string; FadeInTime?: number; FadeOutTime?: number } => entry !== undefined)
-      .map((entry) => ({ ...entry, Name: entry.Name ?? entry.File }))
-    if (idleEntries.length > 0) motions.Idle = idleEntries
+    motions.Idle = []
   }
 
   /** 待机视线游移：在中心附近随机取一个点缓慢漂过去，操作反馈占用期间不打断 */
@@ -339,24 +369,23 @@ export class AervoxLive2DController {
         this.blinkReleaseTimer = null
       }, 120)
       this.scheduleBlink()
-    }, 2_500 + Math.random() * 4_500)
+    }, 10_000 + Math.random() * 8_000)
   }
 
-  playFirstAvailableMotion(pattern: RegExp): void {
+  playFirstAvailableMotion(pattern: RegExp): boolean {
     const groups = this.model?.internalModel.motionManager?.definitions ?? {}
     const directGroup = Object.entries(groups).find(([name, definitions]) => pattern.test(name) && (definitions ?? []).length > 0)
     if (directGroup) {
-      this.playMotion(directGroup[0], Math.floor(Math.random() * (directGroup[1] ?? []).length))
-      return
+      return this.playMotion(directGroup[0], Math.floor(Math.random() * (directGroup[1] ?? []).length))
     }
     for (const [group, definitions] of Object.entries(groups)) {
       const matchIndex = (definitions ?? []).findIndex((definition: { Name?: string; name?: string; File?: string }) =>
         pattern.test(definition.Name ?? definition.name ?? definition.File ?? ''))
       if (matchIndex >= 0) {
-        this.playMotion(group, matchIndex)
-        return
+        return this.playMotion(group, matchIndex)
       }
     }
+    return false
   }
 
   destroy(): void {
@@ -383,5 +412,27 @@ export class AervoxLive2DController {
     this.blinkReleaseTimer = null
     this.idleTimer = null
     this.speakingTimer = null
+    this.speakingUntil = 0
+    this.lastMotionAt = 0
+    this.lastMotionToken = ''
+  }
+}
+
+function randomBetween(min: number, max: number): number {
+  return min + Math.random() * Math.max(max - min, 0)
+}
+
+function resolveInteractionOptions(options?: Live2DInteractionOptions): ResolvedLive2DInteractionOptions {
+  const cooldown = Number.isFinite(options?.motionCooldownMs) ? Math.max(0, options!.motionCooldownMs!) : DEFAULT_INTERACTION_OPTIONS.motionCooldownMs
+  const requestedRange = options?.idleDelayMs
+  const minDelay = Number.isFinite(requestedRange?.[0]) ? Math.max(5_000, requestedRange![0]) : DEFAULT_INTERACTION_OPTIONS.idleDelayMs[0]
+  const maxDelay = Number.isFinite(requestedRange?.[1]) ? Math.max(minDelay, requestedRange![1]) : DEFAULT_INTERACTION_OPTIONS.idleDelayMs[1]
+  const motionChance = Number.isFinite(options?.idleMotionChance) ? Math.min(Math.max(options!.idleMotionChance!, 0), 1) : DEFAULT_INTERACTION_OPTIONS.idleMotionChance
+  const gazeChance = Number.isFinite(options?.gazeChance) ? Math.min(Math.max(options!.gazeChance!, 0), 1) : DEFAULT_INTERACTION_OPTIONS.gazeChance
+  return {
+    motionCooldownMs: cooldown,
+    idleDelayMs: [minDelay, maxDelay],
+    idleMotionChance: motionChance,
+    gazeChance,
   }
 }

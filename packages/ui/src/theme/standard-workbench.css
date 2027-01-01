@@ -15,7 +15,7 @@
 .mode-standard .session-hover-actions { opacity: 0; }
 .mode-standard .session-item:hover .session-hover-actions,
 .mode-standard .session-item:focus-within .session-hover-actions { opacity: 1; }
-.mode-standard .sidebar-search-input, .mode-standard .sidebar-nav-item { font-size: var(--avx-font-size-md); }
+.mode-standard .sidebar-search-input { font-size: var(--avx-font-size-md); }
 .mode-standard .standard-topbar { height: 54px; flex-shrink: 0; padding: 0 var(--avx-space-10); }
 .mode-standard .session-active-title { font-size: var(--avx-font-size-xl); font-weight: 600; letter-spacing: 0; }
 .mode-standard .standard-chat-container { max-width: none; padding: 0; }

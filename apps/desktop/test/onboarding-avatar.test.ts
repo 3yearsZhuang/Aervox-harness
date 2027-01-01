@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { configureAervoxClient } from '@aervox/api-client'
 import { DEFAULT_AERVOX_MODEL } from '@aervox/ui/live2d/model'
+import { getLive2DFramingOptions } from '@aervox/ui/live2d/layout'
 
 const renderer = vi.hoisted(() => ({ load: vi.fn(), destroy: vi.fn() }))
 vi.mock('../../../packages/ui/src/live2d/controller', () => ({
@@ -27,7 +28,10 @@ it('uses Mizuki in onboarding and offers retry without displaying a companion ma
   renderer.load.mockRejectedValue(new Error('GPU unavailable'))
   const wrapper = mount(OnboardingFlow)
   await flushPromises()
-  expect(renderer.load).toHaveBeenCalledWith(DEFAULT_AERVOX_MODEL, { diversifyIdle: true })
+  expect(renderer.load).toHaveBeenCalledWith(DEFAULT_AERVOX_MODEL, {
+    diversifyIdle: true,
+    fit: getLive2DFramingOptions('preview'),
+  })
   const character = wrapper.get('.onboarding-character')
   expect(character.get('[data-status="error"]').text()).toContain('重试加载')
   expect(character.find('img, svg, .aervox-companion-mark, .character-fallback').exists()).toBe(false)

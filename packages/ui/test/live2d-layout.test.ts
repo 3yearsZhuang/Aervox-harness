@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fitLive2DModelToViewport } from '../src/live2d/layout.js'
+import { fitLive2DModelToViewport, getLive2DFramingOptions } from '../src/live2d/layout.js'
 
 describe('Live2D layout metrics', () => {
+  it('keeps the visual framing presets shared across surfaces', () => {
+    expect(getLive2DFramingOptions('hero')).toBeUndefined()
+    expect(getLive2DFramingOptions('room')).toEqual({ scaleFactor: .92, heightRatio: .97, headroomRatio: .09 })
+    expect(getLive2DFramingOptions('pet')).toEqual({ scaleFactor: .92, heightRatio: .94, headroomRatio: .1 })
+    expect(getLive2DFramingOptions('preview')).toEqual({ scaleFactor: .78, heightRatio: .9, headroomRatio: .12 })
+  })
+
   it.each([[0, 0], [400, 0], [0, 720], [Number.POSITIVE_INFINITY, 720], [400, Number.NaN]])(
     'keeps the existing model transform when the viewport is unavailable (%s x %s)',
     (width, height) => {

@@ -91,6 +91,7 @@ it('navigates only through the injected trusted catalog and preserves other URL 
     currentSurfaceId: 'new-view', defaultSurfaceId: 'default-view', storageKey: 'choice', storage,
     location: {href: 'https://example.test/app?x=1#anchor', replace: url => {urls.push(url);}},
   });
+  expect(navigation.reloadsOnSelect).toBe(true);
   expect(navigation.options).toEqual([{value: 'new-view', label: 'New view'}, {value: 'default-view', label: 'default-view'}]);
   navigation.select('new-view');
   expect(storage.getItem('choice')).toBe('new-view');

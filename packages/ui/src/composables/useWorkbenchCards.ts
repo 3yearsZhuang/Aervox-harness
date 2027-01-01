@@ -6,6 +6,7 @@ import {
   NotebookPen,
 } from 'lucide-vue-next';
 import {
+  AervoxHttpError,
   type LearningStorePort,
   useAervoxDiary,
   type DiaryDto,
@@ -16,6 +17,7 @@ import { MizukiExpression } from '../live2d/model';
 import { petReactKind } from '../live2d/petReactions';
 import type { UIRegistry } from '../registry/ui-registry';
 import type { WorkbenchCardContribution } from '../registry/types';
+import { useTodayReviews } from './useTodayReviews';
 import type { ToolId } from './useWorkbenchLayout';
 
 export type CardId = string;
@@ -54,14 +56,15 @@ export const todayLocalDate = (): string =>
   new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 
-type CardLearningPort = Pick<LearningStorePort, 'goals' | 'dueReviews' | 'loadGoals' | 'loadReviews' | 'updateGoal' | 'completeReview'> & {
+type CardLearningPort = Pick<LearningStorePort, 'goals' | 'dueReviews' | 'completedReviews' | 'getKnowledgeItem' | 'loadGoals' | 'loadReviews' | 'updateGoal' | 'completeReview'> & {
   resources: Pick<LearningStorePort['resources'], 'goals' | 'reviews'>;
 };
 
 export function useWorkbenchCards(options: {
   learning: CardLearningPort;
-  timerRunning: Ref<boolean>;
-  formattedTime: Ref<string>;
+  timerSummary?: Readonly<Ref<string>>;
+  timerRunning?: Readonly<Ref<boolean>>;
+  formattedTime?: Readonly<Ref<string>>;
   storyCount: Ref<number>;
   onOpenTool: (tool: ToolId) => void;
   recordActivity: (source: 'aervox.activity' | 'aervox.operation', eventType: string, payloadText?: string, metadata?: Record<string, unknown>) => void;
@@ -69,6 +72,9 @@ export function useWorkbenchCards(options: {
 }) {
   const api = options.learning;
   const diaryApi = useAervoxDiary();
+  const timerSummary = options.timerSummary ?? computed(() => options.timerRunning?.value
+    ? `专注中 · ${options.formattedTime?.value ?? ''}`
+    : options.formattedTime?.value ?? '25 分钟');
   onMounted(() => { void Promise.allSettled([api.loadGoals(), api.loadReviews()]); });
 
   const {
@@ -82,65 +88,77 @@ export function useWorkbenchCards(options: {
   let diarySlotRestore: CardId | null | undefined = undefined;
 
   // 日记状态
-  const todayDiary = ref<GenerateTodayResultDto | null>(null);
+  const todayDiary = ref<DiaryView | null>(null);
   const viewingDiary = ref<DiaryView | null>(null);
   const diaryHistory = ref<DiaryDto[]>([]);
-  const diaryBusy = ref(false);
+  const diaryDate = ref(todayLocalDate());
+  const diaryLoading = ref(false);
+  const diaryWriting = ref(false);
+  const diaryBusy = computed(() => diaryLoading.value || diaryWriting.value);
   const diaryError = ref<string | null>(null);
+  const diaryHistoryError = ref<string | null>(null);
   const diaryDisplayContent = computed(() =>
-    (viewingDiary.value?.content ?? '').replace(/^标题[：:].*\n\n/, '').replace(/^标题[：:].*\n/, ''),
+    (viewingDiary.value?.content ?? '').replace(/^标题[：:].*\n\n?/, ''),
   );
+  let readVersion = 0;
+  let historyVersion = 0;
 
   async function loadDiaryHistory() {
+    const version = ++historyVersion;
+    diaryHistoryError.value = null;
     try {
-      diaryHistory.value = await diaryApi.listDiaries(30);
+      const rows = await diaryApi.listDiaries(30);
+      if (version === historyVersion) diaryHistory.value = rows;
     } catch {
-      diaryHistory.value = [];
+      if (version === historyVersion) diaryHistoryError.value = '暂时无法读取日记列表。';
     }
   }
 
   async function openDiary() {
-    diaryBusy.value = true;
-    diaryError.value = null;
-    try {
-      const result = await diaryApi.generateToday();
-      todayDiary.value = result;
-      viewingDiary.value = result ? toDiaryView(result) : null;
-    } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '日记加载失败';
-    } finally {
-      diaryBusy.value = false;
-    }
-    await loadDiaryHistory();
+    if (diaryWriting.value) return;
+    await Promise.all([selectDiaryDate(todayLocalDate()), loadDiaryHistory()]);
   }
 
   async function selectDiaryDate(localDate: string) {
-    if (viewingDiary.value?.localDate === localDate) return;
-    diaryBusy.value = true;
+    if (diaryWriting.value) return;
+    const version = ++readVersion;
+    diaryDate.value = localDate;
+    diaryLoading.value = true;
     diaryError.value = null;
+    viewingDiary.value = null;
     try {
       const row = await diaryApi.getDiaryByDate(localDate);
+      if (version !== readVersion) return;
       viewingDiary.value = toDiaryViewFromRow(row);
+      if (localDate === todayLocalDate()) todayDiary.value = viewingDiary.value;
     } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '日记加载失败';
+      if (version !== readVersion) return;
+      if (localDate === todayLocalDate() && error instanceof AervoxHttpError && error.status === 404) {
+        todayDiary.value = null;
+      } else {
+        diaryError.value = '暂时无法读取这篇日记。';
+      }
     } finally {
-      diaryBusy.value = false;
+      if (version === readVersion) diaryLoading.value = false;
     }
   }
 
   async function generateDiaryNow() {
-    diaryBusy.value = true;
+    if (diaryBusy.value || (diaryError.value && !viewingDiary.value)) return;
+    if (diaryDate.value !== todayLocalDate()) return openDiary();
+    diaryWriting.value = true;
     diaryError.value = null;
     try {
-      const result = await diaryApi.generateToday({ rewrite: true });
-      todayDiary.value = result;
-      viewingDiary.value = toDiaryView(result);
-    } catch (error) {
-      diaryError.value = error instanceof Error ? error.message : '生成失败';
+      const result = await diaryApi.generateToday({ rewrite: todayDiary.value?.localDate === diaryDate.value });
+      todayDiary.value = toDiaryView(result);
+      viewingDiary.value = todayDiary.value;
+      diaryDate.value = result.localDate;
+      await loadDiaryHistory();
+    } catch {
+      diaryError.value = '日记没有写完，请稍后再试。';
     } finally {
-      diaryBusy.value = false;
+      diaryWriting.value = false;
     }
-    await loadDiaryHistory();
   }
 
   // 待办清单
@@ -183,30 +201,16 @@ export function useWorkbenchCards(options: {
     }
   }
 
-  // 复习结果提交（CAP-006 复习排期属宿主能力，宿主卡片直接消费；CR-060 明确保留主仓）
-  const reviewBusyId = ref<string | null>(null);
-  // 复习提交失败的用户可见反馈。此前该提示由插件抽屉的错误位承载，CR-060 迁出后
-  // 一度只剩 console.warn——勾选保持选中会让用户误以为已记录（排期静默偏移）。
-  const reviewError = ref<string | null>(null);
-
-  async function completeReview(reviewId: string, isCorrect: boolean) {
-    reviewBusyId.value = reviewId;
-    reviewError.value = null;
-    try {
-      await api.completeReview(reviewId, isCorrect);
-    } catch (error) {
-      console.warn('[useWorkbenchCards] 复习结果没有保存，请使用相同结果重试：', error);
-      reviewError.value = '复习结果没有保存，请使用相同结果重试。';
-    } finally {
-      reviewBusyId.value = null;
-    }
-  }
+  const reviews = useTodayReviews(api, api.resources.reviews);
+  const { reviewBusyId, reviewError, completeReview } = reviews;
 
   // 核心内置卡片
   const coreCards: CardDefinition[] = [
     {
       id: 'todo',
       label: '待办清单',
+      group: '安排',
+      keywords: ['待办', '清单'],
       description: '勾选完成今天的待办事项',
       icon: ListTodo,
       summary: () => `待完成 ${unfinishedTodos.value.length} 件`,
@@ -215,16 +219,20 @@ export function useWorkbenchCards(options: {
     },
     {
       id: 'timer',
-      label: '番茄钟',
-      description: '专注计时，劳逸结合',
+      label: '专注',
+      group: '计时',
+      keywords: ['番茄钟', '倒计时', '专注计时'],
+      description: '专注计时',
       icon: Clock3,
-      summary: () => options.timerRunning.value ? `${options.formattedTime.value} 专注中` : `${options.formattedTime.value} 待开始`,
+      summary: () => timerSummary.value,
       action: () => options.onOpenTool('timer'),
       priority: 60,
     },
     {
       id: 'history',
       label: '对话回看',
+      group: '记录',
+      keywords: ['回到这句', '历史抽屉'],
       description: '回顾与思隅的历史对话',
       icon: History,
       summary: () => `${options.storyCount.value} 条对话记录`,
@@ -234,6 +242,8 @@ export function useWorkbenchCards(options: {
     {
       id: 'diary',
       label: '今日日记',
+      group: '日记',
+      keywords: ['往期日记', '日记本'],
       description: 'AI 按今天记忆写的日记',
       icon: NotebookPen,
       summary: () => todayDiary.value?.title ?? 'AI 每日日记',
@@ -245,7 +255,8 @@ export function useWorkbenchCards(options: {
   // 卡片目录：内置核心卡片与注册层插件卡片动态合并，按 priority 降序排序
   const cardCatalog = computed<CardDefinition[]>(() => {
     const pluginCards = options.registry?.getCards() ?? [];
-    return [...coreCards, ...pluginCards].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    const byId = new Map([...pluginCards, ...coreCards].map(card => [card.id, card]));
+    return [...byId.values()].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   });
 
   const QUICK_TOOLS_STORAGE_KEY = 'aervox-quick-tools';
@@ -256,7 +267,7 @@ export function useWorkbenchCards(options: {
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.filter((item): item is string => typeof item === 'string');
+        return [...new Set(parsed.filter((item): item is string => typeof item === 'string'))];
       }
     } catch {
       // 容错处理：忽略非法的 JSON 缓存
@@ -278,10 +289,10 @@ export function useWorkbenchCards(options: {
 
   const customQuickToolIds = ref<string[] | null>(loadSavedQuickToolIds());
 
-  // 当前已启用的快捷卡片列表：未自定义时呈现全量已注册卡片；自定义后严格遵循定制顺序并动态过滤未启用的插件卡片
+  // Default pins are stable. An explicitly empty list stays empty across plugin changes.
   const activeQuickCards = computed<CardDefinition[]>(() => {
     if (customQuickToolIds.value === null) {
-      return cardCatalog.value;
+      return cardCatalog.value.filter(card => card.id === 'todo' || card.id === 'timer');
     }
     const map = new Map(cardCatalog.value.map((c) => [c.id, c]));
     const result: CardDefinition[] = [];
@@ -294,17 +305,14 @@ export function useWorkbenchCards(options: {
 
   // 更多可添加的快捷卡片列表：已注册卡片中未被纳入当前快捷方式的项
   const availableQuickCards = computed<CardDefinition[]>(() => {
-    if (customQuickToolIds.value === null) {
-      return [];
-    }
-    const activeSet = new Set(customQuickToolIds.value);
+    const activeSet = new Set(activeQuickCards.value.map(card => card.id));
     return cardCatalog.value.filter((card) => !activeSet.has(card.id));
   });
 
   function addQuickTool(id: string) {
     const current = customQuickToolIds.value !== null
       ? [...customQuickToolIds.value]
-      : cardCatalog.value.map((c) => c.id);
+      : activeQuickCards.value.map((c) => c.id);
     if (!current.includes(id)) {
       current.push(id);
     }
@@ -315,7 +323,7 @@ export function useWorkbenchCards(options: {
   function removeQuickTool(id: string) {
     const current = customQuickToolIds.value !== null
       ? [...customQuickToolIds.value]
-      : cardCatalog.value.map((c) => c.id);
+      : activeQuickCards.value.map((c) => c.id);
     const next = current.filter((item) => item !== id);
     customQuickToolIds.value = next;
     persistQuickToolIds(next);
@@ -324,13 +332,17 @@ export function useWorkbenchCards(options: {
   function moveQuickTool(id: string, direction: 'up' | 'down') {
     const current = customQuickToolIds.value !== null
       ? [...customQuickToolIds.value]
-      : cardCatalog.value.map((c) => c.id);
+      : activeQuickCards.value.map((c) => c.id);
     const index = current.indexOf(id);
     if (index === -1) return;
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= current.length) return;
-    const [removed] = current.splice(index, 1);
-    current.splice(targetIndex, 0, removed);
+    const active = activeQuickCards.value.map(card => card.id);
+    const from = active.indexOf(id);
+    if (from < 0) return;
+    const neighbor = active[direction === 'up' ? from - 1 : from + 1];
+    if (!neighbor) return;
+    const targetIndex = current.indexOf(neighbor);
+    current[index] = neighbor;
+    current[targetIndex] = id;
     customQuickToolIds.value = current;
     persistQuickToolIds(current);
   }
@@ -399,6 +411,7 @@ export function useWorkbenchCards(options: {
 
   return {
     dueReviews,
+    reviews,
     diaryApi,
     cardSlots,
     slotCards,
@@ -413,6 +426,11 @@ export function useWorkbenchCards(options: {
     todayDiary,
     viewingDiary,
     diaryHistory,
+    diaryDate,
+    diaryLoading,
+    diaryWriting,
+    diaryHistoryError,
+    loadDiaryHistory,
     diaryBusy,
     diaryError,
     diaryDisplayContent,

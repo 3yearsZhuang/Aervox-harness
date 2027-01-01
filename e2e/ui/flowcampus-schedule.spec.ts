@@ -1,3 +1,4 @@
+import { visitCompanion } from './companion-navigation';
 import { test, expect } from './fixtures';
 import type { CampusStateSnapshot } from '../../plugins/plugins/tool/flowcampus/src/contracts/index.js';
 
@@ -14,8 +15,7 @@ test('weekly lessons and a reviewed CSV import persist without duplicate instanc
   expect((await request.put(servers.apiUrl + statePath, { data: { state: initial.state, expectedRevision: initial.revision, expectedLifecycleGeneration: initial.lifecycleGeneration } })).status()).toBe(200);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${servers.webUrl}/?surface=proactive-ui`, { timeout: 90_000 });
-  await page.getByRole('tab', { name: '切换到工具', exact: true }).click();
-  await page.getByRole('navigation', { name: '首页入口' }).getByRole('button', { name: /^今日/ }).click();
+  await visitCompanion(page, '今日');
   const today = page.locator('md-dialog[data-aria-label="今日"]');
   await expect(today).toBeVisible();
   const card = today.locator('.campus-home-card');

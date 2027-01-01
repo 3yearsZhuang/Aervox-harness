@@ -1,2 +1,4 @@
 /* Base tokens for companion visuals; no workbench global styles. */
 @import './index.css';
+@import './proactive-room.css';
+@import './companion-dialogs.css';

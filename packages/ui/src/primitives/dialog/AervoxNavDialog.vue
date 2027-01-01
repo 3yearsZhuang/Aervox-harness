@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { type Component } from 'vue';
+import { type Component, nextTick, ref, watch } from 'vue';
+import { ArrowLeft, ChevronRight } from 'lucide-vue-next';
 import AervoxDialog from './AervoxDialog.vue';
+import AervoxDialogHeader from './AervoxDialogHeader.vue';
 
 export interface NavDialogItem {
   id: string;
@@ -19,6 +21,8 @@ const props = withDefaults(
     icon?: Component;
     items?: readonly NavDialogItem[];
     activeKey: string;
+    detailKey?: string;
+    detailTitle?: string;
     width?: string;
     height?: string;
     navAriaLabel?: string;
@@ -26,6 +30,8 @@ const props = withDefaults(
     showClose?: boolean;
     customClass?: string;
     mobileFullscreen?: boolean;
+    singlePane?: boolean;
+    openDetail?: boolean;
   }>(),
   {
     title: '',
@@ -51,7 +57,41 @@ const emit = defineEmits<{
   open: [];
 }>();
 
+const detail = ref<HTMLElement>();
+const sidebar = ref<HTMLElement>();
+const back = ref<HTMLButtonElement>();
+const inDetail = ref(false);
+watch(() => [props.modelValue, props.openDetail, props.singlePane], () => {
+  if (props.modelValue) inDetail.value = props.singlePane && props.openDetail;
+}, { immediate: true });
+
+function onEscape(event: KeyboardEvent) {
+  if (!props.singlePane || !inDetail.value || event.defaultPrevented) return;
+  event.preventDefault();
+  event.stopPropagation();
+  goBack();
+}
+
+function focusBack() {
+  if (props.singlePane && inDetail.value) back.value?.focus({ preventScroll: true });
+}
+
+function goBack() {
+  inDetail.value = false;
+  void nextTick(() => sidebar.value?.querySelector<HTMLButtonElement>('[aria-current]')?.focus());
+}
+watch(() => props.detailKey, () => {
+  if (detail.value) detail.value.scrollTop = 0;
+}, { flush: 'post' });
+
 function selectItem(id: string) {
+  if (props.singlePane) {
+    inDetail.value = true;
+    void nextTick(() => {
+      focusBack();
+      if (detail.value) detail.value.scrollTop = 0;
+    });
+  }
   if (id !== props.activeKey) {
     emit('update:activeKey', id);
     emit('change', id);
@@ -73,17 +113,33 @@ function selectItem(id: string) {
     body-max-height="none"
     no-padding
     :mobile-fullscreen="mobileFullscreen"
+    :close-on-press-escape="!singlePane || !inDetail"
     @update:model-value="emit('update:modelValue', $event)"
     @close="emit('close')"
     @closed="emit('closed')"
     @open="emit('open')"
+    @opened="focusBack"
   >
-    <template v-if="$slots.header" #header>
-      <slot name="header" />
+    <template v-if="(singlePane && inDetail) || $slots.header" #header>
+      <AervoxDialogHeader v-if="singlePane && inDetail" :show-close="showClose"
+        :title="detailTitle ?? items.find(item => item.id === activeKey)?.label" @keydown.esc="onEscape"
+        @close="emit('update:modelValue', false)">
+        <template #icon>
+          <button type="button" class="nav-back" ref="back" :aria-label="'返回' + navAriaLabel" @click="goBack">
+            <ArrowLeft :size="19" aria-hidden="true" />
+          </button>
+        </template>
+        <template #actions><slot name="header-actions" /></template>
+      </AervoxDialogHeader>
+      <slot v-else name="header" />
+    </template>
+    <template v-if="!singlePane && $slots['header-actions']" #header-actions>
+      <slot name="header-actions" />
     </template>
 
-    <div class="aervox-nav-layout">
-      <nav class="aervox-nav-sidebar" :aria-label="navAriaLabel">
+    <div class="aervox-nav-layout" :class="{ 'is-single-pane': singlePane }"
+      @keydown.esc="onEscape">
+      <nav ref="sidebar" v-show="!singlePane || !inDetail" class="aervox-nav-sidebar" :aria-label="navAriaLabel">
         <template v-for="(item, index) in items" :key="item.id">
           <span v-if="item.group && item.group !== items[index - 1]?.group" class="nav-sidebar-group">{{ item.group }}</span>
           <button
@@ -100,13 +156,14 @@ function selectItem(id: string) {
               <small v-if="item.description">{{ item.description }}</small>
             </span>
             <span v-if="item.badge !== undefined" class="nav-item-badge">{{ item.badge }}</span>
+            <ChevronRight v-if="singlePane" :size="17" aria-hidden="true" />
           </slot>
           </button>
         </template>
         <slot name="nav-footer" />
       </nav>
 
-      <section class="aervox-nav-detail" :class="{ 'content-centered': contentCentered }">
+      <section ref="detail" v-show="!singlePane || inDetail" class="aervox-nav-detail" :class="{ 'content-centered': contentCentered }">
         <slot name="content" :active-key="activeKey" />
         <slot />
       </section>
@@ -121,7 +178,7 @@ function selectItem(id: string) {
 <style scoped>
 .aervox-nav-layout {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 220px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   flex: 1 1 auto;
@@ -221,7 +278,24 @@ function selectItem(id: string) {
   color: var(--text-secondary);
 }
 
+.nav-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-primary);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.nav-back:hover { background: var(--bg-hover); }
+.nav-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
 .aervox-nav-detail {
+  min-width: 0;
+  overflow-anchor: none;
   padding: 20px 24px 32px;
   height: 100%;
   min-height: 0;

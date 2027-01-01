@@ -1,0 +1,246 @@
+:root {
+  --win-scene: url("../assets/window-room.webp");
+}
+
+/* Dialogs and drawers are teleported outside the workbench. Keep the recipe
+   on their common ancestor and the UI palette on the actual surfaces. */
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]),
+.onboarding.window-onboarding {
+  --win-cream: #fffbf1;
+  --win-ink: #253644;
+  --win-gold: #ffd9a0;
+  --win-song: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+  --win-glass: linear-gradient(120deg, #d7eeff24, #fbf6ed21), #1d29353d;
+  --win-blur: blur(22px) saturate(115%);
+  --room-overlay-blur: blur(5px);
+  --win-rim: 1px solid #fff5;
+  --win-shadow: inset 0 1px 1px #fffffe15, 0 9px 32px #05122225;
+  --win-scrim: #0715239e;
+  --win-radius: 26px;
+}
+:root[data-theme="dark"] body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) {
+  --win-scrim: #040d1ab8;
+}
+@media (max-width: 850px) {
+  body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]), .onboarding.window-onboarding { --win-radius: 21px; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]), .onboarding.window-onboarding { --win-glass: #283b4c; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]), .onboarding.window-onboarding {
+    --win-glass: #283b4c;
+    --win-blur: none;
+    --room-overlay-blur: none;
+  }
+}
+
+.aervox-workbench.mode-standard .workbench-standard-sidebar.with-room:not(.is-collapsed),
+.aervox-workbench:has(.workbench-standard-sidebar.with-room) .composer-dock.aervox-card,
+.mode-companion .immersive-console > .composer-dock.aervox-card,
+.mode-companion .side-cards :is(.side-card.aervox-card, .side-question-card, .side-card-picker),
+.mode-companion .window-menu,
+.mode-companion .message-panel .tool-approval-card.aervox-card,
+.mode-window .immersive-console > .composer-dock.aervox-card,
+.mode-window :is(.window-menu, .window-paper, .window-guide-sheet, .window-timeline, .window-chat, .window-presets),
+.window-onboarding :is(.onboarding-panel, .onboarding-greeting),
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) :is(.el-dialog, .el-message-box, .aervox-drawer-panel, .el-popper.is-light) {
+  background: var(--win-glass);
+  border: var(--win-rim);
+  box-shadow: var(--win-shadow);
+  -webkit-backdrop-filter: var(--win-blur);
+  backdrop-filter: var(--win-blur);
+  color: var(--win-cream);
+}
+
+/* Keep light text legible on the room in both application themes. */
+.onboarding.window-onboarding,
+.proactive-companion[data-platform],
+body:has(.proactive-companion) .avx-material-dialog,
+.aervox-workbench.mode-companion,
+.mode-window .window-menu,
+.mode-window .window-chat,
+.aervox-workbench:has(.workbench-standard-sidebar.with-room),
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) :is(.el-dialog, .el-message-box, .aervox-drawer-panel, .el-popper.is-light) {
+  color-scheme: dark;
+  --bg-main: #ffffff0e;
+  --bg-card: var(--bg-main);
+  --bg-card-soft: #ffffff0a;
+  --bg-card-hover: #ffffff17;
+  --bg-soft: #14253538;
+  --bg-hover: #ffffff1c;
+  --bg-input: #0b1b2c45;
+  --text-primary: var(--win-cream);
+  --text-secondary: #f0eee7;
+  --text-muted: #d5dce1;
+  --border-subtle: #ffffff1a;
+  --border: #ffffff2b;
+  --border-strong: #ffffff55;
+  --accent: var(--win-gold);
+  --accent-hover: #ffe7c1;
+  --accent-soft: #ffda9f22;
+  --accent-glow: #ffda9f45;
+  --success: #aff3d5;
+  --danger: #ffbfae;
+  --danger-soft: #ff997321;
+  --warning: #ffddab;
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-9: var(--accent-soft);
+  --el-color-primary-dark-2: var(--accent-hover);
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-secondary: var(--text-muted);
+  --el-text-color-regular: var(--text-secondary);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-fill-color-blank: var(--bg-input);
+  --el-fill-color-light: var(--bg-hover);
+  --el-bg-color-overlay: #263746;
+  --control-card-radius: 16px;
+}
+
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) :is(.aervox-btn--primary, .el-button--primary),
+.window-onboarding .onboarding-actions .aervox-btn--primary { color: var(--win-ink); }
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) :is(.aervox-dialog, .aervox-drawer-panel) .aervox-field,
+.window-onboarding .onboarding-field :is(input, select) {
+  background: var(--bg-input);
+  border-radius: 12px;
+  border-color: var(--border-strong);
+}
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) select option, .window-onboarding option { background: #253644; color: var(--win-cream); }
+
+/* Native WebKit menu styling can override min-height and padding. Keep
+   the system picker and draw just the closed control on touch screens. */
+@media (max-width: 899px), (any-pointer: coarse) {
+  html:root .onboarding.window-onboarding .onboarding-field select,
+  html:root body:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room, .proactive-companion)
+    :is(.el-dialog, .avx-material-dialog, .aervox-drawer-panel) select:not([multiple], [size]) {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 13px 36px;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fffbf1' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    @media (forced-colors: active) {
+      appearance: auto;
+      height: 48px;
+      background-image: none;
+    }
+  }
+}
+
+/* Keep text behind an open surface quiet while preserving the room light. */
+body:has(.aervox-workbench:is(.mode-window, .mode-companion), .workbench-standard-sidebar.with-room, .proactive-companion[data-platform]) {
+  & :is(.el-overlay, .aervox-drawer-overlay) {
+    background: var(--win-scrim);
+    -webkit-backdrop-filter: var(--room-overlay-blur);
+    backdrop-filter: var(--room-overlay-blur);
+  }
+  & :is(.el-dialog, .el-message-box, .el-popper.is-light) {
+    /* Element Plus and the shared dialog primitive set important surfaces. */
+    background: var(--win-glass) !important;
+    border-radius: var(--win-radius) !important;
+  }
+  & .el-dialog :is(
+    .el-dialog__header, .el-dialog__body, .el-dialog__footer, .aervox-nav-layout, .aervox-nav-detail
+  ) { background: transparent; }
+  & .el-dialog :is(.el-dialog__header, .el-dialog__footer, .aervox-nav-sidebar, .diary-head) { border: 0; }
+  & .aervox-nav-sidebar { background: #0a1a2c24; }
+  & .aervox-drawer-panel {
+    margin-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    height: auto;
+    border-radius: var(--win-radius);
+    overflow: hidden;
+  }
+  & .aervox-drawer-panel.placement-right { margin-right: max(12px, env(safe-area-inset-right)); }
+  & .aervox-drawer-panel.placement-left { margin-left: max(12px, env(safe-area-inset-left)); }
+  & :is(.aervox-dialog-header .header-text strong, .drawer-title, .el-message-box__title) {
+    font: 600 18px/1.4 var(--win-song);
+    letter-spacing: .04em;
+  }
+  & .nav-sidebar-item { border-radius: 12px; }
+  & .nav-sidebar-item.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  & .aervox-segmented:not(.is-tabs) { border-radius: 16px; }
+  & .aervox-segmented:not(.is-tabs) button { border-radius: 12px; }
+  & .aervox-segmented:not(.is-tabs) button.active {
+    color: var(--win-ink);
+    background: var(--win-cream);
+    box-shadow: 0 1px 5px #10203029;
+  }
+  & .aervox-segmented.is-tabs button.active {
+    color: var(--accent);
+    border-bottom-color: currentColor;
+  }
+  & :is(.aervox-dialog, .aervox-drawer-panel, .el-message-box) :is(.aervox-btn, .el-button) {
+    border-radius: 99px;
+  }
+  & .aervox-switch:checked::after { background: var(--win-ink); }
+  & .workbench-palette input.aervox-field {
+    border-radius: 99px;
+    padding-inline: 16px;
+  }
+  & .palette-results button[data-current="true"] {
+    background: #12223452;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  & :is(.aervox-dialog, .aervox-drawer-panel) .aervox-field:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent-glow);
+  }
+  & .el-popper.is-light {
+    --win-radius: 15px;
+    box-shadow: var(--win-shadow), inset 0 0 0 100vmax #0a192a88 !important;
+  }
+  & .el-popper.is-light .el-popper__arrow::before { background: #364957 !important; }
+}
+
+/* The active tab already names the panel. Keep any heading actions and the
+   panel's semantic heading, without a second row of introductory copy. */
+:is(.room-settings [data-slot-name^="settings:panel:"]:not([data-slot-name="settings:panel:voice"], [data-slot-name="settings:panel:bots"]) > *,
+    .room-settings .is-single-pane [data-slot-name="settings:panel:bots"] > *,
+    .el-dialog.mobile-settings-dialog :is(#mobile-settings-panel-model, #mobile-settings-panel-persona) > *)
+  > .settings-heading:first-of-type {
+  justify-content: flex-end;
+  &:not(:has(.settings-heading-actions)) { margin: 0; padding: 0; min-height: 0; }
+  & .settings-heading-copy {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+/* Supplementary questions and permission requests share room colors in all
+   three layouts. Material controls have their own selected and unselected colors. */
+.proactive-companion[data-platform]:not([data-design-system]),
+.aervox-workbench:is(.mode-companion,.mode-window,:has(.workbench-standard-sidebar.with-room)) {
+  & .user-question-card {
+    --accent-color: var(--win-gold);
+    --border-color: var(--border);
+    overflow-wrap: anywhere;
+  }
+  & .uq-chip, & .uq-option-btn.active { background: var(--accent-soft); color: var(--win-gold); }
+  & .uq-option-check, & .uq-option-btn.active .uq-option-check { color: var(--win-gold); border-color: currentColor; }
+  & .uq-option-label { color: var(--win-cream); }
+  & .uq-option-desc { color: var(--text-muted); }
+  & .uq-custom-input input { color: var(--win-cream); background: var(--bg-input); }
+  & .uq-submit-btn { color: var(--win-ink); }
+  & .tool-approval-card { flex-wrap: wrap; }
+  & .tool-approval-actions button { background: var(--win-gold); color: var(--win-ink); }
+  & .tool-approval-actions button.secondary { background: var(--bg-input); color: var(--win-cream); border-color: var(--border); }
+}
+
+@media (max-width: 560px) {
+  body:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room) .tools-dialog.aervox-nav-dialog {
+    & .aervox-nav-sidebar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 8px; }
+    & .nav-sidebar-item { min-width: 0; min-height: 44px; padding-inline: 0; justify-content: center; }
+    & .nav-item-text { flex: none; }
+    & .nav-item-text strong { font-size: 13px; }
+    & .nav-item-icon { display: none; }
+    & .aervox-nav-detail { padding: 16px; }
+  }
+}

@@ -8,3 +8,10 @@
 @import './standard-workbench.css';
 @import './workbench-experience.css';
 @import './settings-experience.css';
+@import './window.css';
+@import './window-conversation.css';
+@import './window-desk.css';
+@import './window-focus.css';
+@import './standard-room.css';
+@import './room-settings.css';
+@import './companion-room.css';

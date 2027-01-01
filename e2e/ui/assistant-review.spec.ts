@@ -1,3 +1,4 @@
+import { visitCompanion } from './companion-navigation';
 import { test, expect } from './fixtures';
 
 test('opens due knowledge, preserves an uncertain self-assessment and reads its next date after reload', async ({ page, servers, platform }) => {
@@ -36,7 +37,7 @@ test('opens due knowledge, preserves an uncertain self-assessment and reads its 
       contentType: 'application/json', body: JSON.stringify(body)}));
   }
   const openReviews = async () => {
-    await page.getByRole('navigation', {name: '首页入口'}).getByRole('button', {name: /^今日/}).click();
+    await visitCompanion(page, '今日');
     const today = platform === 'mobile' ? page.locator('md-dialog[data-aria-label="今日"]')
       : page.getByRole('dialog', {name: '今日', exact: true});
     await expect(today).toBeVisible();

@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { completeReviewResponseSchema, knowledgeItemSchema, reviewHistoryResponseSchema, reviewListResponseSchema, reviewSummaryResponseSchema } from '@aervox/contracts';
 import type { LearningGoalLevel, UpdateLearningGoal } from '@aervox/contracts';
 import type { AervoxTransport } from './transport.js';
+import { AervoxHttpError } from './http-error.js';
 import { createResource } from './resource.js';
 import type { GoalStorePort, ReviewStorePort, PracticeStorePort, PlanStorePort, MistakeStorePort, LearningStorePort } from './learning-store-port.js';
 import type { GoalDto, LearningPlanDto, MistakeItemDto, MistakeReasonCode, PracticeReportDto, PracticeSessionDto, ReviewItemDto, ReviewSummaryDto } from './learning-types.js';
@@ -74,8 +75,15 @@ export function createReviewStore(transport: AervoxTransport, timeZone: string):
 
 export function createPracticeStore(transport: AervoxTransport, timeZone: string): PracticeStorePort & {resource: LearningStorePort['resources']['practice']} {
   const activePracticeSession = ref<PracticeSessionDto | null>(null);
-  const resource = createResource(() => transport.request<PracticeSessionDto | null>('GET', '/v1/practice/sessions/active'),
-    value => { activePracticeSession.value = value; });
+  const resource = createResource(async () => {
+    try {
+      return await transport.request<PracticeSessionDto | null>('GET', '/v1/practice/sessions/active');
+    } catch (error) {
+      // The active-session endpoint returns 404 when there is no resumable session.
+      if (error instanceof AervoxHttpError && error.status === 404) return null;
+      throw error;
+    }
+  }, value => { activePracticeSession.value = value; });
   return {
     activePracticeSession, resource, loadPractice: resource.load,
     async startPracticeSession(count = 3): Promise<PracticeSessionDto> {

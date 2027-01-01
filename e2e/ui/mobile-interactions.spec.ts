@@ -47,7 +47,7 @@ test('mobile sessions, independent saved history and per-session drafts stay in 
   const history = page.locator('md-dialog.mobile-history-dialog');
   await expect(page.getByRole('dialog', { name: '对话回看', exact: true })).toBeVisible();
   await expect(history).toContainText('此前已经保存的手机消息');
-  await expect(history).toContainText('已完成');
+  await expect(history.locator('.mobile-history-turn').first()).toHaveAccessibleName('对话轮次 · 已完成');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('aervox_active_session_id'))).toBe(b.id);
   await page.evaluate(() => window.history.back());
   await expect(history).toBeHidden();

@@ -325,8 +325,7 @@ describe('Workbench Composables Logic', () => {
 
     const cards = useWorkbenchCards({
       learning: useAervoxApi(),
-      timerRunning: ref(false),
-      formattedTime: ref('25:00'),
+      timerSummary: ref('25 分钟'),
       storyCount: ref(0),
       onOpenTool: vi.fn(),
       recordActivity: vi.fn(),
@@ -388,8 +387,7 @@ describe('Workbench Composables Logic', () => {
 
       const cards = useWorkbenchCards({
         learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
@@ -441,8 +439,7 @@ describe('Workbench Composables Logic', () => {
 
     const cards = useWorkbenchCards({
       learning: useAervoxApi(),
-      timerRunning: ref(false),
-      formattedTime: ref('25:00'),
+      timerSummary: ref('25 分钟'),
       storyCount: ref(0),
       onOpenTool: vi.fn(),
       recordActivity: vi.fn(),
@@ -479,21 +476,17 @@ describe('Workbench Composables Logic', () => {
 
     try {
       const cards = useWorkbenchCards({
-        learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        learning: { ...useAervoxApi(), completeReview: vi.fn().mockRejectedValue(new Error('timeout')) },
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
         registry: createUIRegistry(),
       });
-
-      // 测试环境无后端：传输层必然失败。失败必须同时满足「留痕」与「用户可见」，
-      // 否则勾选保持选中会让用户误以为复习已记录（排期静默偏移）。
       await cards.completeReview('rv_probe', true);
 
       expect(warn).toHaveBeenCalled();
-      expect(cards.reviewError.value).toBe('复习结果没有保存，请使用相同结果重试。');
+      expect(cards.reviewError.value).toBe('复习结果尚未确认。');
       expect(cards.reviewBusyId.value).toBeNull();
     } finally {
     }
@@ -516,18 +509,18 @@ describe('Workbench Composables Logic', () => {
 
       const cards = useWorkbenchCards({
         learning: useAervoxApi(),
-        timerRunning: ref(false),
-        formattedTime: ref('25:00'),
+        timerSummary: ref('25 分钟'),
         storyCount: ref(0),
         onOpenTool: vi.fn(),
         recordActivity: vi.fn(),
         registry,
       });
 
-      // 1. Initially uncustomized
       expect(cards.customQuickToolIds.value).toBeNull();
-      expect(cards.activeQuickCards.value.map((c) => c.id)).toEqual(['todo', 'timer', 'history', 'diary']);
-      expect(cards.availableQuickCards.value).toEqual([]);
+      expect(cards.activeQuickCards.value.map(c => c.id)).toEqual(['todo', 'timer']);
+      expect(cards.availableQuickCards.value.map(c => c.id)).toEqual(['history', 'diary']);
+      cards.addQuickTool('history');
+      cards.addQuickTool('diary');
 
       // 2. Remove 'timer'
       cards.removeQuickTool('timer');
@@ -551,14 +544,14 @@ describe('Workbench Composables Logic', () => {
       // 6. Reset to default
       cards.resetQuickTools();
       expect(cards.customQuickToolIds.value).toBeNull();
-      expect(cards.activeQuickCards.value.map((c) => c.id)).toEqual(['todo', 'timer', 'history', 'diary']);
+      expect(cards.activeQuickCards.value.map(c => c.id)).toEqual(['todo', 'timer']);
       expect(storage['aervox-quick-tools']).toBeUndefined();
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { value: origStorage, configurable: true });
     }
   }, 20000);
 
-  it('does not open historyOpen when switching or opening tool view to history', async () => {
+  it('opens the shared history scene from the window menu', async () => {
     const { useWorkbenchLayout } = await import('../src/composables/useWorkbenchLayout');
     const layout = useWorkbenchLayout(
       { platform: 'web', showCompanion: true, companionName: '小隅' },
@@ -571,20 +564,23 @@ describe('Workbench Composables Logic', () => {
     expect(layout.historyOpen.value).toBe(false);
     expect(layout.toolsOpen.value).toBe(false);
 
-    // openTool('history') opens tools modal, but NOT history side drawer
+    // The window layout keeps history in the shared recall scene.
     layout.openTool('history');
-    expect(layout.toolsOpen.value).toBe(true);
-    expect(layout.activeToolView.value).toBe('history');
+    expect(layout.toolsOpen.value).toBe(false);
+    expect(layout.activeToolView.value).toBe('todo');
     expect(layout.historyOpen.value).toBe(false);
+    expect(layout.studio.scene).toBe('recall');
 
-    // switchToolView('history') does NOT trigger historyOpen
-    layout.switchToolView('todo');
+    // Other tools continue to use the tools modal.
+    layout.openTool('todo');
+    expect(layout.toolsOpen.value).toBe(true);
     expect(layout.activeToolView.value).toBe('todo');
     expect(layout.historyOpen.value).toBe(false);
 
     layout.switchToolView('history');
-    expect(layout.activeToolView.value).toBe('history');
+    expect(layout.toolsOpen.value).toBe(false);
     expect(layout.historyOpen.value).toBe(false);
+    expect(layout.studio.scene).toBe('recall');
   });
 });
 

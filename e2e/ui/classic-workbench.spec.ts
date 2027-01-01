@@ -17,7 +17,7 @@ test("classic desktop keeps the last tool action clickable above the expanded di
     localStorage.setItem("aervox-side-cards", JSON.stringify(["todo", "timer"]));
   });
   await openWorkbench(page, servers.webUrl);
-  const focusOff = page.getByRole("switch", { name: "关闭专注模式", exact: true });
+  const focusOff = page.getByRole("switch", { name: "关闭引导式学习", exact: true });
   if (await focusOff.count()) await focusOff.click();
   await expect(page.locator(".timer-card-presets")).toBeAttached();
   await page.locator("#aervox-composer").fill("帮我整理今天的安排");

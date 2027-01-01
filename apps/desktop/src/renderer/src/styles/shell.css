@@ -177,3 +177,24 @@ body {
 .theme-control {
   margin-right: 4px;
 }
+
+/* Keep system drag and model status available above the room, without a second brand bar. */
+.window-shell:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room, .window-onboarding) > .app-titlebar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 28;
+  height: 36px;
+  background: linear-gradient(#0a142348, transparent);
+  border: 0;
+  backdrop-filter: none;
+  --text-primary: #fffaf0;
+  --text-muted: #fffbf1db;
+  --bg-hover: #ffffff21;
+}
+.window-shell:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room, .window-onboarding) :is(.titlebar-logo, .titlebar-name) { display: none; }
+.window-shell:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room, .window-onboarding) .titlebar-status { color: var(--text-muted); }
+.window-shell:has(.mode-window, .mode-companion, .workbench-standard-sidebar.with-room, .window-onboarding) .window-control.close:hover { color: #fff; background: #ab433b; }
+.window-shell .mode-window { --win-top: clamp(104px, 13vh, 134px); }
+.window-shell .mode-window :is(.window-nav, .window-header) { padding-top: 35px; }
+.window-shell .window-onboarding .onboarding-top { padding-top: 44px; }
+.window-shell :is(.mode-standard:has(.workbench-standard-sidebar.with-room), .mode-companion) { --room-top: 36px; }

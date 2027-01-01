@@ -1,0 +1,209 @@
+.mode-window .immersive-console:has([data-window-scene="desk"]) {
+  display: grid;
+  grid-template-columns: minmax(0,1.47fr) minmax(325px,1fr);
+  column-gap: 5.4vw;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  padding-bottom: max(6.6dvh, env(safe-area-inset-bottom));
+}
+.mode-window .immersive-console:has([data-window-scene="desk"]) > p { grid-column: 1 / -1; justify-self: center; }
+.window-studio[data-window-scene="desk"], [data-window-scene="desk"] .window-desk { display: contents; }
+.window-paper {
+  grid-area: 3 / 1 / 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  box-sizing: border-box;
+  border-radius: var(--win-radius);
+  overflow: hidden;
+  animation: win-enter .35s ease-out;
+}
+.window-paper-head, .window-paper-foot, .window-byline { display: flex; align-items: center; gap: 10px; flex: none; }
+.window-paper-head, .window-paper-foot {
+  margin: 0 5%;
+  min-height: clamp(50px,8vh,76px);
+  color: #fffbf1e0;
+  font-size: 13px;
+}
+.window-paper-head .win-btn:first-of-type, .window-paper-foot small { margin-inline-end: auto; }
+.window-paper-head .win-btn:first-of-type { margin-inline-start: auto; margin-inline-end: 0; }
+.window-paper-foot small { font-size: 13px; white-space: nowrap; }
+.mode-window .window-paper .win-btn { padding: 9px; font-size: 13px; gap: 6px; }
+.mode-window [data-window-scene="desk"] .window-paper .win-btn:hover:enabled { background: #ffffff1c; }
+.window-paper-note { margin-left: 4px; padding-left: 12px; border-left: 1px solid #ffffff4a; font-size: 12px; }
+.window-manuscript {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px,3vh,30px);
+  flex: 1;
+  min-height: 0;
+  margin: 0 10%;
+  padding: clamp(12px,2.9vh,32px) 0 8px;
+}
+.mode-window .window-manuscript :is(input,textarea) {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 2px;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  font-family: var(--win-song);
+  letter-spacing: .024em;
+  caret-color: var(--win-gold);
+}
+.mode-window .window-manuscript input { font-size: clamp(30px,3.1vw,55px); font-weight: 600; line-height: 1.5; }
+.mode-window .window-manuscript textarea {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-family: inherit;
+  font-size: clamp(16px,1.32vw,21px);
+  line-height: 2;
+  white-space: pre-wrap;
+}
+.mode-window .window-manuscript ::placeholder { color: currentColor; opacity: .72; }
+.mode-window .window-manuscript ::selection { background: #ffda9f; color: var(--win-ink); }
+.window-paper-status {
+  position: absolute;
+  bottom: clamp(50px,8vh,76px);
+  width: fit-content;
+  max-width: 92%;
+  align-self: center;
+  background: #162738e8;
+  color: var(--win-cream);
+  border-radius: 14px;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  pointer-events: none;
+}
+.window-guide {
+  grid-area: 3 / 2;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  padding: 12px 5% 24px 0;
+  scrollbar-width: thin;
+  color: var(--win-cream);
+  overflow-wrap: anywhere;
+}
+.window-byline { width: 100%; font-size: 15px; font-weight: 600; letter-spacing: .08em; margin-bottom: 16px; }
+.window-byline .window-mark { width: 24px; height: 24px; }
+.window-guide h2, .window-guide .window-advice {
+  font: 500 clamp(19px,1.92vw,33px)/1.64 var(--win-song);
+  color: var(--win-cream);
+  margin: 0;
+  letter-spacing: .035em;
+}
+.window-guide > p { color: #fffbf1d9; font-size: 14px; line-height: 1.85; max-width: 25em; margin: 18px 0 0; }
+.window-guide .window-version { margin: 0 0 10px; }
+.window-guide-hint { color: var(--win-gold); margin-bottom: 12px; font-size: 13px; }
+.window-guide .window-advice { overflow-y: auto; max-width: 100%; font-size: clamp(18px,1.6vw,28px); scrollbar-width: thin; min-height: 65px; }
+.window-guide .window-actions { margin-top: 22px; gap: 8px; }
+.mode-window .window-guide .window-actions .win-btn { padding-inline: 15px; font-size: 14px; }
+.mode-window .window-guide .window-actions .win-primary { gap: 8px; min-height: 41px; }
+.mode-window [data-window-scene="desk"] ~ * { grid-area: 4 / 2; }
+.mode-window .immersive-console [data-window-scene="desk"] ~ .composer-dock {
+  justify-self: stretch;
+  width: 100%;
+  max-height: min(42dvh, 365px);
+  margin: 40px 0 24px;
+}
+.mode-window .win-mobile-guide, .window-guide-mask { display: none; }
+[data-window-scene="writing"] .window-desk {
+  height: 100%;
+  margin-left: calc(var(--win-hero) - var(--win-frame));
+  width: min(54vw, 880px);
+  padding-top: 4vh;
+}
+[data-window-scene="writing"] .window-paper {
+  height: 100%;
+  padding: 10px 6%;
+}
+[data-window-scene="writing"] .window-paper-head, [data-window-scene="writing"] .window-paper-foot { margin: 0; color: var(--win-cream); min-height: 46px; }
+[data-window-scene="writing"] .window-paper-head { color: var(--win-gold); letter-spacing: .09em; }
+[data-window-scene="writing"] .window-paper-foot { padding-top: 9px; border-top: 1px solid #fff4; }
+[data-window-scene="writing"] .window-manuscript { margin: 0; padding: 8px 0 18px; }
+.mode-window [data-window-scene="writing"] .window-manuscript textarea { font-family: var(--win-song); font-size: clamp(18px,1.5vw,26px); scrollbar-color: #fff4 transparent; }
+@media (max-width: 1100px) {
+  .mode-window .immersive-console:has([data-window-scene="desk"]) { column-gap: 4vw; }
+  .window-manuscript { margin-inline: 7%; }
+  .window-paper-foot { gap: 4px; }
+}
+@media (max-width: 850px) {
+  .mode-window .immersive-console:has([data-window-scene="desk"]) {
+    grid-template-columns: minmax(0,1fr);
+    padding-bottom: max(4vh, env(safe-area-inset-bottom));
+  }
+  .window-paper-head, .window-paper-foot { min-height: 54px; gap: 4px; margin-inline: 4%; }
+  .mode-window .window-paper .win-btn { font-size: 12px; padding: 9px 6px; }
+  .mode-window .win-mobile-guide { display: inline-flex; margin-left: auto; }
+  .window-paper .win-mobile-guide { margin-left: 0; }
+  .window-manuscript { margin-inline: 6.5%; padding-top: 12px; }
+  .window-guide, .mode-window .immersive-console [data-window-scene="desk"] ~ * { display: none; }
+  .mode-window .window-guide-open .window-guide-mask {
+    display: block;
+    grid-area: 3 / 1 / 5;
+    width: 100%;
+    align-self: stretch;
+    border: 0;
+    background: var(--win-scrim);
+    z-index: 1;
+    border-radius: var(--win-radius);
+  }
+  .window-guide-open .window-guide {
+    display: flex;
+    grid-area: 3 / 1;
+    align-self: end;
+    z-index: 1;
+    padding: 16px 6% 20px;
+    border-radius: var(--win-radius);
+    box-sizing: border-box;
+  }
+  .window-guide-open .window-byline { margin-bottom: 5px; }
+  .window-guide-open .window-advice { font-size: 18px; max-height: 24vh; }
+  .window-guide .window-actions { margin-top: 12px; }
+  .mode-window .immersive-console .window-guide-open[data-window-scene="desk"] ~ * {
+    display: grid;
+    grid-area: 4 / 1;
+    z-index: 3;
+  }
+  .mode-window .immersive-console .window-guide-open[data-window-scene="desk"] ~ .composer-dock {
+    margin: 44px 0 0;
+    max-height: 37dvh;
+    justify-self: center;
+    width: 100%;
+  }
+  [data-window-scene="writing"] .window-desk { width: auto; margin-inline: 2vw; padding-top: 2vh; }
+  .mode-window [data-window-scene="writing"] .window-manuscript textarea { font-size: 17px; }
+}
+@media (max-width: 420px) {
+  .window-paper-foot { flex-wrap: wrap; padding-bottom: 5px; }
+  .window-paper-foot small { font-size: 12px; }
+  .mode-window .window-paper-foot .win-btn { padding-inline: 4px; gap: 3px; }
+}
+@media (max-height: 500px) {
+  .window-paper-head, .window-paper-foot { min-height: 36px; }
+  .window-manuscript { padding: 0; gap: 6px; }
+  .mode-window .window-manuscript input { font-size: 22px; }
+  [data-window-scene="writing"] .window-desk { padding-top: 0; }
+  .mode-window .immersive-console [data-window-scene="desk"] ~ .composer-dock,
+  .mode-window .immersive-console .window-guide-open[data-window-scene="desk"] ~ .composer-dock { margin-top: 5px; margin-bottom: 0; }
+}
+@media (max-height: 380px) and (max-width: 850px) {
+  .window-guide-open .window-guide { padding-block: 6px; }
+  .window-guide-open .window-advice { min-height: 36px; }
+  .window-guide .window-actions { margin-top: 4px; }
+}

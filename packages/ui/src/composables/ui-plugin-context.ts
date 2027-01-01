@@ -7,6 +7,8 @@ import type { PluginStateStore } from './plugin-state';
 export interface UIPluginContext {
   navigation: {
     openTool(tool: 'timer' | 'todo' | 'history' | 'diary'): void;
+    startFocusSession?(): void;
+    readonly focusSessionAction?: Readonly<Ref<string>>;
     runMenuAction(action: () => void): void;
     closeTaskCenter?(): void;
     setQuietStartup?(value: boolean): void;
@@ -15,7 +17,7 @@ export interface UIPluginContext {
     acquireSlotPreset?(owner: string, slots: Array<string | null>): () => void;
     reviewCount: Readonly<Ref<number>>;
   };
-  conversation: { streaming: Readonly<Ref<boolean>>; latestAssistantText: Readonly<Ref<string>> };
+  conversation: { canSendSuggestion?: Readonly<Ref<boolean>>; streaming: Readonly<Ref<boolean>>; latestAssistantText: Readonly<Ref<string>> };
   /** Instance-scoped domain resources; plugins request only the resources they display. */
   learning: Pick<LearningStorePort,
     'mistakes' | 'learningPlans' | 'activePracticeSession' | 'error' | 'resources' | 'dueReviews' | 'completedReviews' | 'reviewSummary' | 'getKnowledgeItem' | 'completeReview' | 'loadMistakes' | 'loadPlans' | 'loadPractice' | 'loadReviews' |

@@ -66,7 +66,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onWindowKeydown); 
 <template>
   <div class="window-shell">
     <AppTitlebar />
-    <OnboardingFlow v-if="showOnboarding" :replay="hasCompletedOnboarding(surfaceStorage)" @complete="completeOnboarding" @dismiss="showOnboarding = false" />
+    <OnboardingFlow v-if="showOnboarding" class="window-onboarding" :replay="hasCompletedOnboarding(surfaceStorage)" @complete="completeOnboarding" @dismiss="showOnboarding = false" />
     <UISurfaceHost
       v-if="surfaceStarted"
       v-show="!showOnboarding"

@@ -186,7 +186,9 @@ apps/api/test/                       # 集成测试
 
 ### 3.2 跨端工作台与平台壳
 
-Web 与桌面组合根按平台装配第一方根界面，并复用 `@aervox/ui` 的主题、设置与工作台组件；桌面默认是角色居左、轻量工具与底部对话输入的经典陪伴布局，移动默认使用主动陪伴入口，完整/紧凑工作台仍可选择，通过 `@aervox/api-client` 消费同一 API/SSE 合同。Web 使用 Fetch 传输，Electron 注入受限 IPC 传输；重连、去重与 `Last-Event-ID` 语义相同。平台组合根注入能力，不让共享组件依赖 Electron 或 Capacitor。
+Web 与桌面组合根按平台装配第一方根界面，共享 `@aervox/ui` 的主题、设置与工作台组件。普通浏览器和 Electron 默认装配 `workbench-ui`，其完整工作台默认使用窗边布局。标准工作台和桌面端的桌宠陪伴为可选布局。紧凑工作台使用标准布局，显式移动构建与原生 Android 默认装配 `proactive-ui`。选择优先级与角色装配见 [ADR-025](adr/ADR-025-ui-surface-hosts.md)。
+
+这些界面通过 `@aervox/api-client` 消费同一 API/SSE 合同。Web 使用 Fetch 传输，Electron 注入受限 IPC 传输。重连、去重与 `Last-Event-ID` 语义相同。平台组合根注入能力，不让共享组件依赖 Electron 或 Capacitor。窗边稿件由工作台实例按会话暂存于内存，聊天输入框沿用宿主的草稿策略。
 
 两端主工作台均通过共享 `CompanionAvatar` 显示 Live2D；Electron 另保留 `pet.html` 独立桌宠窗口、标题栏和窗口控制。Web 不提供 Electron 窗口能力。空间名「思隅」固定；角色名默认「小隅」，用户称呼默认「你」，可在对话设置修改。提示词优先采用当前人格名，再采用客户端角色名；界面设置不直接改写服务端人格，见 [ADR-027](adr/ADR-027-companion-identity.md)。设置共用左侧分类/右侧详情结构，窄屏采用横向分类；主题、角色名、用户称呼、发送偏好、密度和提醒保存在当前设备，桌面主题通过受限 IPC 同步壳窗口。
 

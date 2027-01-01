@@ -5,6 +5,8 @@
  * 字面量单源位于 tokens.css（--avx-*）；本文件保留 --accent / --bg-* 等历史语义别名。
  */
 @import './tokens.css';
+@import './window-material.css';
+@import './window-onboarding.css';
 
 :root {
   color-scheme: light;

@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { AervoxButton, AervoxCard } from '../../primitives';
-import { computed, nextTick, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   AlertTriangle,
+  ArrowUp,
+  AudioLines,
   BrainCircuit,
   ChevronDown,
   ChevronUp,
   MessageCircle,
+  MessageSquarePlus,
   Mic,
   MicOff,
   Paperclip,
   Send,
   ShieldAlert,
   ShieldCheck,
+  Square,
 } from 'lucide-vue-next';
 import ExtensionSlot from '../extension/ExtensionSlot.vue';
 import ComposerAttachments from './ComposerAttachments.vue';
@@ -31,6 +35,12 @@ const emit = defineEmits<{
 const { layout, composer, conversation, proactive, sendMessage } = useWorkbenchContext();
 const { isWeb, enterToSend, openSettingsCategory } = layout;
 const standardMode = computed(() => layout.workbenchMode.value === 'standard');
+const windowMode = computed(() => layout.workbenchMode.value === 'window');
+const roomMode = computed(() => windowMode.value || Boolean(layout.windowAvailable));
+const windowTools = ref(false);
+const windowHint = computed(() => windowMode.value && layout.studio?.scene === 'desk'
+  ? '告诉' + layout.companionDisplayName.value + '怎么改…'
+  : '和' + layout.companionDisplayName.value + '说点什么…');
 const {
   input,
   composerOpen,
@@ -54,19 +64,22 @@ const {
   handleCompositionEnd,
   handleComposerInputOrKey,
 } = composer;
-const { streaming, toolApprovalMode, toggleToolApprovalMode } = conversation;
+const { streaming, toolApprovalMode, toggleToolApprovalMode, canStop, stopping, stopError, stopReply } = conversation;
 const { proactiveActive } = proactive;
+const showComposer = computed(() => composerOpen.value || standardMode.value || windowMode.value || streaming.value);
 const canSend = computed(() => Boolean(input.value.trim() || pendingAttachments.value.length)
-  && !streaming.value && !attachmentUploading.value);
+  && !streaming.value && !attachmentUploading.value && !(roomMode.value && conversation.historyBlocked.value));
 const composerStatus = computed(() => {
   if (attachmentUploading.value) return '正在上传附件…';
+  if (roomMode.value && stopping.value) return '正在停止回复…';
+  if (roomMode.value && stopError.value) return stopError.value;
   if (streaming.value) return '正在回复，你可以先写下一条消息';
   if (voiceInputStarting.value) return '正在准备语音输入…';
   if (voiceInput.isTranscribing.value) return '正在将语音转成文字…';
   if (voiceInput.isListening.value) return '正在录音，点击麦克风结束';
   return '';
 });
-watch([input, standardMode], async () => {
+watch([input, showComposer, standardMode, windowMode, () => layout.studio?.scene, () => layout.studio?.guideOpen], async () => {
   await nextTick();
   const textarea = composerTextarea.value;
   if (textarea) {
@@ -121,22 +134,23 @@ function handleVoiceTrigger() {
 </script>
 
 <template>
-  <AervoxCard as="section" class="composer-dock companion-panel" :class="{ open: composerOpen || standardMode, 'has-draft': input.trim() || pendingAttachments.length }" aria-label="消息输入">
-    <button v-if="!composerOpen && !standardMode" class="composer-collapsed" type="button" aria-label="展开发消息输入框" aria-expanded="false" aria-controls="aervox-composer" @click="expandComposer">
-      <MessageCircle :size="16" />
-      <span class="composer-collapsed-hint">
-        {{
-          streaming ? '思隅正在回应…' : composerPlaceholder
-        }}
-      </span>
-      <!-- CR-060：模式标记由插件经通用插槽渲染，宿主不内建插件文案与样式 -->
+  <AervoxCard as="section" class="composer-dock companion-panel" :class="{
+    open: showComposer,
+    'has-draft': input.trim() || pendingAttachments.length,
+    'window-tools-open': windowMode && windowTools,
+  }" aria-label="消息输入">
+    <div v-if="!showComposer" class="composer-collapsed-row">
+      <button class="composer-collapsed" type="button" aria-label="展开发消息输入框" aria-expanded="false" @click="expandComposer">
+        <MessageCircle :size="16" />
+        <span class="composer-collapsed-hint">{{ input.trim() || (roomMode ? windowHint : composerPlaceholder) }}</span>
+        <span class="composer-access-chip" :class="{ full: toolApprovalMode === 'full_access', proactive: proactiveActive }">
+          <component :is="accessChipIcon" :size="12" />
+          {{ accessChipLabel }}
+        </span>
+        <ChevronUp :size="15" />
+      </button>
       <ExtensionSlot name="composer:indicator" />
-      <span class="composer-access-chip" :class="{ full: toolApprovalMode === 'full_access', proactive: proactiveActive }">
-        <component :is="accessChipIcon" :size="12" />
-        {{ accessChipLabel }}
-      </span>
-      <ChevronUp :size="15" />
-    </button>
+    </div>
 
     <form v-else class="composer-expanded" @submit.prevent="onFormSubmit">
       <label class="sr-only" for="aervox-composer">输入要发送给思隅的内容</label>
@@ -150,13 +164,17 @@ function handleVoiceTrigger() {
         @change="handleFilesChosen"
       />
       <ComposerAttachments />
+      <button v-if="windowMode" class="win-btn window-more" type="button" :aria-expanded="windowTools"
+        title="附件与权限" aria-label="附件与权限" @click="windowTools = !windowTools">
+        <MessageSquarePlus :size="20" />
+      </button>
       <textarea
         id="aervox-composer"
         ref="composerTextarea"
         v-model="input"
         aria-label="输入要发送给思隅的内容"
         rows="1"
-        :placeholder="standardMode ? '发送消息' : composerPlaceholder"
+        :placeholder="standardMode ? '发送消息' : roomMode ? windowHint : composerPlaceholder"
         :disabled="attachmentUploading"
         :aria-describedby="composerStatus ? 'aervox-composer-status' : undefined"
         @keydown.enter="handleComposerEnter"
@@ -217,7 +235,7 @@ function handleVoiceTrigger() {
           </AervoxButton>
           <AervoxButton variant="ghost"
             class="composer-op-btn composer-voice-btn"
-            :icon="voiceInput.isListening.value ? MicOff : Mic"
+            :icon="voiceInput.isListening.value ? MicOff : roomMode ? AudioLines : Mic"
             icon-only
             :aria-label="voiceInput.isListening.value ? '停止语音输入' : '语音输入'"
             type="button"
@@ -230,7 +248,7 @@ function handleVoiceTrigger() {
           <ExtensionSlot name="composer:toolbar-actions" />
         </div>
         <div class="composer-actions">
-          <AervoxButton v-if="!standardMode" variant="ghost" icon-only
+          <AervoxButton v-if="!standardMode && !windowMode && !streaming" variant="ghost" icon-only
             class="composer-collapse"
             type="button"
             aria-label="收起输入框"
@@ -242,9 +260,13 @@ function handleVoiceTrigger() {
             <ChevronDown :size="16" />
           </AervoxButton>
           <span class="composer-shortcut-hint">{{ enterToSend ? 'Enter 发送 · Shift+Enter 换行' : '点击发送或使用快捷键' }}</span>
-          <AervoxButton :variant="canSend ? 'primary' : 'ghost'"
+          <AervoxButton v-if="roomMode && streaming" variant="ghost" class="composer-send" icon-only
+            type="button" :disabled="!canStop" aria-label="停止回复" title="停止回复" @click="stopReply">
+            <Square :size="14" fill="currentColor" />
+          </AervoxButton>
+          <AervoxButton v-else :variant="canSend ? 'primary' : 'ghost'"
             class="composer-send"
-            :icon="Send"
+            :icon="roomMode ? ArrowUp : Send"
             icon-only
             type="submit"
             :disabled="!canSend"

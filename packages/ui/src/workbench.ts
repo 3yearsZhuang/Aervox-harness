@@ -12,6 +12,9 @@ export { useCompanionAvatarBinding, type CompanionAvatarBindingState } from './c
 export { createWorkbenchPluginRuntime, type BuiltinUIPlugin } from './plugins';
 export { default as WorkbenchHeader } from './components/workbench/WorkbenchHeader.vue';
 export { default as WorkbenchSidebar } from './components/workbench/WorkbenchSidebar.vue';
+export { default as FocusTimerControl } from './components/workbench/FocusTimerControl.vue';
+// Legacy surface hosts still import this symbol. The visible timer lives in
+// FocusTimerControl and the compatibility shell deliberately renders nothing.
 export { default as PomodoroToast } from './components/workbench/PomodoroToast.vue';
 export { default as ProactiveToast } from './components/workbench/ProactiveToast.vue';
 export { default as WorkbenchNavPill } from './components/workbench/WorkbenchNavPill.vue';
@@ -33,7 +36,7 @@ export { createPluginStateStore } from './composables/plugin-state';
 export { resolveStartupQuiet, runStartupDiary } from './composables/workbench-startup';
 export { createUIRegistry, provideUIRegistry, useUIRegistry, UI_REGISTRY_KEY, resolveOutgoingMessage } from './registry/ui-registry';
 export { MizukiExpression } from './live2d/model';
-export { petReact, petReactKind } from './live2d/petReactions';
+export { petReact, petReactKind, petReactSignal } from './live2d/petReactions';
 export const Live2DPet = defineAsyncComponent(() => import('./components/Live2DPet.vue'));
 export const ToolsDrawer = defineAsyncComponent(() => import('./components/workbench/drawers/ToolsDrawer.vue'));
 export const HistoryDrawer = defineAsyncComponent(() => import('./components/workbench/drawers/HistoryDrawer.vue'));

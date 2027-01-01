@@ -42,6 +42,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
       @click="emit('update:modelValue', option.value)"
       @keydown="handleKeydown($event, option.value)"
     >
+      <slot name="preview" :option="option" />
       <component :is="option.icon" v-if="option.icon" :size="15" />
       {{ option.label }}
     </button>

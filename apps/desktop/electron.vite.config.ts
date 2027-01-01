@@ -10,7 +10,9 @@ export default defineConfig({
     define: { __AERVOX_NATIVE_PUBLIC_KEY__: JSON.stringify(process.env.AERVOX_NATIVE_RELEASE_PUBLIC_KEY ?? '') },
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
+    // Sandboxed preload scripts cannot require workspace packages at runtime.
+    // Bundle the shared profile constants while leaving Electron itself external.
+    plugins: [externalizeDepsPlugin({ exclude: ['@aervox/contracts'] })],
     build: {
       rollupOptions: {
         output: {

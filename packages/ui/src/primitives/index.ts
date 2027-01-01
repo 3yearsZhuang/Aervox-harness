@@ -12,3 +12,4 @@ export { default as AervoxCard } from './card/AervoxCard.vue';
 import './form/controls.css';
 // Vue rendering primitives stay outside the type-safe plugin contract entry.
 export { default as ExtensionSlot } from '../components/extension/ExtensionSlot.vue';
+export { default as AervoxSettingsToggle } from './settings/AervoxSettingsToggle.vue';

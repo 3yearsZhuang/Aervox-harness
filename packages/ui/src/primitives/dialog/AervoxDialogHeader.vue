@@ -80,6 +80,12 @@ const emit = defineEmits<{
   color: var(--accent);
 }
 
+.heading-icon-wrap:has(.nav-back) {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.header-main:has(.nav-back) { gap: 3px; }
 .header-text {
   display: grid;
   gap: 2px;

@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import Live2DPet from './Live2DPet.vue'
 import { DEFAULT_AERVOX_MODEL, type AervoxLive2DModel } from '../live2d/model'
+import type { Live2DFraming } from '../live2d/layout'
+import type { Live2DInteractionOptions } from '../live2d/controller'
 import type { CompanionAvatarBindingState } from '../composables/useCompanionAvatarBinding'
 
 withDefaults(defineProps<{
   model?: AervoxLive2DModel
   bindingState?: CompanionAvatarBindingState
+  framing?: Live2DFraming
+  interaction?: Live2DInteractionOptions
   preview?: boolean
-}>(), { model: () => DEFAULT_AERVOX_MODEL, bindingState: 'default', preview: false })
+}>(), { model: () => DEFAULT_AERVOX_MODEL, bindingState: 'default', framing: 'hero', preview: false })
 
 const emit = defineEmits<{
   onSpeak: [text: string, preset?: string]
@@ -17,7 +21,7 @@ const emit = defineEmits<{
 
 <template>
   <div class="aervox-companion-avatar" :class="{ 'has-binding-notice': bindingState === 'missing' || bindingState === 'error' }" :data-model-id="model.id" :data-binding-state="bindingState">
-    <Live2DPet :key="model.id" :model="model" :preview="preview" @on-speak="(text, preset) => emit('onSpeak', text, preset)" />
+    <Live2DPet :key="model.id" :model="model" :framing="framing" :interaction="interaction" :preview="preview" @on-speak="(text, preset) => emit('onSpeak', text, preset)" />
     <div v-if="bindingState === 'missing' || bindingState === 'error'" class="aervox-companion-avatar__notice" role="status">
       <span v-if="bindingState === 'missing'">绑定的形象不可用，正在使用 Mizuki。</span>
       <template v-else>

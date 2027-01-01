@@ -41,6 +41,20 @@ function fixture(input: { getPage?: GetPage; state?: ConversationState; ready?: 
 }
 
 describe('workbench persisted conversation projection', () => {
+  it('handles the default session before its first turn without hiding errors for selected sessions', async () => {
+    const getPage = vi.fn<GetPage>().mockRejectedValue(new AervoxHttpError(404, '/history', {}));
+    const f = fixture({ getPage, ready: false });
+    f.sessionId.value = 'web_default';
+    f.ready.value = true;
+    await flushPromises();
+    expect(f.conversation.historyError.value).toBe('');
+    expect(f.conversation.historyNotice.value).toContain('暂无');
+    expect(f.conversation.story.value).toEqual([]);
+    f.sessionId.value = 'explicit';
+    await flushPromises();
+    expect(f.conversation.historyError.value).toContain('可能已删除');
+  });
+
   it('waits for session selection readiness, then restores one ordered latest page without running a Turn', async () => {
     const value = page();
     value.items.push({ ...page('session', '新的回答').items[0]!, turnId: 'newer' });
